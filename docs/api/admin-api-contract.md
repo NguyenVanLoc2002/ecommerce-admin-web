@@ -759,13 +759,15 @@ Carrier catalog and per-store carrier configuration used by shipment creation.
 
 ### Shipping policy (#88)
 
-Use `/api/v1/admin/policies/shipping` to list and create versions. Add `/{version}` to read or update a draft, `/publish` or `/archive` for status changes, and `/history` for paginated audit history. Request `/capabilities` before displaying restricted actions. Edit and status changes require the last loaded revision and return 409 if stale. All dates are ISO 8601 instants. See the [Backend contract](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/88) for rollout.
+Use `/api/v1/admin/policies/shipping` to list and create versions. Add `/{version}` to read or update a draft, `/publish` or `/archive` for status changes, and `/history` for paginated audit history. Request `/capabilities` before displaying restricted actions. Edit and status changes require the last loaded revision and return 409 if stale. All dates are ISO 8601 instants. See the [Backend delivery estimate rollout](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/checkout-order-operations.md#delivery-estimates) for ETA availability and saved order estimates.
 
 The /shipping-calendars screen uses /api/v1/admin/shipping/calendars for managing independent carrier and warehouse calendars. Preview and audit routes use the persisted version. Editing requires the current revision and an explicit Backend grant.
 
 The /delivery-rules screen uses /api/v1/admin/shipping/delivery-rules for two-level destinations, carrier applicability, schedule priorities, preview, and revision history. Activation requires coverage evidence and an enabled service.
 
 ## 5. Inventory
+
+See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/checkout-order-operations.md#inventory-lifecycle) for stock movements and how order reservations are created and released.
 
 ### DTOs
 
@@ -2147,7 +2149,7 @@ A badge uses `{ code, label, active, priority, version? }`. Codes must be unique
 
 The /tax-configuration screen uses /api/v1/admin/tax for category schedules, product assignment, history and reading order estimates. Access is enforced by the Backend. The screen reads snapshot amounts and does not calculate order VAT.
 
-Invoice Detail uses /api/v1/admin/tax/invoices/{invoiceId}/preparation, /preparation.csv and /external-record for accounting exports and recording external invoice evidence. These operations require dedicated Backend grants.
+Invoice Detail uses /api/v1/admin/tax/invoices/{invoiceId}/preparation, /preparation.csv and /external-record for accounting exports and recording external invoice evidence. These operations require dedicated Backend grants. See the [Backend VAT configuration and snapshot guide](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/checkout-order-operations.md#vat-configuration-and-snapshots) for tax revisions, snapshot semantics, and rollout.
 
 ## Shop free shipping configuration (#34)
 
