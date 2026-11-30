@@ -42,3 +42,6 @@ Thumbs.db
 # Cache
 .eslintcache
 .stylelintcache
+
+# CI test reports
+/test-results/
