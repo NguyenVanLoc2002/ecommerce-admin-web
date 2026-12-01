@@ -62,7 +62,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.orders.list)}
               isLoading={todayOrders.isLoading}
               isError={todayOrders.isError}
-              onRetry={todayOrders.refetch}
+              onRetry={() => void todayOrders.refetch()}
             />
             <KpiCard
               title="Revenue"
@@ -79,7 +79,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.payments.list)}
               isLoading={todayPayments.isLoading}
               isError={todayPayments.isError}
-              onRetry={todayPayments.refetch}
+              onRetry={() => void todayPayments.refetch()}
             />
           </div>
         </section>
@@ -99,7 +99,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.orders.list)}
               isLoading={pendingOrders.isLoading}
               isError={pendingOrders.isError}
-              onRetry={pendingOrders.refetch}
+              onRetry={() => void pendingOrders.refetch()}
               showPulse={(pendingOrders.data?.totalItems ?? 0) > 0}
             />
             <KpiCard
@@ -111,7 +111,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.reviews.list)}
               isLoading={pendingReviews.isLoading}
               isError={pendingReviews.isError}
-              onRetry={pendingReviews.refetch}
+              onRetry={() => void pendingReviews.refetch()}
             />
             <KpiCard
               title="Low Stock"
@@ -122,7 +122,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.inventory.stock)}
               isLoading={lowStock.isLoading}
               isError={lowStock.isError}
-              onRetry={lowStock.refetch}
+              onRetry={() => void lowStock.refetch()}
               showPulse={(lowStock.data?.totalItems ?? 0) > 0}
             />
             <KpiCard
@@ -134,7 +134,7 @@ export function DashboardPage() {
               onClick={() => navigate(routes.shipments.list)}
               isLoading={outForDelivery.isLoading}
               isError={outForDelivery.isError}
-              onRetry={outForDelivery.refetch}
+              onRetry={() => void outForDelivery.refetch()}
             />
           </div>
         </section>

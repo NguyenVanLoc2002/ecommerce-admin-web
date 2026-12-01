@@ -18,7 +18,7 @@ function fromSearchParams<T extends TableFilters>(
   defaults: T,
   options?: UseTableFiltersOptions<T>,
 ): T {
-  const result = { ...defaults } as T;
+  const result = { ...defaults };
   const resultValues = result as AnyFilters;
   const keys = Object.keys(defaults) as Array<FilterKey<T>>;
 
