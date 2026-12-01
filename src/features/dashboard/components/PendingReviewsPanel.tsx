@@ -51,7 +51,7 @@ export function PendingReviewsPanel() {
       {isError && (
         <ErrorCard
           message="Failed to load pending reviews."
-          onRetry={refetch}
+          onRetry={() => void refetch()}
           className="py-10"
         />
       )}

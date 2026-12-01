@@ -42,8 +42,8 @@ Cài đặt trên máy local trước khi bắt đầu:
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | 20+ | LTS recommended |
-| npm / pnpm | latest | Project dùng `pnpm` nếu có |
+| Node.js | `24.22.3` | Xem `.nvmrc` |
+| npm | `11.19.1` | Đi kèm bản Node đã pin |
 | Git | any | — |
 
 Backend phải đang chạy tại `http://localhost:8080` trước khi dùng app.
@@ -62,10 +62,12 @@ cd fashion-shop-admin
 ### 3.2 Install dependencies
 
 ```bash
-npm install
-# hoặc
-pnpm install
+nvm install
+nvm use
+npm ci
 ```
+
+Xem [runbook Admin CI](docs/admin-ci.md) để chạy toàn bộ gate, gồm backend cô lập cho Vitest và smoke image.
 
 ### 3.3 Tạo file environment
 

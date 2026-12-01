@@ -6,7 +6,7 @@ function normalizeStatus(status: string | null | undefined) {
   return status?.trim().toUpperCase() ?? '';
 }
 
-export function getCarrierConnectionPresentation(status: string | null | undefined): {
+function getCarrierConnectionPresentation(status: string | null | undefined): {
   label: string;
   variant: ConnectionVariant;
 } {

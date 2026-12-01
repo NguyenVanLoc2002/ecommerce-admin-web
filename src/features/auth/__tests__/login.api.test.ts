@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type { ApiError, ApiResponse } from '@/shared/types/api.types';
 
 const BASE = 'http://localhost:8080/api/v1';
+// Keep these synthetic credentials in sync with ci/auth-fixture.sql.
+const EMAIL = 'admin-ci@example.test';
+const PASSWORD = 'AdminFixture123';
 
 type TokenResponseBody = {
   accessToken?: string;
@@ -49,8 +52,8 @@ async function post(
 
 async function loginAndGetRefreshCookie(): Promise<string> {
   const { status, cookie } = await post('/auth/login', {
-    email: 'hayzolady@gmail.com',
-    password: 'Ln123456',
+    email: EMAIL,
+    password: PASSWORD,
   });
 
   expect(status).toBe(200);
@@ -69,8 +72,8 @@ describe('POST /auth/login', () => {
   describe('success', () => {
     it('returns 200 with nested access-token metadata and no refresh token in JSON', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
-        password: 'Ln123456',
+        email: EMAIL,
+        password: PASSWORD,
       });
       const successBody = body as ApiResponse<LoginResponseBody>;
 
@@ -88,7 +91,7 @@ describe('POST /auth/login', () => {
   describe('invalid credentials', () => {
     it('returns 401 INVALID_CREDENTIALS on wrong password', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
+        email: EMAIL,
         password: 'wrongpassword',
       });
       const errorBody = body as ApiError;
@@ -100,8 +103,8 @@ describe('POST /auth/login', () => {
 
     it('returns 401 INVALID_CREDENTIALS on unknown email', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'nobody@nowhere.com',
-        password: 'Ln123456',
+        email: 'unknown-admin@example.test',
+        password: PASSWORD,
       });
       const errorBody = body as ApiError;
 
@@ -128,7 +131,7 @@ describe('POST /auth/login', () => {
     it('returns 422 with email field error on invalid email format', async () => {
       const { status, body } = await post('/auth/login', {
         email: 'notanemail',
-        password: 'Ln123456',
+        password: PASSWORD,
       });
       const errorBody = body as ApiError;
 
@@ -140,7 +143,7 @@ describe('POST /auth/login', () => {
 
     it('returns 422 with password field error on missing password', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
+        email: EMAIL,
       });
       const errorBody = body as ApiError;
 
