@@ -1,3 +1,4 @@
+import { membershipTierLabels } from '../types/membership.types';
 import { useMemo } from 'react';
 import { Heart, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -100,12 +101,15 @@ export function CustomerTable({
       },
       {
         id: 'loyaltyPoints',
-        header: 'Loyalty Points',
+        header: 'Available Points',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="inline-flex items-center gap-1 text-sm font-medium text-gray-700">
             <Heart className="h-3.5 w-3.5 text-rose-400" aria-hidden />
-            {row.original.loyaltyPoints.toLocaleString('vi-VN')}
+            {(row.original.membership?.availablePoints ?? row.original.loyaltyPoints).toLocaleString('vi-VN')}
+            {row.original.membership ? (
+              <span className="ml-1 text-xs text-gray-500">{membershipTierLabels[row.original.membership.tier]}</span>
+            ) : null}
           </span>
         ),
       },

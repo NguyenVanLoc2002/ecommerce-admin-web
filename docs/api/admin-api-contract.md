@@ -2023,6 +2023,7 @@ is intentionally outside the surface of this module.
   - `id` (customerId), `userId`, `email`
   - `firstName`, `lastName`, `phoneNumber`
   - `status` (from linked user), `gender`, `birthDate`, `avatarUrl`, `loyaltyPoints`
+  - Customer list and detail can return a `membership` object with `availablePoints`, `qualifyingPoints`, `tier`, `nextTier`, `pointsToNextTier`, and `progressPercent`. Legacy `loyaltyPoints` and its filters apply to available points.
   - `createdAt`, `updatedAt` (from `Customer`)
   - never exposes the user's `passwordHash`
 - `UpdateCustomerRequest` — all fields optional, partial update

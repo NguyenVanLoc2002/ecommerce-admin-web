@@ -1,3 +1,4 @@
+import { membershipTierLabels } from '../types/membership.types';
 import { Cake, Heart, Mail, Phone, UserCircle } from 'lucide-react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
@@ -122,10 +123,22 @@ export function CustomerDetailModal({
               icon={<Cake className="h-4 w-4 text-gray-400" />}
             />
             <DetailItem
-              label="Loyalty points"
-              value={customer.loyaltyPoints.toLocaleString('vi-VN')}
+              label="Available points"
+              value={(customer.membership?.availablePoints ?? customer.loyaltyPoints).toLocaleString('vi-VN')}
               icon={<Heart className="h-4 w-4 text-rose-400" />}
             />
+            {customer.membership ? (
+              <>
+                <DetailItem label="Membership tier" value={membershipTierLabels[customer.membership.tier]} />
+                <DetailItem label="Qualifying points" value={customer.membership.qualifyingPoints.toLocaleString('vi-VN')} />
+                <DetailItem
+                  label="Tier progress"
+                  value={customer.membership.nextTier
+                    ? `${customer.membership.progressPercent}% · ${customer.membership.pointsToNextTier.toLocaleString('vi-VN')} points to ${membershipTierLabels[customer.membership.nextTier]}`
+                    : 'Highest tier'}
+                />
+              </>
+            ) : null}
             <DetailItem label="Customer ID" value={customer.id} />
             <DetailItem label="User ID" value={customer.userId} />
             <DetailItem label="Created at" value={formatDateTime(customer.createdAt)} />
