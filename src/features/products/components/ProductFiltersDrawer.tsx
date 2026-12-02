@@ -12,7 +12,7 @@ const STATUS_OPTIONS = [
   { value: '', label: 'Any status' },
   { value: 'DRAFT', label: 'Draft' },
   { value: 'PUBLISHED', label: 'Published' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ARCHIVED', label: 'Lưu trữ' },
 ];
 
 const FEATURED_OPTIONS = [

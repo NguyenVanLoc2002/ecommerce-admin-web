@@ -31,6 +31,14 @@ nested=$(get /orders/fixture-order order.html)
 cmp "$tmp/login.html" "$tmp/order.html"
 printf 'GET /login %s\nGET /orders/fixture-order %s\n' "$login" "$nested"
 
+for customer in 63000000-0000-4000-8000-000000000001 63000000-0000-4000-8000-000000000002; do
+  path="/customers/$customer?tab=orders"
+  profile=$(get "$path" customer.html)
+  [[ $profile == '200 text/html'* ]]
+  cmp "$tmp/login.html" "$tmp/customer.html"
+  printf 'GET %s %s\n' "$path" "$profile"
+done
+
 asset=$(sed -nE 's/.*<script[^>]+src="(\/assets\/[^"]+\.js)".*/\1/p' "$tmp/login.html")
 [[ $asset == /assets/*.js ]]
 javascript=$(get "$asset" app.js)

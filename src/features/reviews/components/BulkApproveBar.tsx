@@ -22,11 +22,11 @@ export function BulkApproveBar({
   if (selectedCount === 0 && !progress) return null;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-      <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-lg">
+    <div className="fixed inset-x-4 bottom-6 z-40 mx-auto w-fit max-w-[calc(100%-2rem)]">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-lg">
         {progress ? (
           <>
-            <div className="flex items-center gap-2 text-sm text-gray-700">
+            <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
               <span className="tabular-nums font-medium">
                 Approving {progress.done} of {progress.total}…
               </span>
@@ -43,11 +43,7 @@ export function BulkApproveBar({
             <span className="text-sm font-medium text-gray-700">
               {selectedCount} {selectedCount === 1 ? 'review' : 'reviews'} selected
             </span>
-            <Button
-              size="sm"
-              onClick={onApproveAll}
-              leftIcon={<CheckCheck className="h-4 w-4" />}
-            >
+            <Button size="sm" onClick={onApproveAll} leftIcon={<CheckCheck className="h-4 w-4" />}>
               Approve all
             </Button>
             <Button

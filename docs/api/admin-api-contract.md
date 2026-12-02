@@ -196,6 +196,9 @@ Role summary by module:
 
 - Access: `ADMIN`, `SUPER_ADMIN`
 - Description: partial update product
+- Product statuses: `DRAFT`, `PUBLISHED`, `ARCHIVED`
+  - `ARCHIVED` hides the product from the storefront. The record remains available to Admin
+    and its soft-delete state is unaffected.
 - Reference behavior:
   - `brandId` and every `categoryId` must reference active rows
 - Request body:
@@ -1001,11 +1004,13 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Access: `STAFF`, `ADMIN`, `SUPER_ADMIN`
 - Description: list orders
 - Filters:
-  - `customerId`, `status`, `paymentStatus`
+  - `customerId` is the customer profile ID (`AdminCustomerResponse.id`).
+  - `status`, `paymentStatus`, `paymentMethod`, `shipmentStatus`
+  - `keyword` searches order code and snapshot/current customer name or email.
+  - `createdFrom` and `createdTo` are inclusive ISO local date-times in the backend's UTC convention.
 - Pagination:
-  - `page`, `size`, `sort`
-  - controller default: `size=20`
-  - repository query orders by `createdAt DESC`
+  - `page`, `size` (default 20)
+  - `sort` accepts `orderCode`, `status`, `createdAt` and `totalAmount`. Default `createdAt,desc`.
 - Response:
   - `ApiResponse<PagedResponse<AdminOrderListItemResponse>>`
 
@@ -1915,9 +1920,15 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 ---
 
-## 14. Review (excluded legacy routes)
+## 14. Review
 
-There is no admin-prefixed review API in the current backend. Review moderation remains on legacy protected routes under `/api/v1/reviews/**` and is intentionally excluded from this contract:
+The Admin Review screen uses the following routes. Access requires `STAFF`, `ADMIN` or `SUPER_ADMIN`.
+
+- `GET /api/v1/admin/reviews` returns a review page. It accepts `status`, `productId`, `customerId`, `minRating`, `maxRating`, `isDeleted`, `includeDeleted`, `page`, `size`, `sort` and `direction`.
+- `GET /api/v1/admin/reviews/{id}` returns the review detail.
+- `PATCH /api/v1/admin/reviews/{id}/status` accepts `status` (`APPROVED` or `REJECTED`) and optional `adminNote` (up to 500 characters). A review already processed by the server returns `409 REVIEW_ALREADY_MODERATED`.
+
+The existing legacy review API remains available.
 
 - `GET /api/v1/reviews/pending`
 - `GET /api/v1/reviews/{id}`

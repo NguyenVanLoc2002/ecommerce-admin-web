@@ -16,7 +16,7 @@ import type { Product, BrandOption, CategoryOption } from '../types/product.type
 const STATUS_OPTIONS = [
   { value: 'DRAFT', label: 'Draft' },
   { value: 'PUBLISHED', label: 'Published' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ARCHIVED', label: 'Lưu trữ' },
 ];
 
 interface ProductFormProps {
@@ -111,8 +111,7 @@ export function ProductForm({
   };
 
   const watchedStatus = form.watch('status');
-  const showPublishWarning =
-    showNoVariantsWarning && (watchedStatus === 'PUBLISHED' || watchedStatus === 'INACTIVE');
+  const showPublishWarning = showNoVariantsWarning && watchedStatus === 'PUBLISHED';
 
   return (
     <FormProvider {...form}>
@@ -123,7 +122,7 @@ export function ProductForm({
       >
         <div className={aside ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}>
           <div className="space-y-8">
-          {showPublishWarning && watchedStatus === 'PUBLISHED' && (
+          {showPublishWarning && (
             <div className="flex items-start gap-3 rounded-lg border border-warning-300 bg-warning-50 px-4 py-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-600" aria-hidden />
               <p className="text-sm text-warning-800">

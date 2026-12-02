@@ -1,0 +1,323 @@
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { Simulate } from 'react-dom/test-utils';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { Router } from '@/app/Router';
+import { routes } from '@/constants/routes';
+import { ConfirmDialogProvider } from '@/shared/components/ui/ConfirmDialog';
+import { apiClient } from '@/shared/lib/axios';
+import { useAuthStore } from '@/shared/stores/authStore';
+import { AppError, type PaginatedResponse } from '@/shared/types/api.types';
+import type { AdminCustomer } from '../types/customer.types';
+
+vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
+
+vi.mock('@/shared/components/layout/AdminLayout', () => ({
+  AdminLayout: ({ children }: React.PropsWithChildren) => <main>{children}</main>,
+}));
+
+const A = '63000000-0000-4000-8000-000000000001';
+const B = '63000000-0000-4000-8000-000000000002';
+const U_A = '63000000-0000-4000-8000-000000000011';
+const U_B = '63000000-0000-4000-8000-000000000012';
+const ORDER_A = '63000000-0000-4000-8000-000000000101';
+const ORDER_B = '63000000-0000-4000-8000-000000000103';
+const DATE = '2026-01-20';
+const timestamp = '2026-01-20T10:00:00';
+
+const profileA: AdminCustomer = {
+  id: A,
+  userId: U_A,
+  email: 'same-a@example.test',
+  firstName: 'Same',
+  lastName: 'Name',
+  phoneNumber: null,
+  status: 'ACTIVE',
+  gender: null,
+  birthDate: null,
+  avatarUrl: null,
+  loyaltyPoints: 42,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+const profileB = { ...profileA, id: B, userId: U_B, email: 'same-b@example.test' };
+
+function pageOf<T>(
+  items: T[],
+  page = 0,
+  totalPages = 1,
+  totalItems = items.length,
+): PaginatedResponse<T> {
+  return {
+    items,
+    totalItems,
+    totalPages,
+    page,
+    size: 20,
+    hasNext: page < totalPages - 1,
+    hasPrevious: page > 0,
+  };
+}
+
+function fail(code: string) {
+  return new AppError({ success: false, code, message: code, path: '', timestamp });
+}
+
+async function dispatch(callback: () => void) {
+  await act(() => {
+    callback();
+    return Promise.resolve();
+  });
+}
+
+describe('Customer routes', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let client: QueryClient;
+  let get: typeof apiClient.get;
+  let getCalls: MockInstance<typeof apiClient.get>;
+
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    useAuthStore.setState({ accessToken: 'test', role: 'STAFF', isAuthResolved: true });
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    getCalls = vi.spyOn(apiClient, 'get');
+    get = <T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) => {
+      let result: unknown;
+      if (path === '/admin/customers') result = pageOf([profileA, profileB]);
+      else if (path === '/admin/customers/' + A) result = profileA;
+      else if (path === '/admin/customers/' + B) result = profileB;
+      else if (path === '/admin/orders') {
+        const params: unknown = config?.params;
+        if (
+          typeof params !== 'object' ||
+          !params ||
+          !('customerId' in params) ||
+          !('page' in params)
+        ) {
+          throw new Error('Missing customer orders params');
+        }
+        const { customerId, page } = params;
+        if (typeof page !== 'number') throw new Error('Invalid page');
+        if (customerId !== A && customerId !== B) throw new Error('Unexpected customer filter');
+        const row = {
+          id: customerId === A ? ORDER_A : ORDER_B,
+          orderCode: customerId === A ? 'ALPHA' : 'BETA',
+          customerId,
+          createdAt: timestamp,
+          totalAmount: 100000,
+          status: 'CONFIRMED',
+        };
+        result = pageOf([row], page, customerId === A ? 2 : 1, customerId === A ? 21 : 1);
+      } else throw new Error('Unexpected endpoint ' + path);
+      return Promise.resolve(result as T);
+    };
+    getCalls.mockImplementation(get);
+  });
+
+  afterEach(async () => {
+    await dispatch(() => root.unmount());
+    client.clear();
+    container.remove();
+    useAuthStore.getState().clear();
+    vi.restoreAllMocks();
+  });
+
+  function renderApp() {
+    return (
+      <QueryClientProvider client={client}>
+        <ConfirmDialogProvider>
+          <Router />
+        </ConfirmDialogProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  async function open(path: string) {
+    window.history.replaceState(null, '', path);
+    await dispatch(() => root.render(renderApp()));
+  }
+
+  function link(text: string) {
+    return [...container.querySelectorAll('a')].find((item) => item.textContent?.trim() === text);
+  }
+
+  function button(text: string) {
+    return [...document.querySelectorAll('button')].find(
+      (item) => item.textContent?.trim() === text,
+    );
+  }
+
+  async function click(element: HTMLElement | undefined | null) {
+    expect(element).toBeTruthy();
+    await dispatch(() => element?.click());
+  }
+
+  async function check(assertion: () => void) {
+    await vi.waitFor(
+      async () => {
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
+        assertion();
+      },
+      { interval: 10 },
+    );
+  }
+
+  async function enter(input: HTMLInputElement | HTMLSelectElement | null, value: string) {
+    expect(input).toBeTruthy();
+    if (!input) return;
+    await dispatch(() => {
+      input.value = value;
+      Simulate.change(input);
+    });
+  }
+
+  it('opens one of two same-name links and keeps the original list query through tab filters and Back', async () => {
+    const list = '/customers?keyword=Same&status=ACTIVE&page=2&size=20';
+    await open(list);
+    await check(() => expect(container.querySelectorAll('a[href^="/customers/"]')).toHaveLength(2));
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/customers/"]')];
+    expect(links.map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
+      ['Same Name', routes.customers.detail(A)],
+      ['Same Name', routes.customers.detail(B)],
+    ]);
+    await click(links[0]);
+    await check(() => expect(container.textContent).toContain(profileA.email));
+    expect(window.location.pathname).toBe(routes.customers.detail(A));
+    expect(button('Edit profile')?.disabled).toBe(true);
+    expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(0);
+    await click(link('Orders'));
+    await check(() =>
+      expect(link('#ALPHA')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A)),
+    );
+    expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(1);
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await check(() =>
+      expect(getCalls.mock.lastCall).toEqual([
+        '/admin/orders',
+        { params: { customerId: A, page: 1, size: 20, sort: 'createdAt,desc' } },
+      ]),
+    );
+    await enter(container.querySelector('input[type="search"]'), 'ALPHA');
+    await enter(container.querySelector('select'), 'CONFIRMED');
+    const dateFields = container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    await enter(dateFields[0], DATE);
+    await enter(dateFields[1], DATE);
+    const dateFrom = new Date(DATE + 'T00:00').toISOString().slice(0, 19);
+    const dateTo = new Date(DATE + 'T23:59:59.999').toISOString().slice(0, -1);
+    await check(() =>
+      expect(getCalls.mock.lastCall).toEqual([
+        '/admin/orders',
+        {
+          params: {
+            customerId: A,
+            keyword: 'ALPHA',
+            status: 'CONFIRMED',
+            page: 0,
+            size: 20,
+            sort: 'createdAt,desc',
+            createdFrom: dateFrom,
+            createdTo: dateTo,
+          },
+        },
+      ]),
+    );
+    expect(link('Back to customers')?.getAttribute('href')).toBe(list);
+    await act(
+      () =>
+        new Promise<void>((resolve) => {
+          window.addEventListener('popstate', () => resolve(), { once: true });
+          window.history.back();
+        }),
+    );
+    await check(() => expect(window.location.pathname + window.location.search).toBe(list));
+  });
+
+  it.each([
+    [A, U_A, '#ALPHA', '#BETA'],
+    [B, U_B, '#BETA', '#ALPHA'],
+  ])(
+    'loads deep link for profile %s, including on a fresh mount',
+    async (id, wrongId, ownOrder, otherOrder) => {
+      const path = routes.customers.detail(id) + '?tab=orders&customerId=' + wrongId;
+      await open(path);
+      await check(() => expect(link(ownOrder)).toBeTruthy());
+      expect(link(otherOrder)).toBeUndefined();
+      expect(getCalls.mock.lastCall?.[1]).toMatchObject({ params: { customerId: id } });
+
+      await dispatch(() => root.unmount());
+      client.clear();
+      root = createRoot(container);
+      getCalls.mockClear();
+      await dispatch(() => root.render(renderApp()));
+      await check(() => expect(link(ownOrder)).toBeTruthy());
+      expect(getCalls.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+        '/admin/customers/' + id,
+        '/admin/orders',
+      ]);
+    },
+  );
+
+  it('denies a non-admin-surface role at the route guard without fetching the profile', async () => {
+    useAuthStore.setState({ role: null });
+    await open(routes.customers.detail(A));
+    await check(() => expect(window.location.pathname).toBe('/403'));
+    expect(getCalls).not.toHaveBeenCalled();
+  });
+
+  it('recognizes a soft-deleted profile and never loads its orders', async () => {
+    getCalls.mockRejectedValueOnce(fail('CUSTOMER_NOT_FOUND'));
+    await open(routes.customers.detail(A) + '?tab=orders');
+    await check(() => expect(container.textContent).toContain('Customer not found'));
+    expect(link('Back to customers')?.getAttribute('href')).toBe(routes.customers.list);
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual(['/admin/customers/' + A]);
+    expect(link('Orders')).toBeUndefined();
+  });
+
+  it('does not request orders for an inverted date range', async () => {
+    await open(
+      routes.customers.detail(A) + '?tab=orders&createdFrom=2026-01-21&createdTo=2026-01-20',
+    );
+    await check(() =>
+      expect(container.textContent).toContain('The end date must be on or after the start date.'),
+    );
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual(['/admin/customers/' + A]);
+  });
+
+  it('retries failed order loads and renders a separate empty state', async () => {
+    getCalls.mockImplementation((path, config) =>
+      path === '/admin/orders' ? Promise.reject(fail('INTERNAL_SERVER_ERROR')) : get(path, config),
+    );
+    await open(routes.customers.detail(A) + '?tab=orders');
+    await check(() => expect(container.textContent).toContain('Could not load customer orders.'));
+    getCalls.mockImplementation((path, config) =>
+      path === '/admin/orders'
+        ? (Promise.resolve(pageOf([])) as ReturnType<typeof apiClient.get>)
+        : get(path, config),
+    );
+    await click(button('Retry'));
+    await check(() => expect(container.textContent).toContain('No orders yet'));
+  });
+
+  it('lets admins submit the existing profile form against the profile ID', async () => {
+    useAuthStore.setState({ role: 'ADMIN' });
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue(profileA);
+    await open(routes.customers.detail(A));
+    await check(() => expect(container.textContent).toContain(profileA.email));
+    await click(button('Edit profile'));
+    const name = document.querySelector<HTMLInputElement>('[name="firstName"]');
+    await enter(name, 'Updated');
+    await click(button('Save changes'));
+    await check(() =>
+      expect(patch).toHaveBeenCalledWith(
+        '/admin/customers/' + A,
+        expect.objectContaining({ firstName: 'Updated' }),
+      ),
+    );
+  });
+});

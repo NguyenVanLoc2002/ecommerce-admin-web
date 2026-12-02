@@ -30,7 +30,7 @@ import { PromotionListPage, PromotionEditPage } from '@/features/promotions';
 import { VoucherListPage, VoucherEditPage, VoucherUsagesPage } from '@/features/vouchers';
 import { ReviewModerationPage } from '@/features/reviews';
 import { UserListPage } from '@/features/users';
-import { CustomerListPage } from '@/features/customers';
+import { CustomerDetailPage, CustomerListPage } from '@/features/customers';
 import { AuditLogPage } from '@/features/audit-log';
 import { ShippingPolicyPage } from '@/features/shipping-policy/ShippingPolicyPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -191,7 +191,10 @@ export function Router() {
 
           <Route path={routes.reviews.list} element={<ReviewModerationPage />} />
 
-          <Route path={routes.customers.list} element={<CustomerListPage />} />
+          <Route element={<RoleGuard required={['STAFF', 'ADMIN', 'SUPER_ADMIN']} />}>
+            <Route path={routes.customers.list} element={<CustomerListPage />} />
+            <Route path={routes.customers.detail(':customerId')} element={<CustomerDetailPage />} />
+          </Route>
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.users.list} element={<UserListPage />} />
