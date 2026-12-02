@@ -1918,9 +1918,15 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 ---
 
-## 14. Review (excluded legacy routes)
+## 14. Review
 
-There is no admin-prefixed review API in the current backend. Review moderation remains on legacy protected routes under `/api/v1/reviews/**` and is intentionally excluded from this contract:
+The Admin Review screen uses the following routes. Access requires `STAFF`, `ADMIN` or `SUPER_ADMIN`.
+
+- `GET /api/v1/admin/reviews` returns a review page. It accepts `status`, `productId`, `customerId`, `minRating`, `maxRating`, `isDeleted`, `includeDeleted`, `page`, `size`, `sort` and `direction`.
+- `GET /api/v1/admin/reviews/{id}` returns the review detail.
+- `PATCH /api/v1/admin/reviews/{id}/status` accepts `status` (`APPROVED` or `REJECTED`) and optional `adminNote` (up to 500 characters). A review already processed by the server returns `409 REVIEW_ALREADY_MODERATED`.
+
+The existing legacy review API remains available.
 
 - `GET /api/v1/reviews/pending`
 - `GET /api/v1/reviews/{id}`
