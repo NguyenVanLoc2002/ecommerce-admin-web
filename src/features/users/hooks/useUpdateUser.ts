@@ -8,11 +8,10 @@ export function useUpdateUser(userId?: string) {
 
   return useMutation({
     mutationFn: (body: UpdateUserRequest) => userService.update(userId ?? '', body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.users.lists() });
-      if (userId) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(userId) });
-      }
-    },
+    onSuccess: (user) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.users.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(user.id) }),
+      ]),
   });
 }

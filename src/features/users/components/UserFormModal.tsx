@@ -1,289 +1,293 @@
-import { useEffect } from 'react';
-import { Controller, FormProvider, useForm, useFormContext } from 'react-hook-form';
+import { useId, useRef } from 'react';
+import {
+  Controller,
+  FormProvider,
+  useForm,
+  useFormContext,
+  type FieldValues,
+  type Path,
+  type UseFormSetError,
+} from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Modal } from '@/shared/components/ui/Modal';
+import { FormField } from '@/shared/components/form/FormField';
 import { Button } from '@/shared/components/ui/Button';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
-import { FormField } from '@/shared/components/form/FormField';
-import { FormSelect } from '@/shared/components/form/FormSelect';
+import { Modal } from '@/shared/components/ui/Modal';
+import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
 import { toast } from '@/shared/stores/uiStore';
-import type { AppError } from '@/shared/types/api.types';
+import { AppError } from '@/shared/types/api.types';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { useCreateUser } from '../hooks/useCreateUser';
 import { useUpdateUser } from '../hooks/useUpdateUser';
 import {
   ASSIGNABLE_ROLE_VALUES,
-  USER_STATUS_VALUES,
   createUserSchema,
   updateUserSchema,
   type CreateUserFormValues,
   type UpdateUserFormValues,
 } from '../schemas/userSchema';
-import type {
-  AdminUser,
-  AssignableAdminUserRole,
-  CreateUserRequest,
-  UpdateUserRequest,
-} from '../types/user.types';
-
-const STATUS_OPTIONS = USER_STATUS_VALUES.map((status) => ({
-  value: status,
-  label: formatEnumLabel(status),
-}));
-
-const ROLE_OPTIONS = ASSIGNABLE_ROLE_VALUES.map((role) => ({
-  value: role,
-  label: formatEnumLabel(role),
-}));
+import type { AdminUser } from '../types/user.types';
 
 interface UserFormModalProps {
-  open: boolean;
   onClose: () => void;
   user?: AdminUser;
 }
 
-function normalizeRoles(roles: string[]): AssignableAdminUserRole[] {
-  return roles.filter((role): role is AssignableAdminUserRole =>
-    ASSIGNABLE_ROLE_VALUES.includes(role as AssignableAdminUserRole),
-  );
+function showSaveError<T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  readField: (field: string) => Path<T> | undefined,
+) {
+  if (!(error instanceof AppError)) {
+    toast.error('Failed to save staff account.');
+    return;
+  }
+
+  let hasFieldError = false;
+  for (const { field, message } of error.fieldErrors ?? []) {
+    const name = readField(field);
+    if (name) {
+      setError(name, { message });
+      hasFieldError = true;
+    }
+  }
+
+  const duplicateField =
+    error.code === 'EMAIL_ALREADY_EXISTS'
+      ? 'email'
+      : error.code === 'PHONE_ALREADY_EXISTS'
+        ? 'phoneNumber'
+        : undefined;
+  const name = duplicateField && readField(duplicateField);
+  if (name) {
+    setError(name, { message: error.message || 'This value is already in use.' });
+  } else if (!hasFieldError) {
+    toast.error(error.message || 'Failed to save staff account.');
+  }
 }
 
-export function UserFormModal({ open, onClose, user }: UserFormModalProps) {
-  const isEditMode = user !== undefined;
+export function UserFormModal({ onClose, user }: UserFormModalProps) {
+  const formId = useId();
+  const submitting = useRef(false);
+  const isEditMode = Boolean(user);
   const createUser = useCreateUser();
   const updateUser = useUpdateUser(user?.id);
 
   const createForm = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-      firstName: '',
-      lastName: undefined,
-      phoneNumber: undefined,
-      roles: ['STAFF'],
-    },
+    defaultValues: { email: '', password: '', firstName: '', roles: ['STAFF'] },
   });
-
   const updateForm = useForm<UpdateUserFormValues>({
     resolver: zodResolver(updateUserSchema),
     defaultValues: {
-      firstName: '',
-      lastName: undefined,
-      phoneNumber: undefined,
-      status: 'ACTIVE',
-      roles: ['STAFF'],
+      firstName: user?.firstName ?? '',
+      lastName: user?.lastName ?? '',
+      phoneNumber: user?.phoneNumber ?? '',
     },
   });
 
   const form = isEditMode ? updateForm : createForm;
-  const isSubmitting = createUser.isPending || updateUser.isPending;
+  const { isDirty, isSubmitting } = form.formState;
+  const { dirtyFields, defaultValues } = updateForm.formState;
+  useBeforeUnload(isDirty);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    if (user) {
-      updateForm.reset({
-        firstName: user.firstName,
-        lastName: user.lastName ?? undefined,
-        phoneNumber: user.phoneNumber ?? undefined,
-        status: user.status,
-        roles: normalizeRoles(user.roles),
-      });
-      return;
-    }
-
-    createForm.reset({
-      email: '',
-      password: '',
-      firstName: '',
-      lastName: undefined,
-      phoneNumber: undefined,
-      roles: ['STAFF'],
-    });
-  }, [createForm, open, updateForm, user]);
-
-  const handleServerError = (
-    appError: AppError,
-    targetForm: typeof form,
-  ) => {
-    if (appError.fieldErrors?.length) {
-      appError.fieldErrors.forEach(({ field, message }) => {
-        targetForm.setError(field as never, { message });
-      });
-      return;
-    }
-
-    switch (appError.code) {
-      case 'EMAIL_ALREADY_EXISTS':
-        targetForm.setError('email' as never, {
-          message: 'This email is already in use.',
-        });
-        break;
-      case 'PHONE_ALREADY_EXISTS':
-        targetForm.setError('phoneNumber' as never, {
-          message: 'This phone number is already in use.',
-        });
-        break;
-      case 'BAD_REQUEST':
-      case 'VALIDATION_ERROR':
-        toast.error(appError.message);
-        break;
-      case 'FORBIDDEN':
-        toast.error(appError.message || 'You do not have permission to update this staff account.');
-        break;
-      default:
-        toast.error(appError.message || 'Failed to save staff account.');
-    }
-  };
-
-  const handleCreateSubmit = createForm.handleSubmit(async (values) => {
-    const payload: CreateUserRequest = {
-      email: values.email,
-      password: values.password,
-      firstName: values.firstName,
-      lastName: values.lastName,
-      phoneNumber: values.phoneNumber,
-      roles: values.roles,
-    };
-
+  const handleCreate = createForm.handleSubmit(async (values) => {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
-      await createUser.mutateAsync(payload);
+      await createUser.mutateAsync(values);
       toast.success('Staff account created.');
       onClose();
     } catch (error) {
-      if (error instanceof Error && 'code' in error) {
-        handleServerError(error as AppError, createForm);
-      } else {
-        toast.error('Failed to create staff account.');
-      }
+      showSaveError(error, createForm.setError, (field) => {
+        const parsed = createUserSchema.keyof().safeParse(field);
+        return parsed.success ? parsed.data : undefined;
+      });
+    } finally {
+      submitting.current = false;
     }
   });
 
-  const handleUpdateSubmit = updateForm.handleSubmit(async (values) => {
-    const payload: UpdateUserRequest = {
-      firstName: values.firstName,
-      lastName: values.lastName,
-      phoneNumber: values.phoneNumber,
-      status: values.status,
-      roles: values.roles,
-    };
+  const handleUpdate = updateForm.handleSubmit(async (values) => {
+    if (submitting.current) return;
 
+    if (dirtyFields.phoneNumber && defaultValues?.phoneNumber && !values.phoneNumber) {
+      updateForm.setError(
+        'phoneNumber',
+        { message: 'Enter a replacement phone number.' },
+        { shouldFocus: true },
+      );
+      return;
+    }
+
+    const firstName = values.firstName;
+    const lastName = values.lastName ?? '';
+    const phoneNumber = values.phoneNumber;
+    const payload = {
+      ...(dirtyFields.firstName && firstName !== defaultValues?.firstName?.trim() && { firstName }),
+      ...(dirtyFields.lastName && lastName !== defaultValues?.lastName?.trim() && { lastName }),
+      ...(dirtyFields.phoneNumber &&
+        phoneNumber &&
+        phoneNumber !== defaultValues?.phoneNumber?.trim() && { phoneNumber }),
+    };
+    if (!Object.keys(payload).length) {
+      onClose();
+      return;
+    }
+
+    submitting.current = true;
     try {
       await updateUser.mutateAsync(payload);
-      toast.success('Staff account updated.');
+      toast.success('Staff profile updated.');
       onClose();
     } catch (error) {
-      if (error instanceof Error && 'code' in error) {
-        handleServerError(error as AppError, updateForm);
-      } else {
-        toast.error('Failed to update staff account.');
-      }
+      showSaveError(error, updateForm.setError, (field) => {
+        const parsed = updateUserSchema.keyof().safeParse(field);
+        return parsed.success ? parsed.data : undefined;
+      });
+    } finally {
+      submitting.current = false;
     }
   });
 
-  const handleSubmitClick = () => {
-    if (isEditMode) {
-      void handleUpdateSubmit();
-      return;
-    }
-
-    void handleCreateSubmit();
-  };
-
   const handleClose = () => {
-    if (isSubmitting) {
-      return;
-    }
-    onClose();
+    if (!isSubmitting && !submitting.current) onClose();
   };
 
   return (
     <Modal
-      open={open}
+      open
       onClose={handleClose}
-      title={isEditMode ? 'Edit Staff' : 'New Staff'}
-      description={
-        isEditMode
-          ? 'Update staff profile, status, and system role assignments.'
-          : 'Create a staff account and assign one or more system roles.'
-      }
+      title={isEditMode ? 'Edit staff profile' : 'New Staff'}
+      description={isEditMode ? undefined : 'Create a staff account and assign system roles.'}
       size="lg"
-      closeOnBackdropClick={!isSubmitting}
+      closeOnBackdropClick={!isSubmitting && !isDirty}
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button size="sm" isLoading={isSubmitting} onClick={handleSubmitClick}>
+          <Button
+            type="submit"
+            form={formId}
+            size="sm"
+            isLoading={isSubmitting}
+            disabled={isSubmitting || (isEditMode && !isDirty)}
+          >
             {isEditMode ? 'Save changes' : 'Create staff'}
           </Button>
         </>
       }
     >
-      {isEditMode ? (
-        <FormProvider {...updateForm}>
-          <UserFormFields isEditMode isSubmitting={isSubmitting} />
-        </FormProvider>
-      ) : (
-        <FormProvider {...createForm}>
-          <UserFormFields isEditMode={false} isSubmitting={isSubmitting} />
-        </FormProvider>
-      )}
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => void (isEditMode ? handleUpdate(event) : handleCreate(event))}
+      >
+        {isEditMode ? (
+          <FormProvider {...updateForm}>
+            <UserFormFields isEditMode isSubmitting={isSubmitting} />
+          </FormProvider>
+        ) : (
+          <FormProvider {...createForm}>
+            <UserFormFields isEditMode={false} isSubmitting={isSubmitting} />
+          </FormProvider>
+        )}
+      </form>
     </Modal>
   );
 }
 
-function UserFormFields({ isEditMode, isSubmitting }: { isEditMode: boolean; isSubmitting: boolean }) {
-  const { control } = useFormContext<CreateUserFormValues | UpdateUserFormValues>();
-
+function UserFormFields({
+  isEditMode,
+  isSubmitting,
+}: {
+  isEditMode: boolean;
+  isSubmitting: boolean;
+}) {
+  const { control } = useFormContext<CreateUserFormValues>();
   return (
     <div className="space-y-4">
       {!isEditMode && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <FormField name="email" label="Email" required placeholder="name@company.com" autoComplete="email" disabled={isSubmitting} />
-          <FormField name="password" label="Password" type="password" required placeholder="Create a secure password" hint="8-64 characters, with uppercase, lowercase, and a digit." autoComplete="new-password" disabled={isSubmitting} />
+          <FormField
+            name="email"
+            label="Email"
+            required
+            placeholder="name@company.com"
+            autoComplete="email"
+            disabled={isSubmitting}
+          />
+          <FormField
+            name="password"
+            label="Password"
+            type="password"
+            required
+            placeholder="Create a secure password"
+            hint="8-64 characters, with uppercase, lowercase, and a digit."
+            autoComplete="new-password"
+            disabled={isSubmitting}
+          />
         </div>
       )}
-
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <FormField name="firstName" label="First name" required placeholder="First name" autoComplete="given-name" disabled={isSubmitting} />
-        <FormField name="lastName" label="Last name" placeholder="Last name" autoComplete="family-name" disabled={isSubmitting} />
+        <FormField
+          name="firstName"
+          label="First name"
+          required
+          placeholder="First name"
+          autoComplete="given-name"
+          disabled={isSubmitting}
+        />
+        <FormField
+          name="lastName"
+          label="Last name"
+          placeholder="Last name"
+          autoComplete="family-name"
+          disabled={isSubmitting}
+        />
+        <FormField
+          name="phoneNumber"
+          label="Phone number"
+          type="tel"
+          placeholder="0912345678 or +84912345678"
+          autoComplete="tel"
+          disabled={isSubmitting}
+        />
       </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <FormField name="phoneNumber" label="Phone number" placeholder="0912345678 or +84912345678" autoComplete="tel" disabled={isSubmitting} />
-        {isEditMode && <FormSelect name="status" label="Status" required options={STATUS_OPTIONS} disabled={isSubmitting} />}
-      </div>
-
-      <Controller
-        control={control}
-        name="roles"
-        render={({ field, fieldState }) => {
-          const selected = new Set(field.value ?? []);
-          const toggleRole = (role: AssignableAdminUserRole, checked: boolean) => {
-            const next = new Set(selected);
-            if (checked) next.add(role);
-            else next.delete(role);
-            field.onChange(Array.from(next));
-          };
-
-          return (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">Roles<span className="ml-0.5 text-danger-500">*</span></label>
+      {!isEditMode && (
+        <Controller
+          control={control}
+          name="roles"
+          render={({ field, fieldState }) => (
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium text-gray-700">
+                Roles<span className="ml-0.5 text-danger-500">*</span>
+              </legend>
               <div className="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 md:grid-cols-3">
-                {ROLE_OPTIONS.map((role) => (
-                  <Checkbox key={role.value} checked={selected.has(role.value as AssignableAdminUserRole)} onChange={(checked) => toggleRole(role.value as AssignableAdminUserRole, checked)} disabled={isSubmitting} label={role.label} />
+                {ASSIGNABLE_ROLE_VALUES.map((role) => (
+                  <Checkbox
+                    key={role}
+                    checked={field.value.includes(role)}
+                    onChange={(checked) =>
+                      field.onChange(
+                        checked
+                          ? [...field.value, role]
+                          : field.value.filter((value) => value !== role),
+                      )
+                    }
+                    disabled={isSubmitting}
+                    label={formatEnumLabel(role)}
+                  />
                 ))}
               </div>
-              {!fieldState.error && <p className="text-xs text-gray-500">Select one or more roles for this account.</p>}
-              {fieldState.error && <p className="text-xs text-danger-600">{fieldState.error.message}</p>}
-            </div>
-          );
-        }}
-      />
+              <p className={fieldState.error ? 'text-xs text-danger-600' : 'text-xs text-gray-500'}>
+                {fieldState.error?.message ?? 'Select one or more roles for this account.'}
+              </p>
+            </fieldset>
+          )}
+        />
+      )}
     </div>
   );
 }

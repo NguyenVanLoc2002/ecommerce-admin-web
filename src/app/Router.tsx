@@ -28,7 +28,7 @@ import { InvoiceListPage, InvoicePage } from '@/features/invoices';
 import { PromotionListPage, PromotionEditPage } from '@/features/promotions';
 import { VoucherListPage, VoucherEditPage, VoucherUsagesPage } from '@/features/vouchers';
 import { ReviewModerationPage } from '@/features/reviews';
-import { UserListPage } from '@/features/users';
+import { UserDetailPage, UserListPage } from '@/features/users';
 import { CustomerListPage } from '@/features/customers';
 import { AuditLogPage } from '@/features/audit-log';
 import { ShippingPolicyPage } from '@/features/shipping-policy/ShippingPolicyPage';
@@ -194,6 +194,7 @@ export function Router() {
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.users.list} element={<UserListPage />} />
+            <Route path={routes.users.detail(':id')} element={<UserDetailPage />} />
             <Route path={routes.auditLog.list} element={<AuditLogPage />} />
           </Route>
         </Route>

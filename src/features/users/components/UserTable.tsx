@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Plus, SlidersHorizontal, Users } from 'lucide-react';
+import { routes } from '@/constants/routes';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
@@ -27,7 +29,6 @@ interface UserTableProps {
   onOpenFilters: () => void;
   onCreate: () => void;
   onView: (user: AdminUser) => void;
-  onEdit: (user: AdminUser) => void;
 }
 
 function formatName(user: AdminUser) {
@@ -48,8 +49,8 @@ export function UserTable({
   onOpenFilters,
   onCreate,
   onView,
-  onEdit,
 }: UserTableProps) {
+  const { search } = useLocation();
   const activeFilterCount = [
     filters.email,
     filters.phoneNumber,
@@ -63,9 +64,14 @@ export function UserTable({
         id: 'name',
         header: 'Name',
         cell: ({ row }) => (
-          <p className="truncate text-sm font-semibold text-gray-900">
+          <Link
+            to={routes.users.detail(row.original.id)}
+            state={{ staffListSearch: search }}
+            onClick={(event) => event.stopPropagation()}
+            className="block truncate rounded-sm text-sm font-semibold text-gray-900 hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+          >
             {formatName(row.original)}
-          </p>
+          </Link>
         ),
       },
       {
@@ -117,12 +123,10 @@ export function UserTable({
         id: 'actions',
         header: '',
         className: 'w-12',
-        cell: ({ row }) => (
-          <UserRowActions user={row.original} onView={onView} onEdit={onEdit} />
-        ),
+        cell: ({ row }) => <UserRowActions user={row.original} onView={onView} />,
       },
     ],
-    [onEdit, onView],
+    [onView, search],
   );
 
   if (isLoading) {
@@ -137,9 +141,7 @@ export function UserTable({
     <div className="space-y-4">
       <TableToolbar
         searchValue={filters.keyword ?? ''}
-        onSearchChange={(keyword) =>
-          onFiltersChange({ keyword: keyword || undefined, page: 0 })
-        }
+        onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined, page: 0 })}
         searchPlaceholder="Search staff by name, email, or phone..."
         isSearching={isSearching}
         actions={
