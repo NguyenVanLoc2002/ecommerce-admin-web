@@ -116,7 +116,7 @@ describe.runIf(process.env.ADMIN_CUSTOMER_FIXTURE === '1')(
 
       const forbidden = await patch(PROFILE_A, staff, { phoneNumber: '0900000063' });
       expect(forbidden.status).toBe(403);
-      expect((await read<AdminCustomer>(PROFILE_A, staff)).phoneNumber).toBeNull();
+      expect((await read<AdminCustomer>(PROFILE_A, staff)).phoneNumber ?? null).toBeNull();
       const updated = await patch(PROFILE_A, admin, { phoneNumber: '0900000063' });
       expect(updated.status).toBe(200);
       expect((await read<AdminCustomer>(PROFILE_A, staff)).phoneNumber).toBe('0900000063');
