@@ -48,7 +48,7 @@ export function CustomerFormModal({ open, onClose, customer }: CustomerFormModal
     },
   });
 
-  const isSubmitting = updateCustomer.isPending;
+  const isSubmitting = form.formState.isSubmitting || updateCustomer.isPending;
 
   useEffect(() => {
     if (!open || !customer) {
@@ -150,7 +150,7 @@ export function CustomerFormModal({ open, onClose, customer }: CustomerFormModal
             size="sm"
             isLoading={isSubmitting}
             onClick={() => void handleSubmit()}
-            disabled={!customer || isUploading}
+            disabled={isSubmitting || !customer || isUploading}
           >
             Save changes
           </Button>

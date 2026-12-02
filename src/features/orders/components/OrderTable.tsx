@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { SlidersHorizontal, ShoppingBag, Eye, AlertTriangle } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
@@ -83,13 +83,12 @@ export function OrderTable({
             <span className="truncate text-xs text-gray-500">
               {row.original.currentCustomerProfileAvailable
                 ? (
-                  <button
-                    type="button"
+                  <Link
+                    to={routes.customers.detail(row.original.customerId)}
                     className="text-left text-xs text-primary-700 hover:underline"
-                    onClick={() => navigate(routes.customers.list, { state: { openCustomerId: row.original.customerId } })}
                   >
                     Current profile: {row.original.customerName ?? row.original.customerEmail ?? 'Open profile'}
-                  </button>
+                  </Link>
                 )
                 : 'Customer profile deleted or unavailable'}
             </span>

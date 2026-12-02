@@ -1001,11 +1001,13 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Access: `STAFF`, `ADMIN`, `SUPER_ADMIN`
 - Description: list orders
 - Filters:
-  - `customerId`, `status`, `paymentStatus`
+  - `customerId` is the customer profile ID (`AdminCustomerResponse.id`).
+  - `status`, `paymentStatus`, `paymentMethod`, `shipmentStatus`
+  - `keyword` searches order code and snapshot/current customer name or email.
+  - `createdFrom` and `createdTo` are inclusive ISO local date-times in the backend's UTC convention.
 - Pagination:
-  - `page`, `size`, `sort`
-  - controller default: `size=20`
-  - repository query orders by `createdAt DESC`
+  - `page`, `size` (default 20)
+  - `sort` accepts `orderCode`, `status`, `createdAt` and `totalAmount`. Default `createdAt,desc`.
 - Response:
   - `ApiResponse<PagedResponse<AdminOrderListItemResponse>>`
 

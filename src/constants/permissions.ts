@@ -4,6 +4,9 @@ import type { Role } from '@/shared/types/auth.types';
 // Maps each resource + action to the roles that are allowed to perform it.
 // Server is the authoritative source — this is UX-only enforcement.
 export const permissions = {
+  customers: {
+    write: ['ADMIN', 'SUPER_ADMIN'] as const,
+  },
   products: {
     read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
     write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useDebounce } from '@/shared/hooks/useDebounce';
@@ -8,7 +7,6 @@ import { SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState } from '@/shared/components/table/types';
 import { useCustomers } from '../hooks/useCustomers';
-import { CustomerDetailModal } from '../components/CustomerDetailModal';
 import { CustomerFiltersDrawer } from '../components/CustomerFiltersDrawer';
 import { CustomerFormModal } from '../components/CustomerFormModal';
 import { CustomerTable } from '../components/CustomerTable';
@@ -31,18 +29,12 @@ const DEFAULT_FILTERS: AdminCustomerFilter = {
 };
 
 export function CustomerListPage() {
-  const location = useLocation();
   const [filters, setFilters, resetFilters] = useTableFilters<AdminCustomerFilter>(
     DEFAULT_FILTERS,
     { numberKeys: ['minLoyaltyPoints', 'maxLoyaltyPoints'] },
   );
   const sort = parseSortParam(filters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [detailCustomerId, setDetailCustomerId] = useState<string | undefined>(() => {
-    const state: unknown = location.state;
-    if (typeof state !== 'object' || state === null || !('openCustomerId' in state)) return undefined;
-    return typeof state.openCustomerId === 'string' ? state.openCustomerId : undefined;
-  });
   const [editingCustomer, setEditingCustomer] = useState<AdminCustomer | undefined>();
   const [formOpen, setFormOpen] = useState(false);
 
@@ -60,12 +52,7 @@ export function CustomerListPage() {
 
   const openEditForm = (customer: AdminCustomer) => {
     setEditingCustomer(customer);
-    setDetailCustomerId(undefined);
     setFormOpen(true);
-  };
-
-  const openDetail = (customer: AdminCustomer) => {
-    setDetailCustomerId(customer.id);
   };
 
   const closeForm = () => {
@@ -96,7 +83,6 @@ export function CustomerListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
-          onView={openDetail}
           onEdit={openEditForm}
         />
       </div>
@@ -115,15 +101,6 @@ export function CustomerListPage() {
         customer={editingCustomer}
       />
 
-      <CustomerDetailModal
-        open={detailCustomerId !== undefined}
-        customerId={detailCustomerId}
-        onClose={() => setDetailCustomerId(undefined)}
-        onEdit={(customer) => {
-          setDetailCustomerId(undefined);
-          openEditForm(customer);
-        }}
-      />
     </AdminLayout>
   );
 }
