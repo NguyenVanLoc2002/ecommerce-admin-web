@@ -51,4 +51,5 @@ export interface UpdateUserRequest {
   phoneNumber?: string;
   status?: AdminUserStatus;
   roles?: AssignableAdminUserRole[];
+  reason?: string;
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Pencil, UserCircle } from 'lucide-react';
+import { ArrowLeft, Lock, Pencil, Unlock, UserCircle } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -13,6 +13,8 @@ import { formatDateTime } from '@/shared/utils/formatDate';
 import { UserRoleBadge, UserStatusBadge } from '../components/UserBadges';
 import { UserFormModal } from '../components/UserFormModal';
 import { useUser } from '../hooks/useUser';
+import { useUserAccountActions, type UserAccountAction } from '../hooks/useUserAccountActions';
+import { UserAccountActionDialog } from '../components/UserAccountActionDialog';
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -21,8 +23,10 @@ export function UserDetailPage() {
   const location = useLocation();
   const state: unknown = location.state;
   const [editingId, setEditingId] = useState<string>();
+  const [accountAction, setAccountAction] = useState<{ id: string; action: UserAccountAction }>();
   const validId = id && UUID_PATTERN.test(id) ? id : undefined;
   const { data: user, isLoading, isError, error, refetch } = useUser(validId);
+  const { canManage, statusAction } = useUserAccountActions(user);
   const errorCode = error instanceof AppError ? error.code : undefined;
   const title =
     user && !isError
@@ -52,14 +56,32 @@ export function UserDetailPage() {
           actions={
             user &&
             !isError && (
-              <Button
-                size="sm"
-                variant="secondary"
-                leftIcon={<Pencil className="h-4 w-4" aria-hidden />}
-                onClick={() => setEditingId(user.id)}
-              >
-                Edit profile
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<Pencil className="h-4 w-4" aria-hidden />}
+                  onClick={() => setEditingId(user.id)}
+                >
+                  Edit profile
+                </Button>
+                {statusAction && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={
+                      statusAction === 'lock' ? (
+                        <Lock className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <Unlock className="h-4 w-4" aria-hidden />
+                      )
+                    }
+                    onClick={() => setAccountAction({ id: user.id, action: statusAction })}
+                  >
+                    {statusAction === 'lock' ? 'Lock account' : 'Unlock account'}
+                  </Button>
+                )}
+              </>
             )
           }
         />
@@ -117,6 +139,13 @@ export function UserDetailPage() {
           )
         )}
       </div>
+      {user && !isError && canManage && accountAction?.id === user.id && (
+        <UserAccountActionDialog
+          user={user}
+          action={accountAction.action}
+          onClose={() => setAccountAction(undefined)}
+        />
+      )}
       {user && !isError && editingId === user.id && (
         <UserFormModal key={user.id} user={user} onClose={() => setEditingId(undefined)} />
       )}

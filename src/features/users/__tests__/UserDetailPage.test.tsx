@@ -10,16 +10,14 @@ import { AppError } from '@/shared/types/api.types';
 import type { Role } from '@/shared/types/auth.types';
 import type { AdminUser } from '../types/user.types';
 
-const { get, patch, remove, confirm } = vi.hoisted(() => ({
+const { get, patch, remove } = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
   remove: vi.fn(),
-  confirm: vi.fn(),
 }));
 vi.mock('@/shared/lib/axios', () => ({
   apiClient: { get, patch, delete: remove },
 }));
-vi.mock('@/shared/hooks/useConfirmDialog', () => ({ useConfirmDialog: () => ({ confirm }) }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
 
 const account: AdminUser = {
@@ -71,6 +69,26 @@ async function editInput(name: string, value: string) {
   });
 }
 
+function dialogButton(label: string) {
+  const match = [...document.querySelectorAll('[role="dialog"] button')].find(
+    (element) => element.textContent?.trim() === label,
+  );
+  if (!(match instanceof HTMLButtonElement)) throw new Error('Missing dialog button ' + label);
+  return match;
+}
+
+async function enterReason(value: string) {
+  const input = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]');
+  if (!input) throw new Error('Missing reason field');
+  await actUi(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+      input,
+      value,
+    );
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 describe('Staff detail routes', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -82,7 +100,7 @@ describe('Staff detail routes', () => {
     vi.clearAllMocks();
     get.mockReset().mockResolvedValue(account);
     patch.mockReset();
-    confirm.mockReset().mockResolvedValue(false);
+    remove.mockReset().mockResolvedValue(undefined);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     container = document.createElement('div');
     document.body.append(container);
@@ -208,23 +226,76 @@ describe('Staff detail routes', () => {
       hasNext: false,
       hasPrevious: false,
     });
-    await render(routes.users.list);
+    await render(routes.users.list, 'SUPER_ADMIN');
     const menuButton = await vi.waitFor(() => button('Row actions'));
     await actUi(() => menuButton.click());
     await actUi(() => button('Soft-delete account').click());
-    expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Soft-delete staff account?',
-        confirmLabel: 'Soft-delete account',
-      }),
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent(
+      'Its record will be retained',
     );
+    await actUi(() => dialogButton('Cancel').click());
     expect(remove).not.toHaveBeenCalled();
 
     await actUi(() => {
-      useAuthStore.setState({ user: { id: account.id, roles: ['ADMIN'] } });
+      useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } });
       menuButton.click();
     });
     expect(button('Soft-delete account')).toBeDisabled();
+    expect(document.body).not.toHaveTextContent('Unlock account');
+  });
+
+  it('requires a reason and sends it as the DELETE request body', async () => {
+    get.mockResolvedValue({ items: [account], page: 0, size: 20, totalPages: 1, totalItems: 1 });
+    await render(routes.users.list, 'SUPER_ADMIN');
+    await actUi(() => button('Row actions').click());
+    await actUi(() => button('Soft-delete account').click());
+    await actUi(() => dialogButton('Soft-delete account').click());
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Enter a reason.');
+    expect(remove).not.toHaveBeenCalled();
+    await enterReason('  Approved departure  ');
+    await actUi(() => dialogButton('Soft-delete account').click());
+    expect(remove).toHaveBeenCalledExactlyOnceWith(accountApi, {
+      data: { reason: 'Approved departure' },
+    });
+  });
+
+  it('patches Lock and Unlock with reasons and refreshes the detail status', async () => {
+    let user = { ...account, roles: ['STAFF'], status: 'ACTIVE' as AdminUser['status'] };
+    get.mockImplementation(() => Promise.resolve(user));
+    patch.mockImplementation((_path: string, body: { status: AdminUser['status'] }) => {
+      user = { ...user, status: body.status };
+      return Promise.resolve(user);
+    });
+    await render(detailUrl);
+    await actUi(() => button('Lock account').click());
+    await enterReason('Temporary security review');
+    await actUi(() => dialogButton('Lock account').click());
+    await vi.waitFor(() => expect(button('Unlock account')).toBeTruthy());
+    await actUi(() => button('Unlock account').click());
+    await enterReason('Security review complete');
+    await actUi(() => dialogButton('Unlock account').click());
+    await vi.waitFor(() => expect(button('Lock account')).toBeTruthy());
+    expect(patch.mock.calls).toEqual([
+      [accountApi, { status: 'LOCKED', reason: 'Temporary security review' }],
+      [accountApi, { status: 'ACTIVE', reason: 'Security review complete' }],
+    ]);
+  });
+
+  it('keeps the reason and displays server denial without closing the dialog', async () => {
+    patch.mockRejectedValue(apiError('FORBIDDEN', 'Cannot remove the last active SUPER_ADMIN'));
+    await render(detailUrl, 'SUPER_ADMIN');
+    await actUi(() => button('Unlock account').click());
+    await enterReason('Approved account change');
+    await actUi(() => dialogButton('Unlock account').click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).toHaveTextContent('Cannot remove the last active SUPER_ADMIN');
+    expect(dialog?.querySelector('textarea')).toHaveValue('Approved account change');
+  });
+
+  it('does not offer temporary status changes outside the actor delegation scope', async () => {
+    await render(detailUrl);
+    expect(document.querySelector('main')).not.toHaveTextContent('Unlock account');
+    expect(patch).not.toHaveBeenCalled();
   });
 
   it.each([
