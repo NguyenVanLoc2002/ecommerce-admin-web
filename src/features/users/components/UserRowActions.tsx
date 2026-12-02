@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
@@ -12,10 +12,9 @@ import type { AdminUser } from '../types/user.types';
 interface UserRowActionsProps {
   user: AdminUser;
   onView: (user: AdminUser) => void;
-  onEdit: (user: AdminUser) => void;
 }
 
-export function UserRowActions({ user, onView, onEdit }: UserRowActionsProps) {
+export function UserRowActions({ user, onView }: UserRowActionsProps) {
   const { confirm } = useConfirmDialog();
   const currentUser = useAuthStore((state) => state.user);
   const deleteUser = useDeleteUser();
@@ -43,10 +42,10 @@ export function UserRowActions({ user, onView, onEdit }: UserRowActionsProps) {
     setMenuOpen(false);
 
     const ok = await confirm({
-      title: 'Deactivate staff account?',
+      title: 'Soft-delete staff account?',
       description:
-        'This action may deactivate or soft-delete the staff account depending on backend rules.',
-      confirmLabel: 'Deactivate staff',
+        'The account will be removed from the staff list and can no longer sign in. Its record will be retained.',
+      confirmLabel: 'Soft-delete account',
       variant: 'destructive',
     });
 
@@ -56,7 +55,7 @@ export function UserRowActions({ user, onView, onEdit }: UserRowActionsProps) {
 
     try {
       await deleteUser.mutateAsync(user.id);
-      toast.success('Staff account deactivated.');
+      toast.success('Staff account deleted.');
     } catch (error) {
       if (error instanceof AppError) {
         switch (error.code) {
@@ -64,13 +63,13 @@ export function UserRowActions({ user, onView, onEdit }: UserRowActionsProps) {
             toast.error('Staff account not found.');
             break;
           case 'FORBIDDEN':
-            toast.error(error.message || 'You cannot deactivate this staff account.');
+            toast.error(error.message || 'You cannot delete this staff account.');
             break;
           default:
-            toast.error(error.message || 'Failed to deactivate staff account.');
+            toast.error(error.message || 'Failed to delete staff account.');
         }
       } else {
-        toast.error('Failed to deactivate staff account.');
+        toast.error('Failed to delete staff account.');
       }
     }
   };
@@ -101,27 +100,18 @@ export function UserRowActions({ user, onView, onEdit }: UserRowActionsProps) {
           <Eye className="h-4 w-4 text-gray-400" />
           View details
         </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-          onClick={() => {
-            setMenuOpen(false);
-            onEdit(user);
-          }}
-        >
-          <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
-        </button>
         <div className="my-1 border-t border-gray-100" />
         <button
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger-600 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => void handleDelete()}
           disabled={isCurrentUser || deleteUser.isPending}
-          title={isCurrentUser ? 'You cannot deactivate your own account.' : 'Deactivate staff'}
+          title={
+            isCurrentUser ? 'You cannot delete your own account.' : 'Soft-delete staff account'
+          }
         >
           <Trash2 className="h-4 w-4" />
-          Deactivate
+          Soft-delete account
         </button>
       </DropdownMenu>
     </div>
