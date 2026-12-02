@@ -6,8 +6,8 @@ export function useDeleteUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => userService.remove(id),
-    onSuccess: (_, id) => {
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => userService.remove(id, reason),
+    onSuccess: (_, { id }) => {
       queryClient.removeQueries({ queryKey: queryKeys.users.detail(id), exact: true });
       void queryClient.invalidateQueries({ queryKey: queryKeys.users.lists() });
     },

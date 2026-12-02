@@ -1693,6 +1693,8 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 - Description: partial update — only provided fields are applied
 - Request body:
   - `UpdateUserRequest`
+  - A change to status or roles requires a non-blank `reason` of at most 500 characters.
+  - Temporary lock uses `status: LOCKED`. Unlock uses `status: ACTIVE`.
 - Response:
   - `ApiResponse<UserResponse>`
 
@@ -1700,6 +1702,8 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 - Access: `ADMIN`, `SUPER_ADMIN`
 - Description: soft-delete and deactivate the user (see soft-delete behaviour above)
+- Request body:
+  - `{ "reason": "..." }`, with a non-blank reason of at most 500 characters.
 - Response:
   - `ApiResponse<Void>` with `data = null`
 
