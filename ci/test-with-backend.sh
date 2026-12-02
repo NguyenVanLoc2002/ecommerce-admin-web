@@ -94,9 +94,8 @@ until backend_healthy >/dev/null 2>&1; do
   sleep 1
 done
 
-docker exec -i "$db_id" sh -c \
-  'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb --user="$MARIADB_USER" "$MARIADB_DATABASE"' \
-  < ci/auth-fixture.sql
+cat ci/auth-fixture.sql ci/customer-detail-fixture.sql | docker exec -i "$db_id" sh -c \
+  'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb --user="$MARIADB_USER" "$MARIADB_DATABASE"'
 unset MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
-printf 'Backend %s healthy on localhost:8080, seeded synthetic admin.\n' "$expected"
-npm test
+printf 'Backend %s healthy on localhost:8080, seeded synthetic admin and customer orders.\n' "$expected"
+ADMIN_CUSTOMER_FIXTURE=1 npm test

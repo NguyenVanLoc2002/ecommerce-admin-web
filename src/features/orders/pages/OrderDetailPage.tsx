@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ShoppingBag, Copy, Check } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -147,13 +147,12 @@ export function OrderDetailPage() {
                 <p className="mt-1 text-sm text-gray-600">Historical customer snapshot unavailable</p>
               )}
               {order.currentCustomerProfileAvailable ? (
-                <button
-                  type="button"
+                <Link
+                  to={routes.customers.detail(order.customerId)}
                   className="mt-2 block text-xs text-primary-700 hover:underline"
-                  onClick={() => navigate(routes.customers.list, { state: { openCustomerId: order.customerId } })}
                 >
                   Current profile: {order.currentCustomerName ?? order.currentCustomerEmail ?? order.customerId}
-                </button>
+                </Link>
               ) : (
                 <p className="mt-2 text-xs text-gray-500">Customer profile deleted or unavailable</p>
               )}

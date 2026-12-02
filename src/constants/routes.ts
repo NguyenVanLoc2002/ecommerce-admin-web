@@ -125,6 +125,7 @@ export const routes = {
 
   customers: {
     list: '/customers',
+    detail: (id: EntityKey) => `/customers/${id}`,
   },
 
   auditLog: {

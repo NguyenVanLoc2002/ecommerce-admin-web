@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Eye, Lock, MoreHorizontal, Pencil, PowerOff, ShieldCheck, Trash2 } from 'lucide-react';
+import { usePermission } from '@/constants/permissions';
+import { routes } from '@/constants/routes';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
@@ -11,15 +14,16 @@ import type { AdminCustomer, CustomerStatus } from '../types/customer.types';
 
 interface CustomerRowActionsProps {
   customer: AdminCustomer;
-  onView: (customer: AdminCustomer) => void;
+  listSearch: string;
   onEdit: (customer: AdminCustomer) => void;
 }
 
 export function CustomerRowActions({
   customer,
-  onView,
+  listSearch,
   onEdit,
 }: CustomerRowActionsProps) {
+  const canWrite = usePermission('customers', 'write');
   const { confirm } = useConfirmDialog();
   const deleteCustomer = useDeleteCustomer();
   const updateStatus = useUpdateCustomerStatus();
@@ -128,17 +132,15 @@ export function CustomerRowActions({
       </Button>
 
       <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)}>
-        <button
-          type="button"
+        <Link
+          to={routes.customers.detail(customer.id)}
+          state={{ customerListSearch: listSearch }}
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-          onClick={() => {
-            setMenuOpen(false);
-            onView(customer);
-          }}
+          onClick={() => setMenuOpen(false)}
         >
           <Eye className="h-4 w-4 text-gray-400" />
           View details
-        </button>
+        </Link>
         <button
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -146,7 +148,8 @@ export function CustomerRowActions({
             setMenuOpen(false);
             onEdit(customer);
           }}
-          disabled={isDeleted}
+          disabled={!canWrite || isDeleted}
+          title={canWrite ? undefined : 'Requires Admin role'}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
           Edit profile
@@ -157,7 +160,7 @@ export function CustomerRowActions({
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void handleStatusChange('ACTIVE', 'Activate')}
-            disabled={isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted}
           >
             <ShieldCheck className="h-4 w-4 text-success-500" />
             Activate
@@ -168,7 +171,7 @@ export function CustomerRowActions({
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void handleStatusChange('INACTIVE', 'Deactivate')}
-            disabled={isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted}
           >
             <PowerOff className="h-4 w-4 text-warning-500" />
             Deactivate
@@ -179,7 +182,7 @@ export function CustomerRowActions({
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void handleStatusChange('LOCKED', 'Lock')}
-            disabled={isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted}
           >
             <Lock className="h-4 w-4 text-danger-500" />
             Lock
@@ -190,7 +193,7 @@ export function CustomerRowActions({
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger-600 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => void handleDelete()}
-          disabled={isMutating || isDeleted}
+          disabled={!canWrite || isMutating || isDeleted}
           title={isDeleted ? 'Customer is already deleted' : 'Soft delete customer'}
         >
           <Trash2 className="h-4 w-4" />
