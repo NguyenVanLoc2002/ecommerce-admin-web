@@ -5,9 +5,9 @@ import type { Role } from '@/shared/types/auth.types';
 // Server is the authoritative source — this is UX-only enforcement.
 export const permissions = {
   products: {
-    read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    delete: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
+    read: ['ADMIN', 'SUPER_ADMIN'] as const,
+    write: ['ADMIN', 'SUPER_ADMIN'] as const,
+    delete: ['ADMIN', 'SUPER_ADMIN'] as const,
     maintenance: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   categories: {
