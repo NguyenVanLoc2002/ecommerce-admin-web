@@ -196,6 +196,9 @@ Role summary by module:
 
 - Access: `ADMIN`, `SUPER_ADMIN`
 - Description: partial update product
+- Product statuses: `DRAFT`, `PUBLISHED`, `ARCHIVED`
+  - `ARCHIVED` hides the product from the storefront. The record remains available to Admin
+    and its soft-delete state is unaffected.
 - Reference behavior:
   - `brandId` and every `categoryId` must reference active rows
 - Request body:
