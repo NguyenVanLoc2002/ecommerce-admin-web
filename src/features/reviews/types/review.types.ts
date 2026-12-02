@@ -17,7 +17,7 @@ export interface Review extends SoftDeletableRecord {
   sku: string | null;
   orderItemId: EntityId;
   rating: number;
-  comment: string;
+  comment: string | null;
   status: ReviewStatus;
   adminNote: string | null;
   moderatedAt: string | null;
