@@ -8,9 +8,9 @@ export const permissions = {
     write: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   products: {
-    read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    delete: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
+    read: ['ADMIN', 'SUPER_ADMIN'] as const,
+    write: ['ADMIN', 'SUPER_ADMIN'] as const,
+    delete: ['ADMIN', 'SUPER_ADMIN'] as const,
     maintenance: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   categories: {

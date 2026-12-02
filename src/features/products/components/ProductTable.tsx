@@ -37,10 +37,10 @@ interface ProductTableProps {
   brandOptions: MultiSelectOption[];
   rowSelection: RowSelectionState;
   onRowSelectionChange: (selection: RowSelectionState) => void;
-  onBulkPublish: () => void;
-  onBulkArchive: () => void;
-  onBulkDelete: () => void;
-  pendingBulk: 'publish' | 'deactivate' | 'delete' | null;
+  onBulkPublish?: () => void;
+  onBulkArchive?: () => void;
+  onBulkDelete?: () => void;
+  pendingBulk: 'publish' | 'archive' | 'delete' | null;
   onCreateNew: () => void;
 }
 
@@ -68,10 +68,11 @@ export function ProductTable({
 }: ProductTableProps) {
   const navigate = useNavigate();
   const isBulkPending = pendingBulk !== null;
+  const canSelect = Boolean(onBulkPublish || onBulkArchive || onBulkDelete);
 
   const columns = useMemo<ColumnDef<ProductListItem>[]>(
     () => [
-      { id: 'select' },
+      ...(canSelect ? [{ id: 'select' }] : []),
       {
         id: 'name',
         header: 'Product',
@@ -148,7 +149,7 @@ export function ProductTable({
         cell: ({ row }) => <ProductRowActions product={row.original} />,
       },
     ],
-    [filters.deletedState, navigate],
+    [canSelect, filters.deletedState, navigate],
   );
 
   const selectedCount = Object.values(rowSelection).filter(Boolean).length;
@@ -173,7 +174,11 @@ export function ProductTable({
     }
 
     if (filters.status) {
-      chips.push({ key: 'status', label: 'Status', value: filters.status });
+      chips.push({
+        key: 'status',
+        label: 'Status',
+        value: filters.status === 'ARCHIVED' ? 'Lưu trữ' : filters.status,
+      });
     }
 
     if (filters.brandId) {
@@ -233,6 +238,17 @@ export function ProductTable({
   }
 
   const products = data?.items ?? [];
+  const handlePageSelectionChange = (selection: RowSelectionState) => {
+    const next = { ...rowSelection };
+    for (const { id } of products) {
+      if (selection[id]) {
+        next[id] = true;
+      } else {
+        delete next[id];
+      }
+    }
+    onRowSelectionChange(next);
+  };
 
   return (
     <div className="min-w-0 space-y-3">
@@ -266,38 +282,44 @@ export function ProductTable({
         />
       )}
 
-      {selectedCount > 0 && (
+      {canSelect && selectedCount > 0 && (
         <BulkActionBar
           selectedCount={selectedCount}
           actions={
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={onBulkPublish}
-                isLoading={pendingBulk === 'publish'}
-                disabled={isBulkPending}
-              >
-                Publish
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={onBulkArchive}
-                isLoading={pendingBulk === 'deactivate'}
-                disabled={isBulkPending}
-              >
-                Deactivate
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={onBulkDelete}
-                isLoading={pendingBulk === 'delete'}
-                disabled={isBulkPending}
-              >
-                Delete
-              </Button>
+              {onBulkPublish && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onBulkPublish}
+                  isLoading={pendingBulk === 'publish'}
+                  disabled={isBulkPending}
+                >
+                  Publish
+                </Button>
+              )}
+              {onBulkArchive && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onBulkArchive}
+                  isLoading={pendingBulk === 'archive'}
+                  disabled={isBulkPending}
+                >
+                  Lưu trữ
+                </Button>
+              )}
+              {onBulkDelete && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={onBulkDelete}
+                  isLoading={pendingBulk === 'delete'}
+                  disabled={isBulkPending}
+                >
+                  Delete
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -318,7 +340,8 @@ export function ProductTable({
         sort={sort}
         onSortChange={onSortChange}
         rowSelection={rowSelection}
-        onRowSelectionChange={onRowSelectionChange}
+        onRowSelectionChange={handlePageSelectionChange}
+        isSelectionDisabled={isBulkPending}
         emptyState={
           <EmptyState
             icon={<Package className="h-12 w-12" />}

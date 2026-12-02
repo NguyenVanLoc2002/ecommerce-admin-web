@@ -1,4 +1,5 @@
 import type { SoftDeleteQueryParams } from '@/shared/types/api.types';
+import { ProductStatus } from '@/shared/types/enums';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import { toSoftDeleteQuery } from '@/shared/utils/softDelete';
@@ -43,8 +44,13 @@ export function sanitizeProductSortForKeywordSearch(
   return buildSortParam(parsedSort);
 }
 
+function normalizeProductStatus(status?: string): ProductStatus | undefined {
+  if (status === 'INACTIVE') return ProductStatus.ARCHIVED;
+  return Object.values(ProductStatus).find((value) => value === status);
+}
+
 export function resolveProductListQuery(
-  params: ProductListParams,
+  params: Omit<ProductListParams, 'status'> & { status?: string },
   keywordOverride = params.keyword,
 ): ResolvedProductListQuery {
   const { deletedState, ...requestBase } = params;
@@ -54,6 +60,7 @@ export function resolveProductListQuery(
   return {
     request: cleanParams({
       ...requestBase,
+      status: normalizeProductStatus(requestBase.status),
       keyword,
       sort,
       ...toSoftDeleteQuery(deletedState),

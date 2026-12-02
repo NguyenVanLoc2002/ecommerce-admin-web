@@ -17,6 +17,7 @@ interface DataTableProps<T> {
   onSortChange?: (sort: SortState) => void;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: (selection: RowSelectionState) => void;
+  isSelectionDisabled?: boolean;
   onRowClick?: (row: T) => void;
   activeRowId?: string;
   isLoading?: boolean;
@@ -39,6 +40,7 @@ export function DataTable<T>({
   onSortChange,
   rowSelection,
   onRowSelectionChange,
+  isSelectionDisabled,
   onRowClick,
   activeRowId,
   emptyState,
@@ -91,6 +93,7 @@ export function DataTable<T>({
                       checked={allSelected}
                       indeterminate={!allSelected && someSelected}
                       onChange={handleSelectAll}
+                      disabled={isSelectionDisabled}
                     />
                   </th>
                 );
@@ -158,6 +161,7 @@ export function DataTable<T>({
                         <td key="select" className="pl-4 pr-2 py-3">
                           <Checkbox
                             checked={isSelected}
+                            disabled={isSelectionDisabled}
                             onChange={(checked) => handleSelectRow(rowId, checked)}
                           />
                         </td>
