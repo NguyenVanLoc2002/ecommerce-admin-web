@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ProductStatus } from '@/shared/types/enums';
 
 export const productSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255, 'Name must be 255 characters or less'),
@@ -14,7 +15,7 @@ export const productSchema = z.object({
     .max(300, 'Short description must be 300 characters or less')
     .default(''),
   description: z.string().default(''),
-  status: z.enum(['DRAFT', 'PUBLISHED', 'INACTIVE']),
+  status: z.nativeEnum(ProductStatus),
   featured: z.boolean().default(false),
 });
 
