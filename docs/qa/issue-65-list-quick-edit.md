@@ -2,11 +2,11 @@
 
 [Admin #65](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/65) · [Admin tracking #60](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/60) · [Backend contract #131](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/131)
 
-The current integration base is Admin `007aa812802cb432ac425e2e4cd2a2b0dfb39407`. The Backend candidate is `461380870b278632b9529bfa56e6c3d7f5751a63` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
+The current integration base is Admin `007aa812802cb432ac425e2e4cd2a2b0dfb39407`. The Backend candidate is `1045a521efe1c5deef7be80b07318d63eb64766a` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
 
 The Brand and Category previews submit only changed catalog fields and the version captured when the operator opened the editor. Customer uses its existing lock, unlock and deactivate menu with the version shown at confirmation. Saving without a version is disabled in Quick Edit. A stale write shows the current server values. A subsequent write takes another confirmation; it is never sent automatically.
 
-The Backend change adds an authorized Brand detail read, returns version strings in admin responses, and adds an account revision through migration V69. No frontend schema changes are required. V68 from Backend PR #129 is on the current Backend dev base. The V68 → V69 upgrade was validated on a database with existing users.
+The Backend change adds an authorized Brand detail read, returns version strings in admin responses, and adds an account revision through migration V72. No frontend schema changes are required. Backend dev includes the Warehouse Inventory Count migration V70. Parallel Backend PR #137 reserves V71 for staff permissions.
 
 ## Acceptance on the candidate pair
 
