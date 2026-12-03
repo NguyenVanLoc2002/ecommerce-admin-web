@@ -2,7 +2,7 @@
 
 [Admin #65](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/65) · [Admin tracking #60](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/60) · [Backend contract #131](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/131)
 
-The current integration base is Admin `007aa812802cb432ac425e2e4cd2a2b0dfb39407`. The Backend candidate is `1045a521efe1c5deef7be80b07318d63eb64766a` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
+The current integration base is Admin `570f0cf38b9352d741e3fde00af0b9b525285c6e`. The Backend candidate is `1045a521efe1c5deef7be80b07318d63eb64766a` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
 
 The Brand and Category previews submit only changed catalog fields and the version captured when the operator opened the editor. Customer uses its existing lock, unlock and deactivate menu with the version shown at confirmation. Saving without a version is disabled in Quick Edit. A stale write shows the current server values. A subsequent write takes another confirmation; it is never sent automatically.
 
