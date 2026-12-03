@@ -8,6 +8,7 @@ import type {
   StockMovement,
   StockMovementParams,
   Reservation,
+  ReservationAccess,
   ReservationParams,
 } from '../types/inventory.types';
 
@@ -36,9 +37,13 @@ export const inventoryService = {
     };
   },
 
-  getReservations: (params: ReservationParams) =>
+  getReservationAccess: (signal?: AbortSignal) =>
+    apiClient.get<ReservationAccess>('/admin/permissions/me/reservation-warehouses', { signal }),
+
+  getReservations: (params: ReservationParams, signal?: AbortSignal) =>
     apiClient.get<PaginatedResponse<Reservation>>('/admin/inventories/reservations', {
       params: sanitizeReservationParams(params),
+      signal,
     }),
 };
 

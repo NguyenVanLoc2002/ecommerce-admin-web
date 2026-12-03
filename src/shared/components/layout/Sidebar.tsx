@@ -5,6 +5,7 @@ import { cn } from '@/shared/utils/cn';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { Role } from '@/shared/types/auth.types';
+import { useReservationAccess } from '@/features/inventory/hooks/useReservationAccess';
 import {
   dashboardNavItem,
   sidebarNavGroups,
@@ -122,15 +123,21 @@ export function Sidebar() {
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
 
   const isAdmin = role === Role.ADMIN || role === Role.SUPER_ADMIN;
+  const reservationAccess = useReservationAccess();
+  const canReadReservations = reservationAccess.isSuccess && reservationAccess.data !== null;
   const visibleGroups = useMemo(
     () =>
       sidebarNavGroups
         .map((group) => ({
           ...group,
-          items: group.items.filter((item) => !(item.adminOnly && !isAdmin)),
+          items: group.items.filter(
+            (item) =>
+              (!item.adminOnly || isAdmin) &&
+              (!item.requiresReservationAccess || canReadReservations),
+          ),
         }))
         .filter((group) => group.items.length > 0),
-    [isAdmin],
+    [isAdmin, canReadReservations],
   );
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>

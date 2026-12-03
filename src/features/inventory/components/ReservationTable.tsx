@@ -42,7 +42,8 @@ interface ReservationTableProps {
   onReset: () => void;
   filters: ReservationParams;
   onFiltersChange: (updates: Partial<ReservationParams>) => void;
-  warehouses: Warehouse[];
+  warehouses: Pick<Warehouse, 'id' | 'name'>[];
+  allowUnknownWarehouse?: boolean;
 }
 
 export function ReservationTable({
@@ -54,11 +55,14 @@ export function ReservationTable({
   filters,
   onFiltersChange,
   warehouses,
+  allowUnknownWarehouse = true,
 }: ReservationTableProps) {
   const warehouseOptions = [
     { value: '', label: 'All warehouses' },
     ...warehouses.map((w) => ({ value: w.id, label: w.name })),
-    ...(filters.warehouseId && !warehouses.some((w) => w.id === filters.warehouseId)
+    ...(allowUnknownWarehouse &&
+    filters.warehouseId &&
+    !warehouses.some((w) => w.id === filters.warehouseId)
       ? [{ value: filters.warehouseId, label: filters.warehouseId }]
       : []),
   ];

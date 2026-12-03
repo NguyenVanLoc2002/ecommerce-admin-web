@@ -890,7 +890,9 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 
 ### GET `/api/v1/admin/inventories/reservations`
 
-- Access: `ADMIN`, `SUPER_ADMIN`. `STAFF` receives 403 pending server-side warehouse assignments ([BE #111](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/111)).
+- ADMIN/SUPER_ADMIN need effective global reservation access. STAFF can read reservations only from active warehouses where the account has effective reservation access.
+- Omitting `warehouseId` lists reservations across all authorized warehouses. A syntactically valid warehouse ID outside the STAFF scope, an inactive warehouse, or loss of all eligible warehouses results in 403. A valid authorized query with no matches returns 200 and an empty `items` array.
+- `GET /api/v1/admin/permissions/me/reservation-warehouses` returns `data.global` and `data.warehouseIds`. Use these to enable Reservations navigation and limit the filter to eligible active warehouses. Discard displayed reservation data after a 403.
 - Optional filters: `orderId`, `warehouseId`, `variantId` (UUIDs), and `status` (`ACTIVE`, `RELEASED`, `EXPIRED`, `CANCELLED`). The API reports both fulfillment and release as `RELEASED`.
 - Response: `ApiResponse<PagedResponse<AdminReservationResponse>>` with `id`, `orderId`, `orderCode`, `variantId`, `variantSku`, `variantName`, `warehouseId`, `warehouseName`, `quantity`, `status`, `expiresAt` and `createdAt`. Order, warehouse and expiry fields can be null.
 - Pagination uses zero-based `page`, default `size=20` and `sort=createdAt,desc`. An empty page with valid offset returns 200 and metadata. An offset greater than 2147483647 returns 400.

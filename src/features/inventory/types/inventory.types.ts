@@ -145,6 +145,11 @@ export interface Reservation {
   createdAt: string;
 }
 
+export interface ReservationAccess {
+  global: boolean;
+  warehouseIds: string[];
+}
+
 export interface ReservationParams extends PaginationParams {
   orderId?: EntityId;
   variantId?: EntityId;
