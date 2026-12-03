@@ -191,7 +191,7 @@ describe('Warehouse pickup form', () => {
     await waitForText('Phường Trùng · Thành phố Hà Nội (00002)');
     await interact(() => select('Ward or commune', '00002'));
     expect(
-      container.querySelector<HTMLSelectElement>('select option[value="00002"]')?.selected,
+      container.querySelector<HTMLOptionElement>('select option[value="00002"]')?.selected,
     ).toBe(true);
   });
 
