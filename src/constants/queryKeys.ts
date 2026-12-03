@@ -91,8 +91,10 @@ export const queryKeys = {
       [...queryKeys.inventory.all, 'variant', variantId] as const,
     movements: (params: object) =>
       [...queryKeys.inventory.all, 'movements', cleanParams(params)] as const,
-    reservations: (params: object) =>
-      [...queryKeys.inventory.all, 'reservations', cleanParams(params)] as const,
+    reservationAccess: (actor: string | null) =>
+      [...queryKeys.inventory.all, 'reservation-access', actor] as const,
+    reservations: (actor: string | null, scope: string | string[] | null, params: object) =>
+      [...queryKeys.inventory.all, 'reservations', actor, scope, cleanParams(params)] as const,
   },
 
   // ── Phase 7: Orders ─────────────────────────────────────────────────────

@@ -804,7 +804,7 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
   - `id`, `variantId`, `variantName`, `sku`
   - `warehouseId`, `warehouseName`
   - `onHand`, `reserved`, `available`
-  - `updatedAt`
+  - `updatedAt`, `version`
 - `StockFilter`
   - `variantId`
   - `warehouseId`
@@ -820,8 +820,8 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - `AdjustStockRequest`
   - `variantId`: required
   - `warehouseId`: required
-  - `quantity`: required, positive
-  - `movementType`: required
+  - `quantity`: required, integer
+  - `movementType`: required, one of `ADJUST`, `IMPORT`, `EXPORT`, `RETURN`
   - `note`: optional, max 500
 - `ReserveStockRequest`
   - `variantId`: required
@@ -880,11 +880,22 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 ### POST `/api/v1/admin/inventories/adjust`
 
 - Access: `ADMIN`, `SUPER_ADMIN`
-- Description: adjust/import/export/return stock
+- `ADJUST` takes a signed, nonzero delta. `IMPORT` and `RETURN` add a positive quantity. `EXPORT` removes a positive quantity.
+- This endpoint records one stock transaction for an existing variant/warehouse pair. The resulting on-hand stock must remain at or above reserved stock.
+- Stock, version and movement are committed together. The response carries the server's before/after on-hand, reserved and available balances.
 - Request body:
   - `AdjustStockRequest`
 - Response:
   - `ApiResponse<StockMovementResponse>`
+
+### GET `/api/v1/admin/inventories/reservations`
+
+- ADMIN/SUPER_ADMIN need effective global reservation access. STAFF can read reservations only from active warehouses where the account has effective reservation access.
+- Omitting `warehouseId` lists reservations across all authorized warehouses. A syntactically valid warehouse ID outside the STAFF scope, an inactive warehouse, or loss of all eligible warehouses results in 403. A valid authorized query with no matches returns 200 and an empty `items` array.
+- `GET /api/v1/admin/permissions/me/reservation-warehouses` returns `data.global` and `data.warehouseIds`. Use these to enable Reservations navigation and limit the filter to eligible active warehouses. Discard displayed reservation data after a 403.
+- Optional filters: `orderId`, `warehouseId`, `variantId` (UUIDs), and `status` (`ACTIVE`, `RELEASED`, `EXPIRED`, `CANCELLED`). The API reports both fulfillment and release as `RELEASED`.
+- Response: `ApiResponse<PagedResponse<AdminReservationResponse>>` with `id`, `orderId`, `orderCode`, `variantId`, `variantSku`, `variantName`, `warehouseId`, `warehouseName`, `quantity`, `status`, `expiresAt` and `createdAt`. Order, warehouse and expiry fields can be null.
+- Pagination uses zero-based `page`, default `size=20` and `sort=createdAt,desc`. An empty page with valid offset returns 200 and metadata. An offset greater than 2147483647 returns 400.
 
 ### POST `/api/v1/admin/inventories/reserve`
 

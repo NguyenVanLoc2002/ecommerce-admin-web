@@ -8,6 +8,7 @@ import { FormSelect } from '@/shared/components/form/FormSelect';
 import { importStockSchema, type ImportStockFormValues } from '../schemas/importStockSchema';
 import type { Warehouse } from '../types/inventory.types';
 import { InventoryVariantSelector } from './InventoryVariantSelector';
+import { setStockFormError } from '../utils/setStockFormError';
 
 interface ImportStockContext {
   warehouseId?: string;
@@ -23,7 +24,7 @@ interface ImportStockModalProps {
   context?: ImportStockContext;
   warehouses: Warehouse[];
   isSubmitting: boolean;
-  onSubmit: (values: ImportStockFormValues) => void;
+  onSubmit: (values: ImportStockFormValues) => Promise<void>;
 }
 
 export function ImportStockModal({
@@ -51,16 +52,18 @@ export function ImportStockModal({
     },
   });
 
+  const { warehouseId, variantId } = context ?? {};
+
   useEffect(() => {
     if (!open) return;
 
     form.reset({
-      warehouseId: context?.warehouseId ?? '',
-      variantId: context?.variantId ?? '',
+      warehouseId: warehouseId ?? '',
+      variantId: variantId ?? '',
       quantity: undefined as unknown as number,
       note: '',
     });
-  }, [context, form, open]);
+  }, [warehouseId, variantId, form, open]);
 
   const handleClose = () => {
     if (isSubmitting) {
@@ -74,8 +77,8 @@ export function ImportStockModal({
     <Modal
       open={open}
       onClose={handleClose}
-      title="Import Stock"
-      description="Add inventory to a warehouse."
+      title="Record Stock Import"
+      description="Record a single stock receipt for an existing variant and warehouse stock record."
       size="md"
       closeOnBackdropClick={false}
       footer={
@@ -84,7 +87,7 @@ export function ImportStockModal({
             Cancel
           </Button>
           <Button type="submit" form="import-stock-form" isLoading={isSubmitting}>
-            {isSubmitting ? 'Importing...' : 'Import'}
+            {isSubmitting ? 'Recording...' : 'Record import'}
           </Button>
         </>
       }
@@ -98,11 +101,26 @@ export function ImportStockModal({
               return;
             }
 
-            void form.handleSubmit(onSubmit)(event);
+            void form.handleSubmit(async (values) => {
+              try {
+                await onSubmit(values);
+              } catch (error) {
+                setStockFormError(
+                  error,
+                  form.setError,
+                  'Failed to import stock. Please try again.',
+                );
+              }
+            })(event);
           }}
           noValidate
         >
           <div className="space-y-4">
+            {form.formState.errors.root?.server?.message && (
+              <p role="alert" className="text-sm text-danger-600">
+                {form.formState.errors.root.server.message}
+              </p>
+            )}
             {hasContext ? (
               <>
                 <div className="space-y-1 rounded-md bg-gray-50 px-4 py-3 text-sm">

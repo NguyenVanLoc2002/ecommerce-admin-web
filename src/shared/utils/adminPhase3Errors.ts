@@ -15,6 +15,7 @@ export const PHASE3_ADMIN_ERROR_MESSAGES: Record<string, string> = {
     'Trạng thái đơn hàng đã thay đổi hoặc thao tác không còn hợp lệ.',
   PAYMENT_ALREADY_PROCESSED:
     'Thanh toán đã được xử lý trước đó.',
+  CONCURRENT_MODIFICATION: 'Dữ liệu đã được thay đổi bởi thao tác khác. Vui lòng tải lại.',
   CONFLICT:
     'Dữ liệu đã được thay đổi bởi thao tác khác. Vui lòng tải lại.',
   OPTIMISTIC_LOCK_CONFLICT:
@@ -37,7 +38,11 @@ export const PHASE3_ADMIN_ERROR_MESSAGES: Record<string, string> = {
     'This carrier provider is not supported by the backend environment.',
 };
 
-const CONCURRENCY_ERROR_CODES = new Set(['CONFLICT', 'OPTIMISTIC_LOCK_CONFLICT']);
+const CONCURRENCY_ERROR_CODES = new Set([
+  'CONFLICT',
+  'OPTIMISTIC_LOCK_CONFLICT',
+  'CONCURRENT_MODIFICATION',
+]);
 
 export function getPhase3AdminErrorMessage(error: AppError, fallbackMessage: string) {
   return PHASE3_ADMIN_ERROR_MESSAGES[error.code] ?? error.message ?? fallbackMessage;

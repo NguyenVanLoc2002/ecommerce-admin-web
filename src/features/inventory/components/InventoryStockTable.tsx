@@ -23,6 +23,7 @@ interface InventoryStockTableProps {
   onReset: () => void;
   onOpenFilters: () => void;
   activeFilterCount: number;
+  canWrite: boolean;
   onImport: (stock: InventoryStock) => void;
   onAdjust: (stock: InventoryStock) => void;
   onImportNew: () => void;
@@ -51,6 +52,7 @@ export function InventoryStockTable({
   onReset,
   onOpenFilters,
   activeFilterCount,
+  canWrite,
   onImport,
   onAdjust,
   onImportNew,
@@ -85,18 +87,14 @@ export function InventoryStockTable({
         header: 'On Hand',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
-        cell: ({ row }) => (
-          <span className="font-medium text-gray-800">{row.original.onHand}</span>
-        ),
+        cell: ({ row }) => <span className="font-medium text-gray-800">{row.original.onHand}</span>,
       },
       {
         id: 'reserved',
         header: 'Reserved',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
-        cell: ({ row }) => (
-          <span className="text-gray-500">{row.original.reserved}</span>
-        ),
+        cell: ({ row }) => <span className="text-gray-500">{row.original.reserved}</span>,
       },
       {
         id: 'available',
@@ -112,33 +110,37 @@ export function InventoryStockTable({
           <span className="text-xs text-gray-400">{formatDateTime(row.original.updatedAt)}</span>
         ),
       },
-      {
-        id: 'actions',
-        header: '',
-        className: 'w-40',
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onImport(row.original)}
-              leftIcon={<Download className="h-3.5 w-3.5" />}
-            >
-              Import
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onAdjust(row.original)}
-              leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
-            >
-              Adjust
-            </Button>
-          </div>
-        ),
-      },
+      ...(canWrite
+        ? [
+            {
+              id: 'actions',
+              header: '',
+              className: 'w-40',
+              cell: ({ row }) => (
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onImport(row.original)}
+                    leftIcon={<Download className="h-3.5 w-3.5" />}
+                  >
+                    Record import
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onAdjust(row.original)}
+                    leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+                  >
+                    Adjust
+                  </Button>
+                </div>
+              ),
+            } satisfies ColumnDef<InventoryStock>,
+          ]
+        : []),
     ],
-    [onImport, onAdjust],
+    [canWrite, onImport, onAdjust],
   );
 
   if (isLoading) return <SkeletonTable rows={8} />;
@@ -152,7 +154,12 @@ export function InventoryStockTable({
         searchPlaceholder="Search by SKU or product name..."
         filters={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={onOpenFilters} leftIcon={<Filter className="h-4 w-4" />}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onOpenFilters}
+              leftIcon={<Filter className="h-4 w-4" />}
+            >
               Filters
               {hasActiveFilters && (
                 <span className="ml-1 rounded-full bg-primary-600 px-1.5 py-0.5 text-xs text-white">
@@ -168,9 +175,11 @@ export function InventoryStockTable({
           </div>
         }
         actions={
-          <Button size="sm" onClick={onImportNew} leftIcon={<Download className="h-4 w-4" />}>
-            Import Stock
-          </Button>
+          canWrite && (
+            <Button size="sm" onClick={onImportNew} leftIcon={<Download className="h-4 w-4" />}>
+              Record Stock Import
+            </Button>
+          )
         }
       />
 
@@ -181,17 +190,15 @@ export function InventoryStockTable({
         emptyState={
           <EmptyState
             icon={<PackageSearch className="h-10 w-10" />}
-            title={hasActiveFilters ? 'No stock records match your filters' : 'No stock records found'}
+            title={
+              hasActiveFilters ? 'No stock records match your filters' : 'No stock records found'
+            }
             message={
               hasActiveFilters
                 ? 'Try adjusting or clearing your inventory filters.'
-                : 'Import stock to start tracking inventory levels.'
+                : 'Stock receipts require an existing stock record.'
             }
-            action={
-              hasActiveFilters
-                ? { label: 'Clear Filters', onClick: onReset }
-                : { label: 'Import Stock', onClick: onImportNew }
-            }
+            action={hasActiveFilters ? { label: 'Clear Filters', onClick: onReset } : undefined}
           />
         }
       />

@@ -129,9 +129,9 @@ export function Router() {
             <Route path={routes.warehouses.create} element={<WarehouseEditPage />} />
             <Route path={routes.warehouses.edit(':id')} element={<WarehouseEditPage />} />
           </Route>
+          <Route path={routes.inventory.reservations} element={<ReservationListPage />} />
           <Route path={routes.inventory.warehouses} element={<Navigate to={routes.warehouses.list} replace />} />
           <Route path={routes.inventory.stock} element={<StockPage />} />
-          <Route path={routes.inventory.reservations} element={<ReservationListPage />} />
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.taxConfiguration} element={<TaxConfigurationPage />} />

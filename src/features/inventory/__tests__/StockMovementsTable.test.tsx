@@ -1,0 +1,69 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { StockMovementsTable } from '../components/StockMovementsTable';
+import type { StockMovement } from '../types/inventory.types';
+
+const movement: StockMovement = {
+  id: 'movement-1',
+  warehouseId: 'warehouse-1',
+  warehouseName: 'Main Warehouse',
+  variantId: 'variant-1',
+  sku: 'SKU-001',
+  variantName: 'Blue / M',
+  movementType: 'EXPORT',
+  quantity: 1,
+  note: null,
+  referenceType: null,
+  referenceId: null,
+  beforeOnHand: 10,
+  beforeReserved: 4,
+  beforeAvailable: 6,
+  afterOnHand: 9,
+  afterReserved: 4,
+  afterAvailable: 5,
+  createdAt: '2026-12-02T12:00:00Z',
+  createdBy: 'admin@example.test',
+};
+
+function renderMovement(item: StockMovement) {
+  return renderToStaticMarkup(
+    <StockMovementsTable
+      data={{
+        items: [item],
+        page: 0,
+        size: 20,
+        totalItems: 1,
+        totalPages: 1,
+        hasPrevious: false,
+        hasNext: false,
+      }}
+      filters={{ page: 0, size: 20 }}
+      isLoading={false}
+      isError={false}
+      onRetry={vi.fn()}
+      onFiltersChange={vi.fn()}
+      warehouses={[]}
+    />,
+  );
+}
+
+describe('StockMovementsTable', () => {
+  it('shows a positive EXPORT quantity as a reduction in on-hand stock', () => {
+    const markup = renderMovement(movement);
+    expect(markup).toContain('>-1</span>');
+    expect(markup).not.toContain('Balance conflicts with recorded change');
+  });
+
+  it('keeps backend balances visible and flags inconsistent historical data', () => {
+    const markup = renderMovement({ ...movement, afterOnHand: 10, afterAvailable: 6 });
+    expect(markup).toContain('>-1</span>');
+    expect(markup).toContain('10 → 10');
+    expect(markup).toContain('Balance conflicts with recorded change');
+  });
+
+  it('uses a placeholder for a missing quantity instead of showing zero', () => {
+    const markup = renderMovement({ ...movement, quantity: null });
+    expect(markup).toContain('font-semibold">—</span>');
+    expect(markup).not.toContain('Balance conflicts with recorded change');
+  });
+});

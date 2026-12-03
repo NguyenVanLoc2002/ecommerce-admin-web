@@ -8,11 +8,12 @@ import { FormSelect } from '@/shared/components/form/FormSelect';
 import { adjustStockSchema, type AdjustStockFormValues } from '../schemas/adjustStockSchema';
 import type { Warehouse } from '../types/inventory.types';
 import { InventoryVariantSelector } from './InventoryVariantSelector';
+import { setStockFormError } from '../utils/setStockFormError';
 
 const MOVEMENT_TYPE_OPTIONS = [
-  { value: 'ADJUSTMENT', label: 'Adjustment / Correction' },
-  { value: 'EXPORT', label: 'Export / Remove' },
-  { value: 'RETURN', label: 'Return' },
+  { value: 'ADJUST', label: 'Adjustment (increase or decrease)' },
+  { value: 'EXPORT', label: 'Export (decrease)' },
+  { value: 'RETURN', label: 'Return (increase)' },
 ];
 
 interface AdjustStockContext {
@@ -29,7 +30,7 @@ interface AdjustStockModalProps {
   context?: AdjustStockContext;
   warehouses: Warehouse[];
   isSubmitting: boolean;
-  onSubmit: (values: AdjustStockFormValues) => void;
+  onSubmit: (values: AdjustStockFormValues) => Promise<void>;
 }
 
 export function AdjustStockModal({
@@ -53,22 +54,26 @@ export function AdjustStockModal({
       warehouseId: '',
       variantId: '',
       quantity: undefined as unknown as number,
-      movementType: 'ADJUSTMENT',
+      movementType: 'ADJUST',
       note: '',
     },
   });
+
+  const movementType = form.watch('movementType');
+
+  const { warehouseId, variantId } = context ?? {};
 
   useEffect(() => {
     if (!open) return;
 
     form.reset({
-      warehouseId: context?.warehouseId ?? '',
-      variantId: context?.variantId ?? '',
+      warehouseId: warehouseId ?? '',
+      variantId: variantId ?? '',
       quantity: undefined as unknown as number,
-      movementType: 'ADJUSTMENT',
+      movementType: 'ADJUST',
       note: '',
     });
-  }, [context, form, open]);
+  }, [warehouseId, variantId, form, open]);
 
   const handleClose = () => {
     if (isSubmitting) {
@@ -106,11 +111,26 @@ export function AdjustStockModal({
               return;
             }
 
-            void form.handleSubmit(onSubmit)(event);
+            void form.handleSubmit(async (values) => {
+              try {
+                await onSubmit(values);
+              } catch (error) {
+                setStockFormError(
+                  error,
+                  form.setError,
+                  'Failed to adjust stock. Please try again.',
+                );
+              }
+            })(event);
           }}
           noValidate
         >
           <div className="space-y-4">
+            {form.formState.errors.root?.server?.message && (
+              <p role="alert" className="text-sm text-danger-600">
+                {form.formState.errors.root.server.message}
+              </p>
+            )}
             {hasContext ? (
               <>
                 <div className="space-y-1 rounded-md bg-gray-50 px-4 py-3 text-sm">
@@ -143,11 +163,16 @@ export function AdjustStockModal({
 
             <FormField
               name="quantity"
-              label="Adjustment quantity"
+              label="Quantity"
               required
               type="number"
-              placeholder="e.g. 10"
-              hint="Enter the stock quantity to apply for the selected movement type."
+              hint={
+                movementType === 'ADJUST'
+                  ? 'Use a positive number to increase stock or a negative number to decrease it.'
+                  : movementType === 'EXPORT'
+                    ? 'Enter the positive number of units to remove.'
+                    : 'Enter the positive number of units to add.'
+              }
               disabled={isSubmitting}
             />
             <FormSelect

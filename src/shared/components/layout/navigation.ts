@@ -27,6 +27,7 @@ export interface SidebarNavItem {
   to: string;
   icon: ElementType;
   adminOnly?: boolean;
+  requiresReservationAccess?: boolean;
   matchPrefixes?: string[];
 }
 
@@ -124,7 +125,14 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         label: 'Inventory',
         to: routes.inventory.stock,
         icon: Boxes,
-        matchPrefixes: [routes.inventory.stock, routes.inventory.reservations],
+        matchPrefixes: [routes.inventory.stock],
+      },
+      {
+        label: 'Reservations',
+        to: routes.inventory.reservations,
+        icon: ClipboardList,
+        requiresReservationAccess: true,
+        matchPrefixes: [routes.inventory.reservations],
       },
       {
         label: 'Warehouses',

@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdjustStockModal } from '../components/AdjustStockModal';
 import { ImportStockModal } from '../components/ImportStockModal';
 import { InventoryFiltersDrawer } from '../components/InventoryFiltersDrawer';
 import { InventoryStockTable } from '../components/InventoryStockTable';
 import { StockMovementsTable } from '../components/StockMovementsTable';
 import { useAdjustStock } from '../hooks/useAdjustStock';
-import { useImportStock } from '../hooks/useImportStock';
 import { useInventoryStock } from '../hooks/useInventoryStock';
 import { useStockMovements } from '../hooks/useStockMovements';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
@@ -15,17 +14,15 @@ import type {
   InventoryStock,
   InventoryStockParams,
   StockMovementParams,
+  AdjustStockRequest,
 } from '../types/inventory.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { toast } from '@/shared/stores/uiStore';
-import { AppError } from '@/shared/types/api.types';
-import {
-  getPhase3AdminErrorMessage,
-  isConcurrencyErrorCode,
-} from '@/shared/utils/adminPhase3Errors';
+import { useAuthStore } from '@/shared/stores/authStore';
+import { Role } from '@/shared/types/auth.types';
 import { cn } from '@/shared/utils/cn';
 import { cleanParams } from '@/shared/utils/cleanParams';
 
@@ -56,11 +53,14 @@ const DEFAULT_MOVEMENT_FILTERS: StockMovementParams = {
 };
 
 export function StockPage() {
+  const role = useAuthStore((state) => state.role);
+  const canWrite = role === Role.ADMIN || role === Role.SUPER_ADMIN;
   const [activeTab, setActiveTab] = useState<ActiveTab>('stock');
   const [importOpen, setImportOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [stockFiltersOpen, setStockFiltersOpen] = useState(false);
   const [stockContext, setStockContext] = useState<InventoryStock | undefined>();
+  const transactionInFlight = useRef(false);
 
   const [stockFilters, setStockFilters, resetStockFilters] = useTableFilters<InventoryStockParams>(
     DEFAULT_STOCK_FILTERS,
@@ -109,13 +109,12 @@ export function StockPage() {
     refetch: refetchMovements,
   } = useStockMovements(movementFilters);
   const { data: warehouseData } = useWarehouseOptions();
-  const importStock = useImportStock();
   const adjustStock = useAdjustStock();
 
   const warehouses = warehouseData ?? [];
 
   const closeImport = () => {
-    if (importStock.isPending) {
+    if (transactionInFlight.current) {
       return;
     }
 
@@ -124,7 +123,7 @@ export function StockPage() {
   };
 
   const closeAdjust = () => {
-    if (adjustStock.isPending) {
+    if (transactionInFlight.current) {
       return;
     }
 
@@ -142,51 +141,29 @@ export function StockPage() {
     setAdjustOpen(true);
   };
 
-  const handleImport = async (values: ImportStockFormValues) => {
-    if (importStock.isPending) {
-      return;
-    }
+  const recordTransaction = async (request: AdjustStockRequest, onSuccess: () => void) => {
+    if (!canWrite || transactionInFlight.current) return;
 
+    transactionInFlight.current = true;
     try {
-      await importStock.mutateAsync(values);
-      toast.success('Stock imported successfully.');
-      closeImport();
-    } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to import stock. Please try again.'));
-
-        if (isConcurrencyErrorCode(error.code)) {
-          void refetchStock();
-          void refetchMovements();
-        }
-      } else {
-        toast.error('Failed to import stock. Please try again.');
-      }
+      await adjustStock.mutateAsync(request);
+    } finally {
+      transactionInFlight.current = false;
     }
+    onSuccess();
   };
 
-  const handleAdjust = async (values: AdjustStockFormValues) => {
-    if (adjustStock.isPending) {
-      return;
-    }
+  const handleImport = (values: ImportStockFormValues) =>
+    recordTransaction({ ...values, movementType: 'IMPORT' }, () => {
+      toast.success('Stock import recorded.');
+      closeImport();
+    });
 
-    try {
-      await adjustStock.mutateAsync(values);
+  const handleAdjust = (values: AdjustStockFormValues) =>
+    recordTransaction(values, () => {
       toast.success('Stock adjusted successfully.');
       closeAdjust();
-    } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to adjust stock. Please try again.'));
-
-        if (isConcurrencyErrorCode(error.code)) {
-          void refetchStock();
-          void refetchMovements();
-        }
-      } else {
-        toast.error('Failed to adjust stock. Please try again.');
-      }
-    }
-  };
+    });
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: 'stock', label: 'Stock Levels' },
@@ -196,10 +173,7 @@ export function StockPage() {
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
-        <PageHeader
-          title="Inventory"
-          description="Track stock levels across all warehouses."
-        />
+        <PageHeader title="Inventory" description="Track stock levels across all warehouses." />
 
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex gap-6" aria-label="Inventory tabs">
@@ -232,6 +206,7 @@ export function StockPage() {
             onReset={resetStockFilters}
             onOpenFilters={() => setStockFiltersOpen(true)}
             activeFilterCount={stockActiveFilterCount}
+            canWrite={canWrite}
             onImport={openImport}
             onAdjust={openAdjust}
             onImportNew={() => openImport()}
@@ -261,7 +236,7 @@ export function StockPage() {
       />
 
       <ImportStockModal
-        open={importOpen}
+        open={canWrite && importOpen}
         onClose={closeImport}
         context={
           stockContext
@@ -275,12 +250,12 @@ export function StockPage() {
             : undefined
         }
         warehouses={warehouses}
-        isSubmitting={importStock.isPending}
-        onSubmit={(values) => void handleImport(values)}
+        isSubmitting={adjustStock.isPending}
+        onSubmit={handleImport}
       />
 
       <AdjustStockModal
-        open={adjustOpen}
+        open={canWrite && adjustOpen}
         onClose={closeAdjust}
         context={
           stockContext
@@ -295,7 +270,7 @@ export function StockPage() {
         }
         warehouses={warehouses}
         isSubmitting={adjustStock.isPending}
-        onSubmit={(values) => void handleAdjust(values)}
+        onSubmit={handleAdjust}
       />
     </AdminLayout>
   );

@@ -19,6 +19,9 @@ vi.mock('@/shared/lib/axios', () => ({
   apiClient: { get, patch, delete: remove },
 }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
+vi.mock('@/features/inventory/hooks/useReservationAccess', () => ({
+  useReservationAccess: () => ({ isSuccess: false }),
+}));
 
 const account: AdminUser = {
   id: 'e7a45427-3707-4555-a8bf-2b84527b7625',

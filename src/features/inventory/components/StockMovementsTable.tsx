@@ -14,24 +14,63 @@ import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import type { ColumnDef } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { StockMovement, StockMovementParams, Warehouse } from '../types/inventory.types';
-import type { StockMovementType } from '@/shared/types/enums';
+import { StockMovementType } from '@/shared/types/enums';
 
-const MOVEMENT_TYPES = ['IMPORT', 'EXPORT', 'ADJUSTMENT', 'RETURN'] as const satisfies readonly StockMovementType[];
+const MOVEMENT_TYPES = Object.values(StockMovementType);
 
-const MOVEMENT_TYPE_OPTIONS: Array<{ value: StockMovementType | ''; label: string }> = [
+const MOVEMENT_TYPE_OPTIONS = [
   { value: '', label: 'All types' },
-  { value: MOVEMENT_TYPES[0], label: 'Import' },
-  { value: MOVEMENT_TYPES[1], label: 'Export' },
-  { value: MOVEMENT_TYPES[2], label: 'Adjustment' },
-  { value: MOVEMENT_TYPES[3], label: 'Return' },
+  ...MOVEMENT_TYPES.map((type) => ({ value: type, label: movementTypeLabel(type) })),
 ];
 
 const movementTypeVariantMap = {
   IMPORT: 'success',
   EXPORT: 'danger',
-  ADJUSTMENT: 'warning',
+  ADJUST: 'warning',
   RETURN: 'info',
+  RESERVE: 'warning',
+  RELEASE: 'info',
 } as const;
+
+function movementTypeLabel(type: string) {
+  return type === 'ADJUST' ? 'Adjustment' : formatEnumLabel(type);
+}
+
+function onHandDelta(movement: StockMovement): number | null {
+  switch (movement.movementType) {
+    case 'IMPORT':
+    case 'RETURN':
+    case 'ADJUST':
+      return movement.quantity;
+    case 'EXPORT':
+      return movement.quantity === null ? null : -Math.abs(movement.quantity);
+    case 'RESERVE':
+    case 'RELEASE':
+      return 0;
+    default:
+      return movement.beforeOnHand === null || movement.afterOnHand === null
+        ? null
+        : movement.afterOnHand - movement.beforeOnHand;
+  }
+}
+
+function hasInconsistentOnHandBalance(movement: StockMovement, change: number | null) {
+  const { beforeOnHand, afterOnHand } = movement;
+  return (
+    change !== null &&
+    beforeOnHand !== null &&
+    afterOnHand !== null &&
+    afterOnHand - beforeOnHand !== change
+  );
+}
+
+function BalanceChange({ before, after }: { before: number | null; after: number | null }) {
+  return (
+    <span className="whitespace-nowrap">
+      {before ?? '—'} → {after ?? '—'}
+    </span>
+  );
+}
 
 interface StockMovementsTableProps {
   data: PaginatedResponse<StockMovement> | undefined;
@@ -73,9 +112,8 @@ export function StockMovementsTable({
         header: 'Variant',
         cell: ({ row }) => {
           const primaryLabel = row.original.variantName || row.original.sku || 'Unknown variant';
-          const secondaryLabel = row.original.variantName && row.original.sku
-            ? row.original.sku
-            : null;
+          const secondaryLabel =
+            row.original.variantName && row.original.sku ? row.original.sku : null;
 
           return (
             <div>
@@ -122,17 +160,57 @@ export function StockMovementsTable({
         header: 'Type',
         cell: ({ row }) => (
           <Badge variant={resolveMovementTypeVariant(row.original.movementType)}>
-            {formatEnumLabel(row.original.movementType)}
+            {movementTypeLabel(row.original.movementType)}
           </Badge>
         ),
       },
       {
         id: 'quantity',
-        header: 'Qty',
+        header: 'Recorded on-hand change',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
+        cell: ({ row }) => {
+          const change = onHandDelta(row.original);
+          return (
+            <span className="font-semibold">
+              {change === null ? '—' : change > 0 ? `+${change}` : change}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'onHand',
+        header: 'On hand (before → after)',
+        className: 'tabular-nums',
+        cell: ({ row }) => {
+          const movement = row.original;
+          return (
+            <>
+              <BalanceChange before={movement.beforeOnHand} after={movement.afterOnHand} />
+              {hasInconsistentOnHandBalance(movement, onHandDelta(movement)) && (
+                <p className="text-xs text-warning-700">Balance conflicts with recorded change</p>
+              )}
+            </>
+          );
+        },
+      },
+      {
+        id: 'reserved',
+        header: 'Reserved (before → after)',
+        className: 'tabular-nums',
         cell: ({ row }) => (
-          <span className="font-semibold text-gray-700">{row.original.quantity}</span>
+          <BalanceChange before={row.original.beforeReserved} after={row.original.afterReserved} />
+        ),
+      },
+      {
+        id: 'available',
+        header: 'Available (before → after)',
+        className: 'tabular-nums',
+        cell: ({ row }) => (
+          <BalanceChange
+            before={row.original.beforeAvailable}
+            after={row.original.afterAvailable}
+          />
         ),
       },
       {
@@ -147,9 +225,7 @@ export function StockMovementsTable({
       {
         id: 'by',
         header: 'By',
-        cell: ({ row }) => (
-          <span className="text-xs text-gray-500">{row.original.createdBy}</span>
-        ),
+        cell: ({ row }) => <span className="text-xs text-gray-500">{row.original.createdBy}</span>,
       },
     ],
     [],
@@ -175,8 +251,11 @@ export function StockMovementsTable({
             />
             <Select
               options={MOVEMENT_TYPE_OPTIONS}
-              value={filters.movementType ?? ''}
-              onChange={(event) => onFiltersChange({ movementType: toMovementType(event.target.value) })}
+              value={toMovementType(filters.movementType ?? '') ?? ''}
+              aria-label="Movement type"
+              onChange={(event) =>
+                onFiltersChange({ movementType: toMovementType(event.target.value) })
+              }
               className="h-9 w-36 text-sm"
             />
           </>
@@ -212,5 +291,5 @@ function resolveMovementTypeVariant(movementType: string) {
 }
 
 function toMovementType(value: string): StockMovementType | undefined {
-  return MOVEMENT_TYPES.find((type) => type === value);
+  return MOVEMENT_TYPES.find((type) => type === (value === 'ADJUSTMENT' ? 'ADJUST' : value));
 }
