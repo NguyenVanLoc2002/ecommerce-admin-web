@@ -1,3 +1,5 @@
+import { usePermission } from '@/constants/permissions';
+import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { Plus, Briefcase } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -86,6 +88,9 @@ interface BrandTableProps {
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
   onEdit: (brand: Brand) => void;
+  onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
+  onQuickRead: (id: string) => Promise<Brand>;
+  onQuickConflictDismiss: (id: string) => void;
   onCreateNew: () => void;
 }
 
@@ -99,8 +104,12 @@ export function BrandTable({
   sort,
   onSortChange,
   onEdit,
+  onQuickSave,
+  onQuickRead,
+  onQuickConflictDismiss,
   onCreateNew,
 }: BrandTableProps) {
+  const canWrite = usePermission('brands', 'write');
   const columns = useMemo<ColumnDef<Brand>[]>(
     () => [
       {
@@ -124,7 +133,18 @@ export function BrandTable({
           const isDeleted = resolveSoftDeleteState(row.original, filters.deletedState);
           return (
             <div className="flex flex-col items-start gap-1">
-              <StatusBadge type="entity" status={row.original.status} />
+              <div className="flex items-center gap-1">
+                <StatusBadge type="entity" status={row.original.status} />
+                {canWrite && isDeleted === false && (
+                  <QuickEditPreview
+                    resource="brand"
+                    record={row.original}
+                    onSave={(change) => onQuickSave(row.original.id, change)}
+                    onReadCurrent={() => onQuickRead(row.original.id)}
+                    onCancelAfterConflict={() => onQuickConflictDismiss(row.original.id)}
+                  />
+                )}
+              </div>
               {isDeleted === true && <StatusBadge type="soft-delete" status={true} />}
             </div>
           );
@@ -163,7 +183,7 @@ export function BrandTable({
         ),
       },
     ],
-    [filters.deletedState, onEdit],
+    [canWrite, filters.deletedState, onEdit, onQuickSave, onQuickRead, onQuickConflictDismiss],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;

@@ -49,7 +49,8 @@ Script tạo MariaDB và Redis riêng, chỉ mở cổng loopback, chạy và va
 Để xác nhận fixture là bắt buộc, chạy lệnh dưới khi `8080` trống. Cả 9 ca phải lỗi kết nối và lệnh phải trả mã khác 0.
 
 ```bash
-CI_JUNIT_REPORT=test-results/auth-offline.xml \
+E2E_ADMIN_EMAIL=admin-ci@example.test E2E_ADMIN_PASSWORD=unused-offline-password \
+  CI_JUNIT_REPORT=test-results/auth-offline.xml \
   npm test -- src/features/auth/__tests__/login.api.test.ts
 ```
 

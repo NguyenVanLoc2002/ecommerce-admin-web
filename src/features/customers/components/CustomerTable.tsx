@@ -29,6 +29,8 @@ interface CustomerTableProps {
   onSortChange: (sort: SortState) => void;
   onOpenFilters: () => void;
   onEdit: (customer: AdminCustomer) => void;
+  onStatusSaved: (customer: AdminCustomer) => void;
+  onStatusConflict: (id: string) => void;
 }
 
 function formatName(customer: AdminCustomer) {
@@ -48,6 +50,8 @@ export function CustomerTable({
   onSortChange,
   onOpenFilters,
   onEdit,
+  onStatusSaved,
+  onStatusConflict,
 }: CustomerTableProps) {
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -135,11 +139,17 @@ export function CustomerTable({
         header: '',
         className: 'w-12',
         cell: ({ row }) => (
-          <CustomerRowActions customer={row.original} listSearch={search} onEdit={onEdit} />
+          <CustomerRowActions
+            customer={row.original}
+            listSearch={search}
+            onEdit={onEdit}
+            onStatusSaved={onStatusSaved}
+            onStatusConflict={onStatusConflict}
+          />
         ),
       },
     ],
-    [onEdit, search],
+    [onEdit, onStatusConflict, onStatusSaved, search],
   );
 
   if (isLoading) {

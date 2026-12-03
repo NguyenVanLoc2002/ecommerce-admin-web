@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { SoftDeleteState } from '@/shared/types/api.types';
 import { BrandTable } from '../components/BrandTable';
 
+vi.mock('@/constants/permissions', () => ({ usePermission: () => true }));
+
 vi.mock('@/features/brands/components/BrandRowActions', () => ({
   BrandRowActions: () => React.createElement('div', null, 'Actions'),
 }));
@@ -53,6 +55,9 @@ describe('BrandTable', () => {
         onSortChange={() => {}}
         onEdit={() => {}}
         onCreateNew={() => {}}
+        onQuickRead={vi.fn()}
+        onQuickSave={vi.fn()}
+        onQuickConflictDismiss={vi.fn()}
       />,
     );
 
@@ -60,6 +65,8 @@ describe('BrandTable', () => {
     expect(markup).toContain('Sort Order');
     expect(markup).toContain('Deleted');
     expect(markup).toContain('Active');
+    expect(markup).toContain('Quick edit Alpha');
+    expect(markup).not.toContain('Quick edit Beta');
     expect(markup).not.toContain('Products');
     expect(markup).not.toContain('Record Status');
   });

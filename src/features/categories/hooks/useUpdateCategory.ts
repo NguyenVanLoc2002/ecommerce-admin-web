@@ -6,12 +6,16 @@ import type { UpdateCategoryRequest } from '../types/category.types';
 export function useUpdateCategory() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: UpdateCategoryRequest }) =>
       categoryService.update(id, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.categories.lists() });
-      void queryClient.invalidateQueries({ queryKey: ['catalog', 'categories'] });
+    onSuccess: async (_data, { id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.categories.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.categories.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: ['catalog', 'categories'] }),
+      ]);
     },
   });
+  return { ...mutation, readCurrent: categoryService.getById };
 }
