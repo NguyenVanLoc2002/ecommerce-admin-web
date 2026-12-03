@@ -61,8 +61,12 @@ function button(label: string) {
   return match;
 }
 
+function interact(callback: () => void) {
+  return act(() => Promise.resolve().then(callback));
+}
+
 async function click(label: string) {
-  await act(() => button(label).click());
+  await interact(() => button(label).click());
 }
 
 function select(label: string, value: string) {
@@ -81,7 +85,7 @@ async function waitForText(expected: string) {
 async function previewSource() {
   await click('Copy pickup from another warehouse');
   await waitForText('Source (SRC)');
-  await act(() => select('Source warehouse', donor.id));
+  await interact(() => select('Source warehouse', donor.id));
   await waitForText('source has no pin');
 }
 
@@ -99,7 +103,7 @@ beforeEach(async () => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  await act(() => {
+  await interact(() => {
     root.render(
       <QueryClientProvider client={client}>
         <WarehouseForm
@@ -118,7 +122,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(() => root.unmount());
+  await interact(() => root.unmount());
   client.clear();
   notifyManager.setNotifyFunction((notify) => notify());
   container.remove();
@@ -182,10 +186,10 @@ describe('Warehouse pickup form', () => {
 
     await click('Suggest address from province and ward');
     await waitForText('Thành phố Hà Nội (01)');
-    await act(() => select('Province or city', '01'));
+    await interact(() => select('Province or city', '01'));
     await waitForText('Phường Trùng · Thành phố Hà Nội (00001)');
     await waitForText('Phường Trùng · Thành phố Hà Nội (00002)');
-    await act(() => select('Ward or commune', '00002'));
+    await interact(() => select('Ward or commune', '00002'));
     expect(
       container.querySelector<HTMLSelectElement>('select option[value="00002"]')?.selected,
     ).toBe(true);
@@ -199,7 +203,7 @@ describe('Warehouse pickup form', () => {
     await waitForText('Address suggestions could not be loaded');
     await click('Retry suggestions');
     await waitForText('Thành phố Hà Nội (01)');
-    await act(() => select('Province or city', '01'));
+    await interact(() => select('Province or city', '01'));
     await waitForText('No matching wards');
     expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.disabled).toBe(false);
   });
