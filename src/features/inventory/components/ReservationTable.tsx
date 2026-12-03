@@ -164,26 +164,32 @@ export function ReservationTable({
           });
         }}
       >
-        <label className="flex flex-col gap-1 text-sm">
-          Order ID
-          <Input name="orderId" defaultValue={filters.orderId} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Variant ID
-          <Input name="variantId" defaultValue={filters.variantId} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Warehouse
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor="reservation-order">Order ID</label>
+          <Input id="reservation-order" name="orderId" defaultValue={filters.orderId} />
+        </div>
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor="reservation-variant">Variant ID</label>
+          <Input id="reservation-variant" name="variantId" defaultValue={filters.variantId} />
+        </div>
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor="reservation-warehouse">Warehouse</label>
           <Select
+            id="reservation-warehouse"
             name="warehouseId"
             options={warehouseOptions}
             defaultValue={filters.warehouseId ?? ''}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Status
-          <Select name="status" options={statusOptions} defaultValue={filters.status ?? ''} />
-        </label>
+        </div>
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor="reservation-status">Status</label>
+          <Select
+            id="reservation-status"
+            name="status"
+            options={statusOptions}
+            defaultValue={filters.status ?? ''}
+          />
+        </div>
         <Button type="submit">Apply Filters</Button>
         <Button type="reset" variant="secondary" onClick={onReset}>
           Clear Filters
