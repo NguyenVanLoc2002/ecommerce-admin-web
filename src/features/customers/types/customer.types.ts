@@ -1,3 +1,5 @@
+import type { MembershipProgress } from './membership.types';
+
 import type {
   EntityId,
   PaginationParams,
@@ -34,6 +36,7 @@ export interface AdminCustomer extends SoftDeletableRecord {
   avatarUrl: string | null;
   avatarStorageKey?: string | null;
   loyaltyPoints: number;
+  membership?: MembershipProgress | null;
   createdAt: string;
   updatedAt: string;
 }

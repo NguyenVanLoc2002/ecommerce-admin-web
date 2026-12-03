@@ -21,5 +21,6 @@ export const userService = {
   update: (id: EntityId, body: UpdateUserRequest) =>
     apiClient.patch<AdminUser>(`/admin/users/${id}`, body),
 
-  remove: (id: EntityId) => apiClient.delete(`/admin/users/${id}`),
+  remove: (id: EntityId, reason: string) =>
+    apiClient.delete<void>(`/admin/users/${id}`, { data: { reason } }),
 };

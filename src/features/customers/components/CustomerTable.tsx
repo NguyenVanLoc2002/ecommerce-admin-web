@@ -1,5 +1,8 @@
+import { membershipTierLabels } from '../types/membership.types';
 import { useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Heart, SlidersHorizontal, UsersRound } from 'lucide-react';
+import { routes } from '@/constants/routes';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
@@ -25,7 +28,6 @@ interface CustomerTableProps {
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
   onOpenFilters: () => void;
-  onView: (customer: AdminCustomer) => void;
   onEdit: (customer: AdminCustomer) => void;
 }
 
@@ -45,9 +47,10 @@ export function CustomerTable({
   sort,
   onSortChange,
   onOpenFilters,
-  onView,
   onEdit,
 }: CustomerTableProps) {
+  const { search } = useLocation();
+  const navigate = useNavigate();
   const activeFilterCount = [
     filters.email,
     filters.phoneNumber,
@@ -66,9 +69,14 @@ export function CustomerTable({
         id: 'name',
         header: 'Name',
         cell: ({ row }) => (
-          <p className="truncate text-sm font-semibold text-gray-900">
+          <Link
+            to={routes.customers.detail(row.original.id)}
+            state={{ customerListSearch: search }}
+            onClick={(event) => event.stopPropagation()}
+            className="block truncate rounded-sm text-sm font-semibold text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
             {formatName(row.original)}
-          </p>
+          </Link>
         ),
       },
       {
@@ -100,12 +108,15 @@ export function CustomerTable({
       },
       {
         id: 'loyaltyPoints',
-        header: 'Loyalty Points',
+        header: 'Available Points',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="inline-flex items-center gap-1 text-sm font-medium text-gray-700">
             <Heart className="h-3.5 w-3.5 text-rose-400" aria-hidden />
-            {row.original.loyaltyPoints.toLocaleString('vi-VN')}
+            {(row.original.membership?.availablePoints ?? row.original.loyaltyPoints).toLocaleString('vi-VN')}
+            {row.original.membership ? (
+              <span className="ml-1 text-xs text-gray-500">{membershipTierLabels[row.original.membership.tier]}</span>
+            ) : null}
           </span>
         ),
       },
@@ -124,11 +135,11 @@ export function CustomerTable({
         header: '',
         className: 'w-12',
         cell: ({ row }) => (
-          <CustomerRowActions customer={row.original} onView={onView} onEdit={onEdit} />
+          <CustomerRowActions customer={row.original} listSearch={search} onEdit={onEdit} />
         ),
       },
     ],
-    [onEdit, onView],
+    [onEdit, search],
   );
 
   if (isLoading) {
@@ -171,7 +182,9 @@ export function CustomerTable({
         getRowId={(row) => row.id}
         sort={sort}
         onSortChange={onSortChange}
-        onRowClick={onView}
+        onRowClick={(customer) =>
+          navigate(routes.customers.detail(customer.id), { state: { customerListSearch: search } })
+        }
         emptyState={
           <EmptyState
             icon={<UsersRound className="h-10 w-10" />}

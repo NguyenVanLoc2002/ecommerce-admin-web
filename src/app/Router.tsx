@@ -4,6 +4,7 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import type { Role } from '@/shared/types/auth.types';
 import { routes } from '@/constants/routes';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { UserDetailPage } from '@/features/users/pages/UserDetailPage';
 import { DashboardPage } from '@/features/dashboard';
 import { ProductListPage, ProductDetailPage, ProductEditPage, ProductVariantsPage } from '@/features/products';
 import { ProductBadgeEditPage } from '@/features/product-badges/pages/ProductBadgeEditPage';
@@ -29,7 +30,7 @@ import { PromotionListPage, PromotionEditPage } from '@/features/promotions';
 import { VoucherListPage, VoucherEditPage, VoucherUsagesPage } from '@/features/vouchers';
 import { ReviewModerationPage } from '@/features/reviews';
 import { UserListPage } from '@/features/users';
-import { CustomerListPage } from '@/features/customers';
+import { CustomerDetailPage, CustomerListPage } from '@/features/customers';
 import { AuditLogPage } from '@/features/audit-log';
 import { ShippingPolicyPage } from '@/features/shipping-policy/ShippingPolicyPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -190,10 +191,14 @@ export function Router() {
 
           <Route path={routes.reviews.list} element={<ReviewModerationPage />} />
 
-          <Route path={routes.customers.list} element={<CustomerListPage />} />
+          <Route element={<RoleGuard required={['STAFF', 'ADMIN', 'SUPER_ADMIN']} />}>
+            <Route path={routes.customers.list} element={<CustomerListPage />} />
+            <Route path={routes.customers.detail(':customerId')} element={<CustomerDetailPage />} />
+          </Route>
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.users.list} element={<UserListPage />} />
+            <Route path={routes.users.detail(':id')} element={<UserDetailPage />} />
             <Route path={routes.auditLog.list} element={<AuditLogPage />} />
           </Route>
         </Route>

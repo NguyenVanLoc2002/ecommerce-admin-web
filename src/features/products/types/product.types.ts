@@ -132,6 +132,17 @@ export interface Product extends ProductDetailResponse {
   activeVariantCount: number;
 }
 
+export type ProductBulkStatus = Extract<ProductStatus, 'PUBLISHED' | 'ARCHIVED'>;
+
+export type ProductBulkStatusOutcome =
+  | { id: string; succeeded: true }
+  | { id: string; succeeded: false; message: string };
+
+export interface ProductBulkStatusResult {
+  status: ProductBulkStatus;
+  outcomes: ProductBulkStatusOutcome[];
+}
+
 export interface ProductListParams extends PaginationParams, SoftDeleteFilterParams {
   keyword?: string;
   status?: ProductStatus;

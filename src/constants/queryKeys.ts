@@ -69,8 +69,8 @@ export const queryKeys = {
       [...queryKeys.carriers.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.carriers.all, 'detail', id] as const,
     activeOptions: () => [...queryKeys.carriers.all, 'activeOptions'] as const,
-    ahamoveIntegration: (id: EntityKey) =>
-      [...queryKeys.carriers.all, 'ahamoveIntegration', id] as const,
+    ahamoveIntegrations: () => [...queryKeys.carriers.all, 'ahamoveIntegration'] as const,
+    ahamoveIntegration: (id: EntityKey) => [...queryKeys.carriers.ahamoveIntegrations(), id] as const,
     ahamoveWebhookSetup: (id: EntityKey) =>
       [...queryKeys.carriers.all, 'ahamoveWebhookSetup', id] as const,
   },

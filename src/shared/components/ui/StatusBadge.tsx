@@ -77,7 +77,7 @@ const reviewStatusMap: Record<ReviewStatus, { label: string; variant: BadgeVaria
 const productStatusMap: Record<ProductStatus, { label: string; variant: BadgeVariant }> = {
   DRAFT: { label: 'Draft', variant: 'default' },
   PUBLISHED: { label: 'Published', variant: 'success' },
-  INACTIVE: { label: 'Inactive', variant: 'warning' },
+  ARCHIVED: { label: 'Lưu trữ', variant: 'warning' },
 };
 
 const variantStatusMap: Record<VariantStatus, { label: string; variant: BadgeVariant }> = {
@@ -139,17 +139,17 @@ const auditActionVariantMap: Record<AuditAction, BadgeVariant> = {
 };
 
 type StatusBadgeProps =
-  | { type: 'audit-action'; status: AuditAction | string | null | undefined }
-  | { type: 'order'; status: OrderStatus | string | null | undefined }
-  | { type: 'order-payment'; status: OrderPaymentStatus | string | null | undefined }
-  | { type: 'payment'; status: PaymentStatus | string | null | undefined }
-  | { type: 'shipment'; status: ShipmentStatus | string | null | undefined }
-  | { type: 'invoice'; status: InvoiceStatus | string | null | undefined }
-  | { type: 'review'; status: ReviewStatus | string | null | undefined }
-  | { type: 'product'; status: ProductStatus | string | null | undefined }
-  | { type: 'variant'; status: VariantStatus | string | null | undefined }
-  | { type: 'entity'; status: EntityStatus | string | null | undefined }
-  | { type: 'soft-delete'; status: boolean | 'ACTIVE' | 'DELETED' | string | null | undefined };
+  | { type: 'audit-action'; status: string | null | undefined }
+  | { type: 'order'; status: string | null | undefined }
+  | { type: 'order-payment'; status: string | null | undefined }
+  | { type: 'payment'; status: string | null | undefined }
+  | { type: 'shipment'; status: string | null | undefined }
+  | { type: 'invoice'; status: string | null | undefined }
+  | { type: 'review'; status: string | null | undefined }
+  | { type: 'product'; status: string | null | undefined }
+  | { type: 'variant'; status: string | null | undefined }
+  | { type: 'entity'; status: string | null | undefined }
+  | { type: 'soft-delete'; status: boolean | string | null | undefined };
 
 function fallbackStatus(status: string | null | undefined) {
   return {

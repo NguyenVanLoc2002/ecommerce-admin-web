@@ -6,8 +6,7 @@ export const AdminUserStatus = {
   LOCKED: 'LOCKED',
 } as const;
 
-export type AdminUserStatus =
-  (typeof AdminUserStatus)[keyof typeof AdminUserStatus];
+export type AdminUserStatus = (typeof AdminUserStatus)[keyof typeof AdminUserStatus];
 
 export const AdminUserRole = {
   STAFF: 'STAFF',
@@ -25,7 +24,7 @@ export interface AdminUser {
   lastName: string | null;
   phoneNumber: string | null;
   status: AdminUserStatus;
-  roles: AdminUserRole[];
+  roles: string[];
   createdAt: string;
 }
 
@@ -52,4 +51,5 @@ export interface UpdateUserRequest {
   phoneNumber?: string;
   status?: AdminUserStatus;
   roles?: AssignableAdminUserRole[];
+  reason?: string;
 }

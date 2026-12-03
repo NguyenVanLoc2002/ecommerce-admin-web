@@ -15,23 +15,7 @@ import { useUpdateWarehouse } from '../hooks/useUpdateWarehouse';
 import { warehouseService } from '../services/warehouseService';
 import { WarehouseForm } from '../components/WarehouseForm';
 import type { WarehouseFormValues } from '../schemas/warehouseSchema';
-
-function toOptionalNumber(value: string) {
-  return value === '' ? undefined : Number(value);
-}
-
-function toWarehousePayload(values: WarehouseFormValues) {
-  return {
-    name: values.name,
-    location: values.location || undefined,
-    pickupAddress: values.pickupAddress || undefined,
-    pickupShortAddress: values.pickupShortAddress || undefined,
-    pickupContactName: values.pickupContactName || undefined,
-    pickupContactPhone: values.pickupContactPhone || undefined,
-    pickupLat: toOptionalNumber(values.pickupLat),
-    pickupLng: toOptionalNumber(values.pickupLng),
-  };
-}
+import { toCreateWarehouseRequest, toUpdateWarehouseRequest } from '../utils/warehousePickup';
 
 export function WarehouseEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -100,15 +84,15 @@ export function WarehouseEditPage() {
     navigate(routes.warehouses.list);
   };
 
-  const handleSubmit = async (values: WarehouseFormValues) => {
+  const handleSubmit = async (values: WarehouseFormValues, original: WarehouseFormValues) => {
     if (id) {
       await updateWarehouse.mutateAsync({
         id,
-        body: { ...toWarehousePayload(values), status: values.status },
+        body: toUpdateWarehouseRequest(values, original),
       });
       toast.success('Warehouse saved.');
     } else {
-      await createWarehouse.mutateAsync({ ...toWarehousePayload(values), code: values.code });
+      await createWarehouse.mutateAsync(toCreateWarehouseRequest(values));
       toast.success('Warehouse created.');
     }
     setIsDirty(false);
@@ -127,6 +111,7 @@ export function WarehouseEditPage() {
           actions={<Button type="button" variant="secondary" onClick={leave}>Back to warehouses</Button>}
         />
         <WarehouseForm
+          key={id ?? 'new'}
           warehouse={warehouseQuery.data}
           isSubmitting={isSubmitting}
           onCancel={leave}

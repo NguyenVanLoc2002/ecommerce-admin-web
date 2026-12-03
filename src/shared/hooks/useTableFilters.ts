@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { cleanParams } from '@/shared/utils/cleanParams';
 
 export type TableFilters = object;
@@ -11,6 +11,7 @@ interface UseTableFiltersOptions<T extends TableFilters> {
   namespace?: string;
   booleanKeys?: Array<FilterKey<T>>;
   numberKeys?: Array<FilterKey<T>>;
+  preserveLocationState?: boolean;
 }
 
 function fromSearchParams<T extends TableFilters>(
@@ -18,7 +19,7 @@ function fromSearchParams<T extends TableFilters>(
   defaults: T,
   options?: UseTableFiltersOptions<T>,
 ): T {
-  const result = { ...defaults } as T;
+  const result = { ...defaults };
   const resultValues = result as AnyFilters;
   const keys = Object.keys(defaults) as Array<FilterKey<T>>;
 
@@ -45,6 +46,8 @@ export function useTableFilters<T extends TableFilters>(
   options?: UseTableFiltersOptions<T>,
 ): [T, (updates: Partial<T>) => void, () => void] {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const state: unknown = options?.preserveLocationState ? location.state : undefined;
 
   const filters = fromSearchParams(searchParams, defaults, options);
 
@@ -75,9 +78,9 @@ export function useTableFilters<T extends TableFilters>(
         nextSearchParams.set(toParamKey(key, options?.namespace), String(value));
       }
 
-      setSearchParams(nextSearchParams, { replace: true });
+      setSearchParams(nextSearchParams, { replace: true, state });
     },
-    [defaults, filters, options, searchParams, setSearchParams],
+    [defaults, filters, options, searchParams, setSearchParams, state],
   );
 
   const resetFilters = useCallback(() => {
@@ -96,8 +99,8 @@ export function useTableFilters<T extends TableFilters>(
       nextSearchParams.set(toParamKey(key, options?.namespace), String(value));
     }
 
-    setSearchParams(nextSearchParams, { replace: true });
-  }, [defaults, filters, options, searchParams, setSearchParams]);
+    setSearchParams(nextSearchParams, { replace: true, state });
+  }, [defaults, filters, options, searchParams, setSearchParams, state]);
 
   return [filters, setFilters, resetFilters];
 }

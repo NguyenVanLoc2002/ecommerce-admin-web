@@ -81,7 +81,8 @@ describe('AhamoveIntegrationDrawer', () => {
     expect(markup).toContain('AhaMove account');
     expect(markup).toContain('Shipment defaults');
     expect(markup).toContain('Default service code');
-    expect(markup).toContain('selected managed pickup warehouse is inactive or its pickup profile is incomplete');
+    expect(markup).toContain('saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin');
+    expect(markup).toContain('/warehouses/warehouse-1/edit');
     expect(markup).not.toContain('Legacy pickup migration fallback');
     expect(markup).not.toContain('Pickup address');
     expect(markup).not.toContain('Advanced debug data');

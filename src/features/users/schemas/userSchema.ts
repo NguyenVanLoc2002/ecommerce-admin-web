@@ -50,25 +50,13 @@ export const createUserSchema = z.object({
     .max(100, 'First name must be at most 100 characters.'),
   lastName: optionalTrimmedString(100),
   phoneNumber: optionalPhoneNumber,
-  roles: z
-    .array(z.enum(ASSIGNABLE_ROLE_VALUES))
-    .min(1, 'Select at least one role.'),
+  roles: z.array(z.enum(ASSIGNABLE_ROLE_VALUES)).min(1, 'Select at least one role.'),
 });
 
-export const updateUserSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(1, 'First name is required.')
-    .max(100, 'First name must be at most 100 characters.'),
-  lastName: optionalTrimmedString(100),
-  phoneNumber: optionalPhoneNumber,
-  status: z.enum(USER_STATUS_VALUES, {
-    required_error: 'Status is required.',
-  }),
-  roles: z
-    .array(z.enum(ASSIGNABLE_ROLE_VALUES))
-    .min(1, 'Select at least one role.'),
+export const updateUserSchema = createUserSchema.pick({
+  firstName: true,
+  lastName: true,
+  phoneNumber: true,
 });
 
 export type CreateUserFormValues = z.infer<typeof createUserSchema>;

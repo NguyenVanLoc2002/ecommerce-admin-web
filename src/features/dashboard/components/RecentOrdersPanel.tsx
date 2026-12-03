@@ -39,7 +39,7 @@ export function RecentOrdersPanel() {
       {isError && (
         <ErrorCard
           message="Failed to load recent orders."
-          onRetry={refetch}
+          onRetry={() => void refetch()}
           className="py-10"
         />
       )}

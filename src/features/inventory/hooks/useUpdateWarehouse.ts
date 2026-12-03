@@ -12,6 +12,7 @@ export function useUpdateWarehouse() {
       warehouseService.update(id, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.warehouses.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.carriers.ahamoveIntegrations() });
     },
   });
 }

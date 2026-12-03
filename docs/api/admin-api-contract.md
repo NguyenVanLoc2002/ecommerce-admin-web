@@ -196,6 +196,9 @@ Role summary by module:
 
 - Access: `ADMIN`, `SUPER_ADMIN`
 - Description: partial update product
+- Product statuses: `DRAFT`, `PUBLISHED`, `ARCHIVED`
+  - `ARCHIVED` hides the product from the storefront. The record remains available to Admin
+    and its soft-delete state is unaffected.
 - Reference behavior:
   - `brandId` and every `categoryId` must reference active rows
 - Request body:
@@ -955,6 +958,10 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Description: partial update warehouse
 - Request body:
   - `UpdateWarehouseRequest`
+- Omit `pickupAddress` to keep it. Send a blank value to clear it. A changed address invalidates the saved pin unless a newly confirmed pair is supplied.
+- Omit both coordinate fields to leave the pair untouched when the address is unchanged. Send both as JSON `null` to clear the pin. Set both as numbers within latitude ±90 and longitude ±180. A partial pair is rejected.
+- Send `pickupCoordinatesVerified: true` with both coordinates after the operator confirms the pin for a changed address. The flag applies to that request. A draft can be saved without coordinates.
+- An incomplete warehouse may still be configured as the default pickup. AhaMove reports `pickupWarehouse` in `missingQuoteFields` and blocks new quotes and bookings until the profile is complete.
 - Response:
   - `ApiResponse<WarehouseResponse>`
 
@@ -1001,11 +1008,13 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Access: `STAFF`, `ADMIN`, `SUPER_ADMIN`
 - Description: list orders
 - Filters:
-  - `customerId`, `status`, `paymentStatus`
+  - `customerId` is the customer profile ID (`AdminCustomerResponse.id`).
+  - `status`, `paymentStatus`, `paymentMethod`, `shipmentStatus`
+  - `keyword` searches order code and snapshot/current customer name or email.
+  - `createdFrom` and `createdTo` are inclusive ISO local date-times in the backend's UTC convention.
 - Pagination:
-  - `page`, `size`, `sort`
-  - controller default: `size=20`
-  - repository query orders by `createdAt DESC`
+  - `page`, `size` (default 20)
+  - `sort` accepts `orderCode`, `status`, `createdAt` and `totalAmount`. Default `createdAt,desc`.
 - Response:
   - `ApiResponse<PagedResponse<AdminOrderListItemResponse>>`
 
@@ -1688,6 +1697,8 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 - Description: partial update — only provided fields are applied
 - Request body:
   - `UpdateUserRequest`
+  - A change to status or roles requires a non-blank `reason` of at most 500 characters.
+  - Temporary lock uses `status: LOCKED`. Unlock uses `status: ACTIVE`.
 - Response:
   - `ApiResponse<UserResponse>`
 
@@ -1695,6 +1706,8 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 - Access: `ADMIN`, `SUPER_ADMIN`
 - Description: soft-delete and deactivate the user (see soft-delete behaviour above)
+- Request body:
+  - `{ "reason": "..." }`, with a non-blank reason of at most 500 characters.
 - Response:
   - `ApiResponse<Void>` with `data = null`
 
@@ -1915,9 +1928,15 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 ---
 
-## 14. Review (excluded legacy routes)
+## 14. Review
 
-There is no admin-prefixed review API in the current backend. Review moderation remains on legacy protected routes under `/api/v1/reviews/**` and is intentionally excluded from this contract:
+The Admin Review screen uses the following routes. Access requires `STAFF`, `ADMIN` or `SUPER_ADMIN`.
+
+- `GET /api/v1/admin/reviews` returns a review page. It accepts `status`, `productId`, `customerId`, `minRating`, `maxRating`, `isDeleted`, `includeDeleted`, `page`, `size`, `sort` and `direction`.
+- `GET /api/v1/admin/reviews/{id}` returns the review detail.
+- `PATCH /api/v1/admin/reviews/{id}/status` accepts `status` (`APPROVED` or `REJECTED`) and optional `adminNote` (up to 500 characters). A review already processed by the server returns `409 REVIEW_ALREADY_MODERATED`.
+
+The existing legacy review API remains available.
 
 - `GET /api/v1/reviews/pending`
 - `GET /api/v1/reviews/{id}`
@@ -2023,6 +2042,7 @@ is intentionally outside the surface of this module.
   - `id` (customerId), `userId`, `email`
   - `firstName`, `lastName`, `phoneNumber`
   - `status` (from linked user), `gender`, `birthDate`, `avatarUrl`, `loyaltyPoints`
+  - Customer list and detail can return a `membership` object with `availablePoints`, `qualifyingPoints`, `tier`, `nextTier`, `pointsToNextTier`, and `progressPercent`. Legacy `loyaltyPoints` and its filters apply to available points.
   - `createdAt`, `updatedAt` (from `Customer`)
   - never exposes the user's `passwordHash`
 - `UpdateCustomerRequest` — all fields optional, partial update

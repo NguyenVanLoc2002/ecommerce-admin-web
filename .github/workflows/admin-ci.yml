@@ -1,0 +1,124 @@
+name: Admin Web CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Clean npm install
+        id: install
+        run: |
+          test "$(npm --version)" = "$(cat ci/npm-version)"
+          npm ci
+          git diff --exit-code -- package-lock.json
+      - run: npm run lint
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          VITE_APP_TITLE: Fashion Shop Admin
+        run: npm run build
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Clean npm install
+        run: |
+          test "$(npm --version)" = "$(cat ci/npm-version)"
+          npm ci
+          git diff --exit-code -- package-lock.json
+      - name: Read pinned backend commit
+        id: backend
+        run: |
+          ref=$(cat ci/backend-ref)
+          [[ $ref =~ ^[0-9a-f]{40}$ ]]
+          printf 'ref=%s\n' "$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ steps.backend.outputs.ref }}
+          path: .ci-backend
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            .ci-backend/pom.xml
+            .ci-backend/.mvn/wrapper/maven-wrapper.properties
+      - name: Package pinned backend
+        working-directory: .ci-backend
+        run: bash ./mvnw -B -DskipTests package
+      - name: Run all Vitest suites with the auth fixture
+        env:
+          CI_JUNIT_REPORT: test-results/vitest.xml
+        run: |
+          bash ci/test-with-backend.sh .ci-backend
+          python3 ci/check-auth-junit.py "$CI_JUNIT_REPORT"
+      - name: Upload Vitest JUnit
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: admin-vitest-junit
+          path: test-results/vitest.xml
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build Admin SPA image
+        run: docker build --iidfile "$RUNNER_TEMP/admin-image.iid" -t admin-web:ci .
+      - name: Smoke test running image
+        run: |
+          set -o pipefail
+          bash ci/smoke-image.sh admin-web:ci | tee "$RUNNER_TEMP/admin-smoke.log"
+      - name: Upload image smoke evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: admin-image-smoke
+          path: |
+            ${{ runner.temp }}/admin-image.iid
+            ${{ runner.temp }}/admin-smoke.log
+
+  admin-ci:
+    if: ${{ always() }}
+    needs: [frontend, tests, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      FRONTEND: ${{ needs.frontend.result }}
+      TESTS: ${{ needs.tests.result }}
+      IMAGE: ${{ needs.image.result }}
+    steps:
+      - run: |
+          printf 'frontend=%s tests=%s image=%s\n' "$FRONTEND" "$TESTS" "$IMAGE"
+          test "$FRONTEND" = success && test "$TESTS" = success && test "$IMAGE" = success

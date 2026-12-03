@@ -244,7 +244,7 @@ export function VariantForm({
       }
     >
       <FormProvider {...form}>
-        <form id="variant-form" onSubmit={handleSubmit} noValidate>
+        <form id="variant-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
           <div className="max-h-[72vh] space-y-6 overflow-y-auto pr-1">
             {rootError && (
               <div className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
