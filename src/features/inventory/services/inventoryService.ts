@@ -100,7 +100,7 @@ function normalizeStockMovement(input: unknown): StockMovement {
     sku: asString(record.sku ?? record.variantSku),
     variantName: asString(record.variantName),
     movementType: movementType === 'ADJUSTMENT' ? 'ADJUST' : movementType,
-    quantity: asNumber(record.quantity) ?? 0,
+    quantity: asNumber(record.quantity) ?? null,
     note: asNullableString(record.note),
     referenceType: asNullableString(record.referenceType),
     referenceId: record.referenceId == null ? null : String(record.referenceId),

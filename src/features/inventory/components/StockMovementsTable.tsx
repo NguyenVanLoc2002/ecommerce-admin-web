@@ -43,7 +43,7 @@ function onHandDelta(movement: StockMovement): number | null {
     case 'ADJUST':
       return movement.quantity;
     case 'EXPORT':
-      return -Math.abs(movement.quantity);
+      return movement.quantity === null ? null : -Math.abs(movement.quantity);
     case 'RESERVE':
     case 'RELEASE':
       return 0;
@@ -52,6 +52,16 @@ function onHandDelta(movement: StockMovement): number | null {
         ? null
         : movement.afterOnHand - movement.beforeOnHand;
   }
+}
+
+function hasInconsistentOnHandBalance(movement: StockMovement, change: number | null) {
+  const { beforeOnHand, afterOnHand } = movement;
+  return (
+    change !== null &&
+    beforeOnHand !== null &&
+    afterOnHand !== null &&
+    afterOnHand - beforeOnHand !== change
+  );
 }
 
 function BalanceChange({ before, after }: { before: number | null; after: number | null }) {
@@ -156,7 +166,7 @@ export function StockMovementsTable({
       },
       {
         id: 'quantity',
-        header: 'On-hand change',
+        header: 'Recorded on-hand change',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
         cell: ({ row }) => {
@@ -172,9 +182,17 @@ export function StockMovementsTable({
         id: 'onHand',
         header: 'On hand (before → after)',
         className: 'tabular-nums',
-        cell: ({ row }) => (
-          <BalanceChange before={row.original.beforeOnHand} after={row.original.afterOnHand} />
-        ),
+        cell: ({ row }) => {
+          const movement = row.original;
+          return (
+            <>
+              <BalanceChange before={movement.beforeOnHand} after={movement.afterOnHand} />
+              {hasInconsistentOnHandBalance(movement, onHandDelta(movement)) && (
+                <p className="text-xs text-warning-700">Balance conflicts with recorded change</p>
+              )}
+            </>
+          );
+        },
       },
       {
         id: 'reserved',

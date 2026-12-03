@@ -23,12 +23,15 @@ export function ReservationListPage() {
   const { data, isLoading, error, refetch } = useReservations(filters);
   const { data: warehouseData } = useWarehouseOptions();
 
-  const invalidQuery = error instanceof AppError && error.code === 'BAD_REQUEST';
-  const errorMessage = invalidQuery
-    ? 'Invalid reservation filters or page. Check the IDs and status, or clear the filters.'
-    : error
-      ? 'Unable to load reservations. Please try again.'
-      : undefined;
+  const errorCode = error instanceof AppError ? error.code : undefined;
+  const errorMessage =
+    errorCode === 'BAD_REQUEST'
+      ? 'Invalid reservation filters or page. Check the IDs and status, or clear the filters.'
+      : errorCode === 'FORBIDDEN'
+        ? 'You do not have permission to view reservations.'
+        : error
+          ? 'Unable to load reservations. Please try again.'
+          : undefined;
 
   return (
     <AdminLayout>
@@ -42,7 +45,11 @@ export function ReservationListPage() {
           data={data}
           isLoading={isLoading}
           errorMessage={errorMessage}
-          onRetry={invalidQuery ? undefined : () => void refetch()}
+          onRetry={
+            errorCode === 'BAD_REQUEST' || errorCode === 'FORBIDDEN'
+              ? undefined
+              : () => void refetch()
+          }
           onReset={resetFilters}
           filters={filters}
           onFiltersChange={setFilters}

@@ -3,6 +3,7 @@ import { queryKeys } from '@/constants/queryKeys';
 import { AppError } from '@/shared/types/api.types';
 import { isConcurrencyErrorCode } from '@/shared/utils/adminPhase3Errors';
 import { inventoryService } from '../services/inventoryService';
+import { isStockTransactionOutcomeUnknown } from '../utils/setStockFormError';
 
 export function useAdjustStock() {
   const queryClient = useQueryClient();
@@ -13,11 +14,12 @@ export function useAdjustStock() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
     },
     onError: (error) => {
-      if (!(error instanceof AppError) || !isConcurrencyErrorCode(error.code)) {
-        return;
+      if (
+        isStockTransactionOutcomeUnknown(error) ||
+        (error instanceof AppError && isConcurrencyErrorCode(error.code))
+      ) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
       }
-
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
     },
   });
 }

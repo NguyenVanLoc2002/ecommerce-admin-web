@@ -100,7 +100,7 @@ export interface StockMovement {
   sku: string;
   variantName: string;
   movementType: string;
-  quantity: number;
+  quantity: number | null;
   note: string | null;
   referenceType: string | null;
   referenceId: EntityId | null;

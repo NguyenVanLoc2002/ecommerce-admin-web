@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdjustStockModal } from '../components/AdjustStockModal';
 import { ImportStockModal } from '../components/ImportStockModal';
 import { InventoryFiltersDrawer } from '../components/InventoryFiltersDrawer';
 import { InventoryStockTable } from '../components/InventoryStockTable';
 import { StockMovementsTable } from '../components/StockMovementsTable';
 import { useAdjustStock } from '../hooks/useAdjustStock';
-import { useImportStock } from '../hooks/useImportStock';
 import { useInventoryStock } from '../hooks/useInventoryStock';
 import { useStockMovements } from '../hooks/useStockMovements';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
@@ -15,6 +14,7 @@ import type {
   InventoryStock,
   InventoryStockParams,
   StockMovementParams,
+  AdjustStockRequest,
 } from '../types/inventory.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -60,6 +60,7 @@ export function StockPage() {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [stockFiltersOpen, setStockFiltersOpen] = useState(false);
   const [stockContext, setStockContext] = useState<InventoryStock | undefined>();
+  const transactionInFlight = useRef(false);
 
   const [stockFilters, setStockFilters, resetStockFilters] = useTableFilters<InventoryStockParams>(
     DEFAULT_STOCK_FILTERS,
@@ -108,13 +109,12 @@ export function StockPage() {
     refetch: refetchMovements,
   } = useStockMovements(movementFilters);
   const { data: warehouseData } = useWarehouseOptions();
-  const importStock = useImportStock();
   const adjustStock = useAdjustStock();
 
   const warehouses = warehouseData ?? [];
 
   const closeImport = () => {
-    if (importStock.isPending) {
+    if (transactionInFlight.current) {
       return;
     }
 
@@ -123,7 +123,7 @@ export function StockPage() {
   };
 
   const closeAdjust = () => {
-    if (adjustStock.isPending) {
+    if (transactionInFlight.current) {
       return;
     }
 
@@ -141,21 +141,29 @@ export function StockPage() {
     setAdjustOpen(true);
   };
 
-  const handleImport = async (values: ImportStockFormValues) => {
-    if (!canWrite || importStock.isPending) return;
+  const recordTransaction = async (request: AdjustStockRequest, onSuccess: () => void) => {
+    if (!canWrite || transactionInFlight.current) return;
 
-    await importStock.mutateAsync(values);
-    toast.success('Stock import recorded.');
-    closeImport();
+    transactionInFlight.current = true;
+    try {
+      await adjustStock.mutateAsync(request);
+    } finally {
+      transactionInFlight.current = false;
+    }
+    onSuccess();
   };
 
-  const handleAdjust = async (values: AdjustStockFormValues) => {
-    if (!canWrite || adjustStock.isPending) return;
+  const handleImport = (values: ImportStockFormValues) =>
+    recordTransaction({ ...values, movementType: 'IMPORT' }, () => {
+      toast.success('Stock import recorded.');
+      closeImport();
+    });
 
-    await adjustStock.mutateAsync(values);
-    toast.success('Stock adjusted successfully.');
-    closeAdjust();
-  };
+  const handleAdjust = (values: AdjustStockFormValues) =>
+    recordTransaction(values, () => {
+      toast.success('Stock adjusted successfully.');
+      closeAdjust();
+    });
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: 'stock', label: 'Stock Levels' },
@@ -242,7 +250,7 @@ export function StockPage() {
             : undefined
         }
         warehouses={warehouses}
-        isSubmitting={importStock.isPending}
+        isSubmitting={adjustStock.isPending}
         onSubmit={handleImport}
       />
 

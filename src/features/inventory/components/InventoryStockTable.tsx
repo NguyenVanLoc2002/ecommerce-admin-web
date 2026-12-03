@@ -194,15 +194,11 @@ export function InventoryStockTable({
               hasActiveFilters ? 'No stock records match your filters' : 'No stock records found'
             }
             message={
-              hasActiveFilters ? 'Try adjusting or clearing your inventory filters.' : undefined
-            }
-            action={
               hasActiveFilters
-                ? { label: 'Clear Filters', onClick: onReset }
-                : canWrite
-                  ? { label: 'Record Stock Import', onClick: onImportNew }
-                  : undefined
+                ? 'Try adjusting or clearing your inventory filters.'
+                : 'Stock receipts require an existing stock record.'
             }
+            action={hasActiveFilters ? { label: 'Clear Filters', onClick: onReset } : undefined}
           />
         }
       />

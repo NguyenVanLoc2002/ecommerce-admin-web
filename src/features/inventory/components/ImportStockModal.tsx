@@ -78,7 +78,7 @@ export function ImportStockModal({
       open={open}
       onClose={handleClose}
       title="Record Stock Import"
-      description="Record a single stock receipt for one variant and warehouse."
+      description="Record a single stock receipt for an existing variant and warehouse stock record."
       size="md"
       closeOnBackdropClick={false}
       footer={
