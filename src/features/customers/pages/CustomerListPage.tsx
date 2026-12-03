@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { queryKeys } from '@/constants/queryKeys';
+import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useDebounce } from '@/shared/hooks/useDebounce';
@@ -45,6 +47,15 @@ export function CustomerListPage() {
   };
 
   const { data, isLoading, isError, isFetching, refetch } = useCustomers(queryParams);
+  const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
+    resource: 'Customer',
+    queryKey: queryKeys.customers.list(queryParams),
+    displayedPage: data,
+    isError,
+    page: filters.page,
+    status: filters.status,
+    setPage: (page) => setFilters({ page }),
+  });
 
   const handleSortChange = (nextSort: SortState) => {
     setFilters({ sort: buildSortParam(nextSort), page: 0 });
@@ -67,10 +78,12 @@ export function CustomerListPage() {
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
-        <PageHeader
-          title="Customers"
-          description="Manage customer accounts, profiles, status, and loyalty data."
-        />
+        <div ref={listHeading} tabIndex={-1} aria-label="Customers list">
+          <PageHeader
+            title="Customers"
+            description="Manage customer accounts, profiles, status, and loyalty data."
+          />
+        </div>
 
         <CustomerTable
           data={data}
@@ -84,6 +97,8 @@ export function CustomerListPage() {
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
           onEdit={openEditForm}
+          onStatusSaved={onSaved}
+          onStatusConflict={onListRefreshed}
         />
       </div>
 
@@ -95,12 +110,7 @@ export function CustomerListPage() {
         onReset={resetFilters}
       />
 
-      <CustomerFormModal
-        open={formOpen}
-        onClose={closeForm}
-        customer={editingCustomer}
-      />
-
+      <CustomerFormModal open={formOpen} onClose={closeForm} customer={editingCustomer} />
     </AdminLayout>
   );
 }

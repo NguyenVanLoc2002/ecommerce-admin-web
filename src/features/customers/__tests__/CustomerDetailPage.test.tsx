@@ -7,6 +7,7 @@ import { Router } from '@/app/Router';
 import { routes } from '@/constants/routes';
 import { ConfirmDialogProvider } from '@/shared/components/ui/ConfirmDialog';
 import { apiClient } from '@/shared/lib/axios';
+import { useUiStore } from '@/shared/stores/uiStore';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { AppError, type PaginatedResponse } from '@/shared/types/api.types';
 import type { AdminCustomer } from '../types/customer.types';
@@ -34,6 +35,7 @@ const profileA: AdminCustomer = {
   lastName: 'Name',
   phoneNumber: null,
   status: 'ACTIVE',
+  writeVersion: '0:0',
   gender: null,
   birthDate: null,
   avatarUrl: null,
@@ -236,6 +238,90 @@ describe('Customer routes', () => {
         }),
     );
     await check(() => expect(window.location.pathname + window.location.search).toBe(list));
+  });
+
+  it('keeps the existing customer row and focus on the current page after a 403', async () => {
+    useAuthStore.setState({ role: 'ADMIN' });
+    useUiStore.setState({ toasts: [] });
+    const patch = vi.spyOn(apiClient, 'patch').mockRejectedValue(fail('FORBIDDEN'));
+    const list = '/customers?keyword=Same&status=ACTIVE&page=2&size=20&sort=createdAt%2Cdesc';
+    await open(list);
+    await check(() => expect(container.querySelector('[aria-label="Row actions"]')).toBeTruthy());
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Row actions"]');
+    await click(trigger);
+    expect(document.activeElement?.textContent?.trim()).toBe('View details');
+    await click(button('Lock'));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Locked');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(profileA.email);
+    expect(patch).not.toHaveBeenCalled();
+    await click(button('Cancel'));
+    expect(document.activeElement).toBe(trigger);
+    await click(trigger);
+    await click(button('Lock'));
+    await click(button('Lock'));
+    await check(() => expect(useUiStore.getState().toasts.at(-1)?.message).toContain('permission'));
+    expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + A + '/status', {
+      status: 'LOCKED',
+      writeVersion: '0:0',
+    });
+    expect(window.location.pathname + window.location.search).toBe(list);
+    expect(document.activeElement).toBe(trigger);
+    expect(container.textContent).toContain('Active');
+  });
+
+  it('returns from an empty last page after locking while preserving search, filter, sort and focus', async () => {
+    useAuthStore.setState({ role: 'ADMIN' });
+    useUiStore.setState({ toasts: [] });
+    let locked = false;
+    let finishSave: (() => void) | undefined;
+    const loading = new Promise<AdminCustomer>((resolve) => {
+      finishSave = () => {
+        locked = true;
+        resolve({ ...profileB, status: 'LOCKED' });
+      };
+    });
+    const patch = vi.spyOn(apiClient, 'patch').mockReturnValue(loading);
+    getCalls.mockImplementation((path, config) => {
+      if (path === '/admin/customers') {
+        const params: unknown = config?.params;
+        const secondPage =
+          typeof params === 'object' && params !== null && 'page' in params && params.page === 1;
+        const result = secondPage
+          ? locked
+            ? pageOf([], 1, 1, 1)
+            : pageOf([profileB], 1, 2, 2)
+          : pageOf([profileA]);
+        return Promise.resolve(result);
+      }
+      return get(path, config);
+    });
+
+    await open('/customers?keyword=Same&status=ACTIVE&page=1&size=1&sort=email%2Casc');
+    await check(() => expect(container.textContent).toContain(profileB.email));
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Row actions"]'));
+    await click(button('Lock'));
+    await click(button('Lock'));
+    await check(() => expect(container.textContent).toContain('Saving…'));
+    await dispatch(() => finishSave?.());
+    await check(() => expect(container.textContent).toContain(profileA.email));
+    expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + B + '/status', {
+      status: 'LOCKED',
+      writeVersion: '0:0',
+    });
+    const params = new URLSearchParams(window.location.search);
+    expect(Object.fromEntries(params)).toMatchObject({
+      keyword: 'Same',
+      status: 'ACTIVE',
+      page: '0',
+      size: '1',
+      sort: 'email,asc',
+    });
+    expect(useUiStore.getState().toasts.at(-1)?.message).toBe(
+      'Customer status: Locked. The customer no longer matches the current filter.',
+    );
+    await check(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Customers list'),
+    );
   });
 
   it.each([

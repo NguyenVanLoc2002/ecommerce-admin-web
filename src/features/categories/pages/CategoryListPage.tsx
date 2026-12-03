@@ -1,5 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
+import { queryKeys } from '@/constants/queryKeys';
+import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
+import type { QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
@@ -8,6 +11,7 @@ import { SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState } from '@/shared/components/table/types';
 import { useCategories } from '../hooks/useCategories';
+import { useUpdateCategory } from '../hooks/useUpdateCategory';
 import { CategoryTable } from '../components/CategoryTable';
 import type { CategoryListParams } from '../types/category.types';
 
@@ -29,6 +33,21 @@ export function CategoryListPage() {
   const debouncedName = useDebounce(filters.name ?? '', 300);
   const queryParams: CategoryListParams = { ...filters, name: debouncedName || undefined };
   const { data, isLoading, isError, refetch } = useCategories(queryParams);
+  const updateCategory = useUpdateCategory();
+  const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
+    resource: 'Category',
+    queryKey: queryKeys.categories.list(queryParams),
+    displayedPage: data,
+    isError,
+    page: filters.page,
+    status: filters.status,
+    setPage: (page) => setFilters({ page }),
+  });
+
+  async function saveQuickEdit(id: string, change: QuickEditChange) {
+    const saved = await updateCategory.mutateAsync({ id, body: change });
+    onSaved(saved, change.sortOrder !== undefined);
+  }
 
   const handleSortChange = (newSort: SortState) => {
     setFilters({ sort: buildSortParam(newSort), page: 0 });
@@ -37,7 +56,12 @@ export function CategoryListPage() {
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
-        <PageHeader title="Categories" description="Group products so customers can browse and filter." />
+        <div ref={listHeading} tabIndex={-1} aria-label="Category list">
+          <PageHeader
+            title="Categories"
+            description="Group products so customers can browse and filter."
+          />
+        </div>
         <CategoryTable
           data={data}
           isLoading={isLoading}
@@ -48,6 +72,9 @@ export function CategoryListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onEdit={(category) => navigate(routes.categories.edit(category.id))}
+          onQuickSave={saveQuickEdit}
+          onQuickConflictDismiss={(id) => void refetch().then(() => onListRefreshed(id))}
+          onQuickRead={updateCategory.readCurrent}
           onCreateNew={() => navigate(routes.categories.create)}
         />
       </div>
