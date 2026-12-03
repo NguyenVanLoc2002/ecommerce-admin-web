@@ -47,8 +47,9 @@ export interface UpdateWarehouseRequest {
   pickupShortAddress?: string;
   pickupContactName?: string;
   pickupContactPhone?: string;
-  pickupLat?: number;
-  pickupLng?: number;
+  pickupLat?: number | null;
+  pickupLng?: number | null;
+  pickupCoordinatesVerified?: true;
   status?: EntityStatus;
 }
 
