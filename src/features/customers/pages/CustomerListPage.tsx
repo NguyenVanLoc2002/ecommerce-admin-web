@@ -50,6 +50,8 @@ export function CustomerListPage() {
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
     resource: 'Customer',
     queryKey: queryKeys.customers.list(queryParams),
+    displayedPage: data,
+    isError,
     page: filters.page,
     status: filters.status,
     setPage: (page) => setFilters({ page }),

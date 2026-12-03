@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { toast } from '@/shared/stores/uiStore';
@@ -8,6 +8,8 @@ import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 interface ListWriteFeedbackOptions {
   resource: string;
   queryKey: QueryKey;
+  displayedPage?: PaginatedResponse<{ id: string }>;
+  isError: boolean;
   page?: number;
   status?: string;
   setPage: (page: number) => void;
@@ -18,17 +20,29 @@ export function useListWriteFeedback(options: ListWriteFeedbackOptions) {
   const { key: locationKey } = useLocation();
   const currentLocation = useRef(locationKey);
   const listHeading = useRef<HTMLDivElement>(null);
-  const { resource, queryKey, page: requestedPage = 0, status, setPage } = options;
+  const [focusAfterRefresh, setFocusAfterRefresh] = useState<string>();
+  const {
+    resource,
+    queryKey,
+    displayedPage,
+    isError,
+    page: requestedPage = 0,
+    status,
+    setPage,
+  } = options;
 
   useLayoutEffect(() => {
     currentLocation.current = locationKey;
   }, [locationKey]);
 
-  function recoverFocus() {
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) listHeading.current?.focus();
-    });
-  }
+  useEffect(() => {
+    if (!focusAfterRefresh) return;
+    const rowIsStillRendered =
+      !isError && displayedPage?.items.some(({ id }) => id === focusAfterRefresh);
+    if (rowIsStillRendered) return;
+    if (document.activeElement === document.body) listHeading.current?.focus();
+    setFocusAfterRefresh(undefined);
+  }, [displayedPage, focusAfterRefresh, isError]);
 
   function isCurrentView() {
     return currentLocation.current === locationKey && Boolean(listHeading.current);
@@ -38,12 +52,12 @@ export function useListWriteFeedback(options: ListWriteFeedbackOptions) {
     if (!isCurrentView()) return;
     const refreshed = queryClient.getQueryState<PaginatedResponse<{ id: string }>>(queryKey);
     if (refreshed?.status === 'error') {
-      recoverFocus();
+      setFocusAfterRefresh(id);
       return;
     }
     const page = refreshed?.data;
     if (!page) return;
-    if (!page.items.some((item) => item.id === id)) recoverFocus();
+    if (!page.items.some((item) => item.id === id)) setFocusAfterRefresh(id);
 
     const lastPage = Math.max(0, page.totalPages - 1);
     if (page.items.length === 0 && requestedPage > lastPage) setPage(lastPage);

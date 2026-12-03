@@ -42,6 +42,8 @@ export function BrandListPage() {
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
     resource: 'Brand',
     queryKey: queryKeys.brands.list(queryParams),
+    displayedPage: data,
+    isError,
     page: filters.page,
     status: filters.status,
     setPage: (page) => setFilters({ page }),

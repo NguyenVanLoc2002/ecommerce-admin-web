@@ -37,6 +37,8 @@ export function CategoryListPage() {
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
     resource: 'Category',
     queryKey: queryKeys.categories.list(queryParams),
+    displayedPage: data,
+    isError,
     page: filters.page,
     status: filters.status,
     setPage: (page) => setFilters({ page }),
