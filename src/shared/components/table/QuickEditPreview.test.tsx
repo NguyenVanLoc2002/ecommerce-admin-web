@@ -1,7 +1,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/shared/types/api.types';
 import { QuickEditPreview } from './QuickEditPreview';
 
 describe('catalog quick edit preview', () => {
@@ -38,7 +39,16 @@ describe('catalog quick edit preview', () => {
   }
 
   it('shows the brand status only, keeps Save unavailable and returns focus on close', () => {
-    act(() => root.render(<QuickEditPreview resource="brand" name="Alpha" status="ACTIVE" />));
+    act(() =>
+      root.render(
+        <QuickEditPreview
+          resource="brand"
+          record={{ name: 'Alpha', status: 'ACTIVE' }}
+          onSave={vi.fn()}
+          onReadCurrent={vi.fn()}
+        />,
+      ),
+    );
     const trigger = button('Quick edit Alpha');
     act(() => {
       trigger.focus();
@@ -57,7 +67,12 @@ describe('catalog quick edit preview', () => {
   it('checks the category sort order and previews both changes and their impact', () => {
     act(() =>
       root.render(
-        <QuickEditPreview resource="category" name="Shoes" status="ACTIVE" sortOrder={null} />,
+        <QuickEditPreview
+          resource="category"
+          record={{ name: 'Shoes', status: 'ACTIVE', sortOrder: null }}
+          onSave={vi.fn()}
+          onReadCurrent={vi.fn()}
+        />,
       ),
     );
     act(() => button('Quick edit Shoes').click());
@@ -76,5 +91,54 @@ describe('catalog quick edit preview', () => {
     expect(button('Save changes').disabled).toBe(true);
     act(() => button('Back').click());
     expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('0');
+  });
+
+  it('loads the latest Category after a 409 and requires review before sending the fresh version', async () => {
+    const error = new AppError({
+      success: false,
+      code: 'CONCURRENT_MODIFICATION',
+      message: 'Changed',
+      path: '',
+      timestamp: '',
+    });
+    const onSave = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(undefined);
+    const onReadCurrent = vi.fn().mockResolvedValue({
+      name: 'Shoes',
+      status: 'INACTIVE',
+      sortOrder: 12,
+      writeVersion: '8',
+    });
+    act(() =>
+      root.render(
+        <QuickEditPreview
+          resource="category"
+          record={{ name: 'Shoes', status: 'ACTIVE', sortOrder: 4, writeVersion: '7' }}
+          onSave={onSave}
+          onReadCurrent={onReadCurrent}
+        />,
+      ),
+    );
+    act(() => button('Quick edit Shoes').click());
+    change<HTMLInputElement>('input[type="number"]', '30');
+    act(() => button('Review changes').click());
+    await act(() => {
+      button('Save changes').click();
+      return Promise.resolve();
+    });
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ writeVersion: '7', sortOrder: 30 });
+    expect(onReadCurrent).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Current server status: Inactive. Current sort order: 12.',
+    );
+    expect(document.querySelector<HTMLSelectElement>('select')?.value).toBe('INACTIVE');
+
+    act(() => button('Review changes').click());
+    await act(() => {
+      button('Save changes').click();
+      return Promise.resolve();
+    });
+    expect(onSave).toHaveBeenLastCalledWith({ writeVersion: '8', sortOrder: 30 });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });

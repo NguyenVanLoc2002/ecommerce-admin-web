@@ -1,5 +1,5 @@
 import { usePermission } from '@/constants/permissions';
-import { QuickEditPreview } from '@/shared/components/table/QuickEditPreview';
+import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { Plus, Briefcase } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -88,6 +88,9 @@ interface BrandTableProps {
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
   onEdit: (brand: Brand) => void;
+  onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
+  onQuickRead: (id: string) => Promise<Brand>;
+  onQuickConflictDismiss: (id: string) => void;
   onCreateNew: () => void;
 }
 
@@ -101,6 +104,9 @@ export function BrandTable({
   sort,
   onSortChange,
   onEdit,
+  onQuickSave,
+  onQuickRead,
+  onQuickConflictDismiss,
   onCreateNew,
 }: BrandTableProps) {
   const canWrite = usePermission('brands', 'write');
@@ -132,8 +138,10 @@ export function BrandTable({
                 {canWrite && isDeleted === false && (
                   <QuickEditPreview
                     resource="brand"
-                    name={row.original.name}
-                    status={row.original.status}
+                    record={row.original}
+                    onSave={(change) => onQuickSave(row.original.id, change)}
+                    onReadCurrent={() => onQuickRead(row.original.id)}
+                    onCancelAfterConflict={() => onQuickConflictDismiss(row.original.id)}
                   />
                 )}
               </div>
@@ -175,7 +183,7 @@ export function BrandTable({
         ),
       },
     ],
-    [canWrite, filters.deletedState, onEdit],
+    [canWrite, filters.deletedState, onEdit, onQuickSave, onQuickRead, onQuickConflictDismiss],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;

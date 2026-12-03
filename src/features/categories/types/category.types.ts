@@ -7,6 +7,7 @@ import type {
 import type { EntityStatus } from '@/shared/types/enums';
 
 export interface Category extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   parentId: EntityId | null;
   name: string;
@@ -38,6 +39,7 @@ export interface CreateCategoryRequest {
 }
 
 export interface UpdateCategoryRequest {
+  writeVersion?: string;
   parentId?: EntityId | null;
   name?: string;
   slug?: string;

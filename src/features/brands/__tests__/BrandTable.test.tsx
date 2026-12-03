@@ -55,6 +55,9 @@ describe('BrandTable', () => {
         onSortChange={() => {}}
         onEdit={() => {}}
         onCreateNew={() => {}}
+        onQuickRead={vi.fn()}
+        onQuickSave={vi.fn()}
+        onQuickConflictDismiss={vi.fn()}
       />,
     );
 

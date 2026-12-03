@@ -18,6 +18,7 @@ interface CustomerRowActionsProps {
   listSearch: string;
   onEdit: (customer: AdminCustomer) => void;
   onStatusSaved: (customer: AdminCustomer) => void;
+  onStatusConflict: (id: string) => void;
 }
 
 export function CustomerRowActions({
@@ -25,12 +26,14 @@ export function CustomerRowActions({
   listSearch,
   onEdit,
   onStatusSaved,
+  onStatusConflict,
 }: CustomerRowActionsProps) {
   const canWrite = usePermission('customers', 'write');
   const { confirm } = useConfirmDialog();
   const deleteCustomer = useDeleteCustomer();
   const updateStatus = useUpdateCustomerStatus();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const firstActionRef = useRef<HTMLAnchorElement>(null);
 
@@ -52,14 +55,15 @@ export function CustomerRowActions({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
 
-  const isMutating = deleteCustomer.isPending || updateStatus.isPending;
+  const isMutating = deleteCustomer.isPending || updateStatus.isPending || refreshing;
   const isDeleted = customer.isDeleted === true;
 
   const handleStatusChange = async (next: CustomerStatus, label: string) => {
     buttonRef.current?.focus();
     setMenuOpen(false);
 
-    if (isMutating || customer.status === next) {
+    const { writeVersion } = customer;
+    if (!canWrite || isDeleted || isMutating || !writeVersion || customer.status === next) {
       return;
     }
 
@@ -82,10 +86,26 @@ export function CustomerRowActions({
     }
 
     try {
-      const saved = await updateStatus.mutateAsync({ id: customer.id, body: { status: next } });
+      const saved = await updateStatus.mutateAsync({
+        id: customer.id,
+        body: { status: next, writeVersion },
+      });
       onStatusSaved(saved);
     } catch (error) {
-      if (error instanceof AppError) {
+      if (error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION') {
+        setRefreshing(true);
+        try {
+          const current = await updateStatus.reloadCustomer(customer.id);
+          toast.warning(
+            `This customer's status changed. Current server status: ${formatEnumLabel(current.status)}. Review before trying again.`,
+          );
+        } catch {
+          toast.error('This customer changed. Reload the list before trying again.');
+        } finally {
+          setRefreshing(false);
+          onStatusConflict(customer.id);
+        }
+      } else if (error instanceof AppError) {
         toast.error(
           error.code === 'FORBIDDEN'
             ? 'You do not have permission to change this customer’s status.'
@@ -138,9 +158,9 @@ export function CustomerRowActions({
       className="relative flex items-center justify-end gap-2"
       onClick={(event) => event.stopPropagation()}
     >
-      {updateStatus.isPending && (
+      {(updateStatus.isPending || refreshing) && (
         <span role="status" className="whitespace-nowrap text-xs">
-          Saving…
+          {refreshing ? 'Loading current status…' : 'Saving…'}
         </span>
       )}
       <Button
@@ -196,7 +216,8 @@ export function CustomerRowActions({
                 customer.status === 'LOCKED' ? 'Unlock' : 'Activate',
               )
             }
-            disabled={!canWrite || isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted || !customer.writeVersion}
+            title={customer.writeVersion ? undefined : 'A current version is required'}
           >
             <ShieldCheck className="h-4 w-4 text-success-500" />
             {customer.status === 'LOCKED' ? 'Unlock' : 'Activate'}
@@ -207,7 +228,8 @@ export function CustomerRowActions({
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void handleStatusChange('INACTIVE', 'Deactivate')}
-            disabled={!canWrite || isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted || !customer.writeVersion}
+            title={customer.writeVersion ? undefined : 'A current version is required'}
           >
             <PowerOff className="h-4 w-4 text-warning-500" />
             Deactivate
@@ -218,7 +240,8 @@ export function CustomerRowActions({
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void handleStatusChange('LOCKED', 'Lock')}
-            disabled={!canWrite || isMutating || isDeleted}
+            disabled={!canWrite || isMutating || isDeleted || !customer.writeVersion}
+            title={customer.writeVersion ? undefined : 'A current version is required'}
           >
             <Lock className="h-4 w-4 text-danger-500" />
             Lock

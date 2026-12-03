@@ -5,12 +5,29 @@ import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Select } from '@/shared/components/ui/Select';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { AppError } from '@/shared/types/api.types';
 import type { EntityStatus } from '@/shared/types/enums';
 
-type QuickEditPreviewProps = {
+interface QuickEditRecord {
   name: string;
   status: EntityStatus;
-} & ({ resource: 'brand' } | { resource: 'category'; sortOrder: number | null });
+  sortOrder?: number | null;
+  writeVersion?: string;
+}
+
+export interface QuickEditChange {
+  writeVersion: string;
+  status?: EntityStatus;
+  sortOrder?: number;
+}
+
+interface QuickEditPreviewProps {
+  record: QuickEditRecord;
+  resource: 'brand' | 'category';
+  onSave: (change: QuickEditChange) => Promise<void>;
+  onReadCurrent: () => Promise<QuickEditRecord>;
+  onCancelAfterConflict?: () => void;
+}
 
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active' },
@@ -18,12 +35,20 @@ const STATUS_OPTIONS = [
 ];
 
 export function QuickEditPreview(props: QuickEditPreviewProps) {
-  const { name, status } = props;
-  const sortOrder = props.resource === 'category' ? props.sortOrder : undefined;
+  const { resource, record, onSave, onReadCurrent, onCancelAfterConflict } = props;
+  const [snapshot, setSnapshot] = useState(record);
+  const { name, status, writeVersion } = snapshot;
+  const sortOrder = resource === 'category' ? snapshot.sortOrder : undefined;
   const [open, setOpen] = useState(false);
-  const [draftStatus, setDraftStatus] = useState<string>(status);
+  const [draftStatus, setDraftStatus] = useState<EntityStatus>(status);
   const [draftOrder, setDraftOrder] = useState('');
   const [reviewing, setReviewing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const hadConflict = useRef(false);
+  const busy = saving || refreshing;
   const statusField = useRef<HTMLSelectElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
 
@@ -42,21 +67,72 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
   const canReview = orderValid && (changesStatus || changesOrder);
 
   function openPreview() {
-    setDraftStatus(status);
-    setDraftOrder(sortOrder?.toString() ?? '');
+    setSnapshot(record);
+    setDraftStatus(record.status);
+    setDraftOrder(resource === 'category' ? (record.sortOrder?.toString() ?? '') : '');
     setReviewing(false);
+    hadConflict.current = false;
+    setNeedsRefresh(false);
+    setErrorMessage('');
     setOpen(true);
   }
 
-  const close = () => setOpen(false);
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    if (hadConflict.current) onCancelAfterConflict?.();
+  };
+
+  async function loadCurrent() {
+    setRefreshing(true);
+    try {
+      const current = await onReadCurrent();
+      setSnapshot(current);
+      if (!changesStatus) setDraftStatus(current.status);
+      if (!changesOrder) setDraftOrder(current.sortOrder?.toString() ?? '');
+      setNeedsRefresh(false);
+      setReviewing(false);
+      setErrorMessage(
+        'This record changed. Review the current values and confirm your changes again.',
+      );
+    } catch {
+      setErrorMessage('This record changed. Could not load the latest values.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function save() {
+    if (busy || needsRefresh || !writeVersion || !canReview) return;
+    setSaving(true);
+    setErrorMessage('');
+    try {
+      await onSave({
+        writeVersion,
+        ...(changesStatus && { status: draftStatus }),
+        ...(changesOrder && { sortOrder: order }),
+      });
+      setOpen(false);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION') {
+        hadConflict.current = true;
+        setNeedsRefresh(true);
+        await loadCurrent();
+      } else {
+        setErrorMessage(error instanceof AppError ? error.message : 'Could not save the changes.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <>
       <Button
         size="icon-sm"
         variant="ghost"
-        aria-label={`Quick edit ${name}`}
-        title="Quick edit preview"
+        aria-label={`Quick edit ${record.name}`}
+        title="Quick edit"
         onClick={openPreview}
       >
         <Pencil className="h-4 w-4" aria-hidden />
@@ -65,28 +141,61 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
         open={open}
         onClose={close}
         title={`Quick edit ${name}`}
-        description="Preview changes from this list. Saving requires a version check that the API does not yet support."
+        description={
+          writeVersion
+            ? 'Review changes before saving.'
+            : 'Saving is unavailable until the server supplies a current version.'
+        }
         size="sm"
         footer={
           reviewing ? (
             <>
-              <Button variant="secondary" onClick={() => setReviewing(false)}>
+              <Button variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>
                 Back
               </Button>
-              <Button disabled>Save changes</Button>
+              <Button
+                isLoading={saving}
+                disabled={!writeVersion || needsRefresh || busy}
+                onClick={() => void save()}
+              >
+                {saving ? 'Saving…' : 'Save changes'}
+              </Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={close}>
+              <Button variant="secondary" disabled={busy} onClick={close}>
                 Cancel
               </Button>
-              <Button disabled={!canReview} onClick={() => setReviewing(true)}>
+              <Button
+                disabled={!canReview || busy || needsRefresh}
+                onClick={() => setReviewing(true)}
+              >
                 Review changes
               </Button>
             </>
           )
         }
       >
+        {errorMessage && (
+          <div className="mb-3 space-y-2 text-sm">
+            <p role="alert">{errorMessage}</p>
+            {needsRefresh ? (
+              <Button
+                variant="secondary"
+                isLoading={refreshing}
+                disabled={busy}
+                onClick={() => void loadCurrent()}
+              >
+                Reload latest values
+              </Button>
+            ) : (
+              <p>
+                Current server status: {formatEnumLabel(status)}.
+                {resource === 'category' && ` Current sort order: ${sortOrder ?? 'Not set'}.`}
+              </p>
+            )}
+          </div>
+        )}
         {reviewing ? (
           <div className="space-y-3 text-sm">
             <h3 ref={reviewHeading} tabIndex={-1} className="font-medium">
@@ -102,7 +211,7 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
                 Sort order: {sortOrder ?? 'Not set'} → {order}
               </p>
             )}
-            {props.resource === 'category' && changesStatus && (
+            {resource === 'category' && changesStatus && (
               <p>
                 Changing visibility can affect how customers browse this category and reach its
                 child categories.
@@ -123,7 +232,9 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
                 ref={statusField}
                 options={STATUS_OPTIONS}
                 value={draftStatus}
-                onChange={(event) => setDraftStatus(event.target.value)}
+                onChange={(event) =>
+                  setDraftStatus(event.target.value === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE')
+                }
               />
             </label>
             {sortOrder !== undefined && (

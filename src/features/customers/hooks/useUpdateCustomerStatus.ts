@@ -11,7 +11,7 @@ interface UpdateCustomerStatusVariables {
 export function useUpdateCustomerStatus() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ id, body }: UpdateCustomerStatusVariables) =>
       customerService.updateStatus(id, body),
     onSuccess: async (_data, { id }) => {
@@ -21,4 +21,18 @@ export function useUpdateCustomerStatus() {
       ]);
     },
   });
+
+  async function reloadCustomer(id: string) {
+    try {
+      return await queryClient.fetchQuery({
+        queryKey: queryKeys.customers.detail(id),
+        queryFn: () => customerService.getById(id),
+        staleTime: 0,
+      });
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers.lists() });
+    }
+  }
+
+  return { ...mutation, reloadCustomer };
 }

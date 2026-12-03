@@ -35,6 +35,7 @@ const profileA: AdminCustomer = {
   lastName: 'Name',
   phoneNumber: null,
   status: 'ACTIVE',
+  writeVersion: '0:0',
   gender: null,
   birthDate: null,
   avatarUrl: null,
@@ -261,6 +262,7 @@ describe('Customer routes', () => {
     await check(() => expect(useUiStore.getState().toasts.at(-1)?.message).toContain('permission'));
     expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + A + '/status', {
       status: 'LOCKED',
+      writeVersion: '0:0',
     });
     expect(window.location.pathname + window.location.search).toBe(list);
     expect(document.activeElement).toBe(trigger);
@@ -304,6 +306,7 @@ describe('Customer routes', () => {
     await check(() => expect(container.textContent).toContain(profileA.email));
     expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + B + '/status', {
       status: 'LOCKED',
+      writeVersion: '0:0',
     });
     const params = new URLSearchParams(window.location.search);
     expect(Object.fromEntries(params)).toMatchObject({

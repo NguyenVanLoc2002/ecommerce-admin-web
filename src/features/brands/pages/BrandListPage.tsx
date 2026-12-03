@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { queryKeys } from '@/constants/queryKeys';
+import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
+import type { QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
@@ -36,6 +39,18 @@ export function BrandListPage() {
   const { data, isLoading, isError, refetch } = useBrands(queryParams);
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand();
+  const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
+    resource: 'Brand',
+    queryKey: queryKeys.brands.list(queryParams),
+    page: filters.page,
+    status: filters.status,
+    setPage: (page) => setFilters({ page }),
+  });
+
+  async function saveQuickEdit(id: string, change: QuickEditChange) {
+    const saved = await updateBrand.mutateAsync({ id, body: change });
+    onSaved(saved, change.sortOrder !== undefined);
+  }
 
   const isSubmitting = createBrand.isPending || updateBrand.isPending;
 
@@ -95,7 +110,9 @@ export function BrandListPage() {
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
-        <PageHeader title="Brands" description="Manage brands associated with your products." />
+        <div ref={listHeading} tabIndex={-1} aria-label="Brand list">
+          <PageHeader title="Brands" description="Manage brands associated with your products." />
+        </div>
 
         <BrandTable
           data={data}
@@ -107,6 +124,9 @@ export function BrandListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onEdit={openForm}
+          onQuickSave={saveQuickEdit}
+          onQuickConflictDismiss={(id) => void refetch().then(() => onListRefreshed(id))}
+          onQuickRead={updateBrand.readCurrent}
           onCreateNew={() => openForm()}
         />
       </div>

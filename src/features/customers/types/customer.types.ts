@@ -24,6 +24,7 @@ export const CustomerGender = {
 export type CustomerGender = (typeof CustomerGender)[keyof typeof CustomerGender];
 
 export interface AdminCustomer extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   userId: EntityId;
   email: string;
@@ -64,5 +65,6 @@ export interface UpdateCustomerRequest {
 }
 
 export interface UpdateCustomerStatusRequest {
+  writeVersion?: string;
   status: CustomerStatus;
 }

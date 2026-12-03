@@ -1,5 +1,5 @@
 import { usePermission } from '@/constants/permissions';
-import { QuickEditPreview } from '@/shared/components/table/QuickEditPreview';
+import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FolderTree, ImageOff, Plus, Tag } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -110,6 +110,9 @@ interface CategoryTableProps {
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
   onEdit: (category: Category) => void;
+  onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
+  onQuickRead: (id: string) => Promise<Category>;
+  onQuickConflictDismiss: (id: string) => void;
   onCreateNew: () => void;
 }
 
@@ -123,6 +126,9 @@ export function CategoryTable({
   sort,
   onSortChange,
   onEdit,
+  onQuickSave,
+  onQuickRead,
+  onQuickConflictDismiss,
   onCreateNew,
 }: CategoryTableProps) {
   const items = data?.items ?? EMPTY_CATEGORIES;
@@ -307,9 +313,10 @@ export function CategoryTable({
                 {canWrite && isDeleted === false && (
                   <QuickEditPreview
                     resource="category"
-                    name={row.original.category.name}
-                    status={row.original.category.status}
-                    sortOrder={row.original.category.sortOrder}
+                    record={row.original.category}
+                    onSave={(change) => onQuickSave(row.original.category.id, change)}
+                    onReadCurrent={() => onQuickRead(row.original.category.id)}
+                    onCancelAfterConflict={() => onQuickConflictDismiss(row.original.category.id)}
                   />
                 )}
               </div>
@@ -353,7 +360,15 @@ export function CategoryTable({
         ),
       },
     ],
-    [canWrite, collapsedIds, filters.deletedState, onEdit],
+    [
+      canWrite,
+      collapsedIds,
+      filters.deletedState,
+      onEdit,
+      onQuickSave,
+      onQuickRead,
+      onQuickConflictDismiss,
+    ],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;

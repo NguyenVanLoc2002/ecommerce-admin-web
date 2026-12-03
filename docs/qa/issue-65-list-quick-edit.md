@@ -2,35 +2,31 @@
 
 [Admin #65](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/65) · [Admin tracking #60](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/60) · [Backend contract #131](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/131)
 
-The pilot starts from Admin `ec74d74e466ea6aaa9ea9f5ed7417144110b4990`. Catalog edits previously required the modal or the dedicated category form. The pilot shows a preview from the current list row for Brand status and Category status and sort order. The preview uses data already fetched for the page and explains the possible effects on category browsing and sibling order. Save is disabled pending Backend #131. The existing forms remain available.
+The pilot starts from Admin `ec74d74e466ea6aaa9ea9f5ed7417144110b4990`. The tested Backend candidate was `7675c3e9fe9b6fabaad8d8c2d87260e8648f7b02` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
 
-Customer status still uses the existing authorized lock, unlock and deactivate actions. The confirmation identifies the account, the state transition and the sign-in impact. The list waits for the mutation and refresh, then reports the server's result and any status filter mismatch. An empty last page moves to the last valid page. The row action regains focus after cancel or rejection. When the updated row disappears, the heading is the fallback if focus fell back to the document.
+The Brand and Category previews submit only changed catalog fields and the version captured when the operator opened the editor. Customer uses its existing lock, unlock and deactivate menu with the version shown at confirmation. Saving without a version is disabled in Quick Edit. A stale write shows the current server values. A subsequent write takes another confirmation; it is never sent automatically.
 
-## Contract gap
+The Backend change adds an authorized Brand detail read, returns version strings in admin responses, and adds an account revision through migration V69. No frontend schema changes are required. Check migration ordering with Backend PR #129, which contains V68, before applying to a shared schema.
 
-Backend `dev` at `e62a08e35eda3dcdc25c73db17aba7a7418cd864` accepts the three PATCH calls without a token from the operator's original read. The catalog entities have internal optimistic locking, while Customer account status is written on the linked User. The API contract must make the original read part of the write check. This PR makes no API, DB, or migration changes.
+## Acceptance on the candidate pair
 
-## Two-session check on Backend dev
+| Criterion                                   | Evidence                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brand/Category confirmation and persistence | Chromium sent conditional PATCH requests. Brand status saved and left the Active filter. Category rejected a fractional sort order, showed the impact, and persisted the new order.                                                                                                                                                                         |
+| Two sessions and recovery                   | Backend HTTP tests with real MariaDB and Redis covered sequential and simultaneous writes for each affected resource. Only one write committed and generated audit; the stale write returned 409. Chromium verified 409 for two separate Admin contexts on all three lists, including reviewing the new Category order and explicitly confirming the retry. |
+| Customer authorization and feedback         | STAFF sees disabled status controls; a real PATCH returns 403 and the value stays unchanged. Chromium also exercised a 403 response during confirmation and verified the error, row focus and current page.                                                                                                                                                 |
+| Search, filter, sort, pagination and focus  | Chromium verified the filtered last page fell back to the previous page without losing search, status filter, sort or page size. Focus returned to the row or list heading. Sorting by Customer Status returned 200.                                                                                                                                        |
 
-The check used two authenticated admin accounts, isolated MariaDB and Redis, and synthetic records. Both sessions read the initial value. The first session saved, then the second saved from its original view without rereading. The final read showed the second write on all three records.
+The same two-session tests on the prior Backend dev commit `e62a08e35eda3dcdc25c73db17aba7a7418cd864` had returned two successful writes and lost the first update. The candidate exercises the replacement contract on real endpoints.
 
-| Resource | Initial    | First PATCH       | Second PATCH from stale view | Final value |
-| -------- | ---------- | ----------------- | ---------------------------- | ----------- |
-| Brand    | Active     | 200, Inactive     | 200, Active                  | Active      |
-| Category | Active, 10 | 200, Inactive, 20 | 200, Active, 30              | Active, 30  |
-| Customer | Active     | 200, Locked       | 200, Inactive                | Inactive    |
+## Timing
 
-A STAFF attempt to lock the same Customer returned 403 and left the initial value unchanged.
+The headless Chromium script measured from opening the edit control on a loaded list to receipt of the successful PATCH and completion feedback. Each flow ran three times on the same local fixture, alternating order, with equivalent edits and the record reset between runs. These are scripted local measurements; they do not measure operator time.
 
-## Acceptance and timing
-
-| Criterion                                        | Evidence                                                                                                                                                                                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Brand/Category preview and Customer confirmation | UI tests cover the preview, integer bounds, disabled save, focus and Customer confirmation. Catalog persistence is blocked by Backend #131.                                                                                          |
-| Saving, errors and server value                  | Customer shows pending state, handles 403 and reports the response from the existing endpoint. The API fixture verifies 403 for STAFF and lock/unlock for ADMIN.                                                                     |
-| Search, sort, filter, page and focus             | Customer UI tests cover 403, a filtered row leaving the last page, preserved URL parameters and focus. Catalog preview leaves list queries and paging untouched.                                                                     |
-| Two-session protection                           | Blocked on Backend #131. The existing Customer menu and catalog forms use legacy PATCH calls.                                                                                                                                        |
-| Time compared with the full form                 | Pending a writable pilot. On the same fixture compare the median time from a loaded list to a confirmed server result, using the same records and equivalent edits through each route. Record the row and list state after each run. |
+| Edit                | Quick Edit samples | Full form samples | Median Quick Edit | Median full form |
+| ------------------- | ------------------ | ----------------- | ----------------- | ---------------- |
+| Brand status        | 414, 388, 396 ms   | 417, 452, 460 ms  | 396 ms            | 452 ms           |
+| Category sort order | 396, 366, 386 ms   | 292, 308, 365 ms  | 386 ms            | 308 ms           |
 
 ## Expansion matrix
 
