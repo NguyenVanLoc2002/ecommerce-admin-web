@@ -2,11 +2,11 @@
 
 [Admin #65](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/65) · [Admin tracking #60](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/issues/60) · [Backend contract #131](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/131)
 
-The pilot starts from Admin `ec74d74e466ea6aaa9ea9f5ed7417144110b4990`. The tested Backend candidate was `7675c3e9fe9b6fabaad8d8c2d87260e8648f7b02` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
+The current integration base is Admin `007aa812802cb432ac425e2e4cd2a2b0dfb39407`. The Backend candidate is `461380870b278632b9529bfa56e6c3d7f5751a63` in [Backend PR #134](https://github.com/NguyenVanLoc2002/ecommerce-backend/pull/134). CI pins this exact Backend commit for the combined test.
 
 The Brand and Category previews submit only changed catalog fields and the version captured when the operator opened the editor. Customer uses its existing lock, unlock and deactivate menu with the version shown at confirmation. Saving without a version is disabled in Quick Edit. A stale write shows the current server values. A subsequent write takes another confirmation; it is never sent automatically.
 
-The Backend change adds an authorized Brand detail read, returns version strings in admin responses, and adds an account revision through migration V69. No frontend schema changes are required. Check migration ordering with Backend PR #129, which contains V68, before applying to a shared schema.
+The Backend change adds an authorized Brand detail read, returns version strings in admin responses, and adds an account revision through migration V69. No frontend schema changes are required. V68 from Backend PR #129 is on the current Backend dev base. The V68 → V69 upgrade was validated on a database with existing users.
 
 ## Acceptance on the candidate pair
 
@@ -21,7 +21,7 @@ The same two-session tests on the prior Backend dev commit `e62a08e35eda3dcdc25c
 
 ## Timing
 
-The headless Chromium script measured from opening the edit control on a loaded list to receipt of the successful PATCH and completion feedback. Each flow ran three times on the same local fixture, alternating order, with equivalent edits and the record reset between runs. These are scripted local measurements; they do not measure operator time.
+Before syncing dev changes for the Warehouse and Review modules, the headless Chromium script measured from opening the edit control on a loaded list to receipt of the successful PATCH and completion feedback. Each flow ran three times on the same local fixture, alternating order, with equivalent edits and the record reset between runs. These are scripted local measurements; they do not measure operator time.
 
 | Edit                | Quick Edit samples | Full form samples | Median Quick Edit | Median full form |
 | ------------------- | ------------------ | ----------------- | ----------------- | ---------------- |
