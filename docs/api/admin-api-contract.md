@@ -974,6 +974,10 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Description: partial update warehouse
 - Request body:
   - `UpdateWarehouseRequest`
+- Omit `pickupAddress` to keep it. Send a blank value to clear it. A changed address invalidates the saved pin unless a newly confirmed pair is supplied.
+- Omit both coordinate fields to leave the pair untouched when the address is unchanged. Send both as JSON `null` to clear the pin. Set both as numbers within latitude ±90 and longitude ±180. A partial pair is rejected.
+- Send `pickupCoordinatesVerified: true` with both coordinates after the operator confirms the pin for a changed address. The flag applies to that request. A draft can be saved without coordinates.
+- An incomplete warehouse may still be configured as the default pickup. AhaMove reports `pickupWarehouse` in `missingQuoteFields` and blocks new quotes and bookings until the profile is complete.
 - Response:
   - `ApiResponse<WarehouseResponse>`
 

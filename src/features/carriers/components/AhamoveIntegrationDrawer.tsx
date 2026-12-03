@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { routes } from '@/constants/routes';
 import { CircleAlert, ExternalLink, RefreshCw, ShieldCheck, ShieldEllipsis, Webhook } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
@@ -648,7 +649,10 @@ export function AhamoveIntegrationDrawer({
                 )}
                 {missingQuoteFields.includes('pickupWarehouse') ? (
                   <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-                    The selected managed pickup warehouse is inactive or its pickup profile is incomplete. Update the warehouse before requesting quotes.
+                    The saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin. AhaMove quotes and booking are unavailable.
+                    {integration?.pickupWarehouseId && (
+                      <> <a className="font-medium underline" href={routes.warehouses.edit(integration.pickupWarehouseId)} target="_blank" rel="noreferrer">Review warehouse pickup</a></>
+                    )}
                   </div>
                 ) : null}
               </Section>

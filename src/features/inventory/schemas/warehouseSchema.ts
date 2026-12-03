@@ -21,7 +21,16 @@ export const warehouseSchema = z.object({
   pickupContactPhone: optionalText(50, 'Pickup contact phone'),
   pickupLat: optionalCoordinate('Pickup latitude', -90, 90),
   pickupLng: optionalCoordinate('Pickup longitude', -180, 180),
+  pickupCoordinatesVerified: z.boolean().default(false),
   status: z.enum(['ACTIVE', 'INACTIVE']),
+}).superRefine(({ pickupLat, pickupLng }, context) => {
+  if (Boolean(pickupLat) !== Boolean(pickupLng)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [pickupLat ? 'pickupLng' : 'pickupLat'],
+      message: 'Enter both pickup coordinates or clear the pin.',
+    });
+  }
 });
 
 export type WarehouseFormValues = z.infer<typeof warehouseSchema>;

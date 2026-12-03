@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, FormProvider, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/shared/components/ui/Button';
@@ -6,6 +6,8 @@ import { AppError } from '@/shared/types/api.types';
 import { FormField } from '@/shared/components/form/FormField';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { warehouseSchema, type WarehouseFormValues } from '../schemas/warehouseSchema';
+import { warehouseFormDefaults } from '../utils/warehousePickup';
+import { WarehousePickupFields } from './WarehousePickupFields';
 import type { Warehouse } from '../types/inventory.types';
 
 const STATUS_OPTIONS = [
@@ -17,24 +19,22 @@ interface WarehouseFormProps {
   warehouse?: Warehouse;
   isSubmitting: boolean;
   onCancel: () => void;
-  onSubmit: (values: WarehouseFormValues) => Promise<void>;
+  onSubmit: (values: WarehouseFormValues, original: WarehouseFormValues) => Promise<void>;
   onDirtyChange: (isDirty: boolean) => void;
 }
 
 export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onDirtyChange }: WarehouseFormProps) {
   const isEditMode = warehouse !== undefined;
+  const [original] = useState(() => warehouseFormDefaults(warehouse));
   const form = useForm<WarehouseFormValues>({
     resolver: zodResolver(warehouseSchema),
-    defaultValues: {
-      name: '', code: '', location: '', status: 'ACTIVE', pickupAddress: '', pickupShortAddress: '',
-      pickupContactName: '', pickupContactPhone: '', pickupLat: '', pickupLng: '',
-    },
+    defaultValues: original,
   });
   const { isDirty } = form.formState;
   const handleSubmit = form.handleSubmit(async (values) => {
     form.clearErrors('root.server');
     try {
-      await onSubmit(values);
+      await onSubmit(values, original);
     } catch (error) {
       if (error instanceof AppError && error.fieldErrors?.length) {
         error.fieldErrors.forEach(({ field, message }) => form.setError(field as Path<WarehouseFormValues>, { message }));
@@ -43,24 +43,6 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
       form.setError('root.server', { message: error instanceof AppError ? error.message : 'Failed to save warehouse. Please try again.' });
     }
   });
-
-  useEffect(() => {
-    form.reset(warehouse ? {
-      name: warehouse.name,
-      code: warehouse.code,
-      location: warehouse.location ?? '',
-      pickupAddress: warehouse.pickupAddress ?? '',
-      pickupShortAddress: warehouse.pickupShortAddress ?? '',
-      pickupContactName: warehouse.pickupContactName ?? '',
-      pickupContactPhone: warehouse.pickupContactPhone ?? '',
-      pickupLat: warehouse.pickupLat == null ? '' : String(warehouse.pickupLat),
-      pickupLng: warehouse.pickupLng == null ? '' : String(warehouse.pickupLng),
-      status: warehouse.status,
-    } : {
-      name: '', code: '', location: '', status: 'ACTIVE', pickupAddress: '', pickupShortAddress: '',
-      pickupContactName: '', pickupContactPhone: '', pickupLat: '', pickupLng: '',
-    });
-  }, [form, warehouse]);
 
   useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
 
@@ -83,20 +65,7 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
           </div>
         </section>
 
-        <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-5">
-          <div>
-            <h2 className="text-base font-semibold text-gray-900">Pickup profile</h2>
-            <p className="mt-1 text-sm text-gray-500">Used when this warehouse is selected as a carrier pickup source. Address, contact, and coordinates are required at shipment time.</p>
-          </div>
-          <FormField name="pickupAddress" label="Pickup address" multiline rows={2} disabled={isSubmitting} />
-          <FormField name="pickupShortAddress" label="Pickup short address" disabled={isSubmitting} />
-          <div className="grid gap-4 md:grid-cols-2">
-            <FormField name="pickupContactName" label="Pickup contact name" disabled={isSubmitting} />
-            <FormField name="pickupContactPhone" label="Pickup contact phone" disabled={isSubmitting} />
-            <FormField name="pickupLat" label="Pickup latitude" placeholder="10.77689" disabled={isSubmitting} />
-            <FormField name="pickupLng" label="Pickup longitude" placeholder="106.70081" disabled={isSubmitting} />
-          </div>
-        </section>
+        <WarehousePickupFields warehouseId={warehouse?.id} disabled={isSubmitting} />
 
         <div className="sticky bottom-0 flex justify-end gap-3 border-t border-gray-200 bg-gray-50/95 py-4 backdrop-blur">
           <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
