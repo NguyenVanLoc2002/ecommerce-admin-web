@@ -123,3 +123,44 @@ describe.runIf(process.env.ADMIN_CUSTOMER_FIXTURE === '1')(
     });
   },
 );
+
+describe.runIf(process.env.ADMIN_CUSTOMER_FIXTURE === '1')(
+  'AW #65 Customer status against the isolated backend',
+  () => {
+    it('enforces 403, removes a locked account from the active filter, and restores it on unlock', async () => {
+      const [staff, admin] = await Promise.all([
+        login('customer-ci-staff@example.test'),
+        login('customer-ci-admin@example.test'),
+      ]);
+      const profile = '/admin/customers/' + CUSTOMER_B;
+      const path = profile + '/status';
+      const active =
+        '/admin/customers?keyword=customer-ci-b%40example.test&status=ACTIVE&page=0&size=1';
+      expect((await read<PaginatedResponse<AdminCustomer>>(active, staff)).items).toMatchObject([
+        { id: CUSTOMER_B, status: 'ACTIVE' },
+      ]);
+
+      const forbidden = await patch(path, staff, { status: 'LOCKED' });
+      expect(forbidden.status).toBe(403);
+      expect(((await forbidden.json()) as ApiError).code).toBe('FORBIDDEN');
+      expect((await read<AdminCustomer>(profile, staff)).status).toBe('ACTIVE');
+
+      try {
+        const locked = await patch(path, admin, { status: 'LOCKED' });
+        expect(locked.status).toBe(200);
+        expect(await locked.json()).toMatchObject({ data: { id: CUSTOMER_B, status: 'LOCKED' } });
+        expect(await read<PaginatedResponse<AdminCustomer>>(active, staff)).toMatchObject({
+          items: [],
+          totalItems: 0,
+        });
+      } finally {
+        const restored = await patch(path, admin, { status: 'ACTIVE' });
+        expect(restored.status).toBe(200);
+        expect(await restored.json()).toMatchObject({ data: { id: CUSTOMER_B, status: 'ACTIVE' } });
+      }
+      expect((await read<PaginatedResponse<AdminCustomer>>(active, staff)).items).toMatchObject([
+        { id: CUSTOMER_B, status: 'ACTIVE' },
+      ]);
+    });
+  },
+);

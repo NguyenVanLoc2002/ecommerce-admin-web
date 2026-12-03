@@ -14,11 +14,11 @@ export function useUpdateCustomerStatus() {
   return useMutation({
     mutationFn: ({ id, body }: UpdateCustomerStatusVariables) =>
       customerService.updateStatus(id, body),
-    onSuccess: (_data, { id }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.lists() });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.customers.detail(id),
-      });
+    onSuccess: async (_data, { id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.customers.lists() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.customers.detail(id) }),
+      ]);
     },
   });
 }

@@ -7,6 +7,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { toast } from '@/shared/stores/uiStore';
+import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { AppError } from '@/shared/types/api.types';
 import { useDeleteCustomer } from '../hooks/useDeleteCustomer';
 import { useUpdateCustomerStatus } from '../hooks/useUpdateCustomerStatus';
@@ -16,12 +17,14 @@ interface CustomerRowActionsProps {
   customer: AdminCustomer;
   listSearch: string;
   onEdit: (customer: AdminCustomer) => void;
+  onStatusSaved: (customer: AdminCustomer) => void;
 }
 
 export function CustomerRowActions({
   customer,
   listSearch,
   onEdit,
+  onStatusSaved,
 }: CustomerRowActionsProps) {
   const canWrite = usePermission('customers', 'write');
   const { confirm } = useConfirmDialog();
@@ -29,15 +32,19 @@ export function CustomerRowActions({
   const updateStatus = useUpdateCustomerStatus();
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const firstActionRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (!menuOpen) {
       return;
     }
 
+    firstActionRef.current?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMenuOpen(false);
+        buttonRef.current?.focus();
       }
     };
 
@@ -49,18 +56,23 @@ export function CustomerRowActions({
   const isDeleted = customer.isDeleted === true;
 
   const handleStatusChange = async (next: CustomerStatus, label: string) => {
+    buttonRef.current?.focus();
     setMenuOpen(false);
 
-    if (customer.status === next) {
+    if (isMutating || customer.status === next) {
       return;
     }
 
+    const name = `${customer.firstName} ${customer.lastName ?? ''}`.trim();
     const ok = await confirm({
       title: `${label} customer?`,
-      description:
+      description: [
+        `${name ? `${name} (${customer.email})` : customer.email}.`,
+        `${formatEnumLabel(customer.status)} → ${formatEnumLabel(next)}.`,
         next === 'ACTIVE'
           ? 'The customer will be able to sign in and shop again.'
-          : 'The customer will not be able to sign in until the status is changed back.',
+          : 'The customer will be unable to sign in until the account is active again.',
+      ].join(' '),
       confirmLabel: label,
       variant: next === 'ACTIVE' ? 'default' : 'destructive',
     });
@@ -70,11 +82,15 @@ export function CustomerRowActions({
     }
 
     try {
-      await updateStatus.mutateAsync({ id: customer.id, body: { status: next } });
-      toast.success(`Customer ${label.toLowerCase()}d.`);
+      const saved = await updateStatus.mutateAsync({ id: customer.id, body: { status: next } });
+      onStatusSaved(saved);
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(error.message || `Failed to ${label.toLowerCase()} customer.`);
+        toast.error(
+          error.code === 'FORBIDDEN'
+            ? 'You do not have permission to change this customer’s status.'
+            : error.message || `Failed to ${label.toLowerCase()} customer.`,
+        );
       } else {
         toast.error(`Failed to ${label.toLowerCase()} customer.`);
       }
@@ -118,21 +134,36 @@ export function CustomerRowActions({
   };
 
   return (
-    <div className="relative flex justify-end" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="relative flex items-center justify-end gap-2"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {updateStatus.isPending && (
+        <span role="status" className="whitespace-nowrap text-xs">
+          Saving…
+        </span>
+      )}
       <Button
         ref={buttonRef}
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((value) => !value)}
         aria-label="Row actions"
-        aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>
 
-      <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)}>
+      <DropdownMenu
+        open={menuOpen}
+        anchorRef={buttonRef}
+        onClose={() => {
+          setMenuOpen(false);
+          buttonRef.current?.focus();
+        }}
+      >
         <Link
+          ref={firstActionRef}
           to={routes.customers.detail(customer.id)}
           state={{ customerListSearch: listSearch }}
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -159,11 +190,16 @@ export function CustomerRowActions({
           <button
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => void handleStatusChange('ACTIVE', 'Activate')}
+            onClick={() =>
+              void handleStatusChange(
+                'ACTIVE',
+                customer.status === 'LOCKED' ? 'Unlock' : 'Activate',
+              )
+            }
             disabled={!canWrite || isMutating || isDeleted}
           >
             <ShieldCheck className="h-4 w-4 text-success-500" />
-            Activate
+            {customer.status === 'LOCKED' ? 'Unlock' : 'Activate'}
           </button>
         )}
         {customer.status !== 'INACTIVE' && (

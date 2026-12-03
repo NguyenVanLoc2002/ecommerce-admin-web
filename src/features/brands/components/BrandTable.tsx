@@ -1,3 +1,5 @@
+import { usePermission } from '@/constants/permissions';
+import { QuickEditPreview } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { Plus, Briefcase } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -101,6 +103,7 @@ export function BrandTable({
   onEdit,
   onCreateNew,
 }: BrandTableProps) {
+  const canWrite = usePermission('brands', 'write');
   const columns = useMemo<ColumnDef<Brand>[]>(
     () => [
       {
@@ -124,7 +127,16 @@ export function BrandTable({
           const isDeleted = resolveSoftDeleteState(row.original, filters.deletedState);
           return (
             <div className="flex flex-col items-start gap-1">
-              <StatusBadge type="entity" status={row.original.status} />
+              <div className="flex items-center gap-1">
+                <StatusBadge type="entity" status={row.original.status} />
+                {canWrite && isDeleted === false && (
+                  <QuickEditPreview
+                    resource="brand"
+                    name={row.original.name}
+                    status={row.original.status}
+                  />
+                )}
+              </div>
               {isDeleted === true && <StatusBadge type="soft-delete" status={true} />}
             </div>
           );
@@ -163,7 +175,7 @@ export function BrandTable({
         ),
       },
     ],
-    [filters.deletedState, onEdit],
+    [canWrite, filters.deletedState, onEdit],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;

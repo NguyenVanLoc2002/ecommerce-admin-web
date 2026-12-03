@@ -1,3 +1,5 @@
+import { usePermission } from '@/constants/permissions';
+import { QuickEditPreview } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FolderTree, ImageOff, Plus, Tag } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -221,6 +223,7 @@ export function CategoryTable({
     });
   };
 
+  const canWrite = usePermission('categories', 'write');
   const columns = useMemo<ColumnDef<CategoryTableRow>[]>(
     () => [
       {
@@ -299,7 +302,17 @@ export function CategoryTable({
           const isDeleted = resolveSoftDeleteState(row.original.category, filters.deletedState);
           return (
             <div className="flex flex-col items-start gap-1">
-              <StatusBadge type="entity" status={row.original.category.status} />
+              <div className="flex items-center gap-1">
+                <StatusBadge type="entity" status={row.original.category.status} />
+                {canWrite && isDeleted === false && (
+                  <QuickEditPreview
+                    resource="category"
+                    name={row.original.category.name}
+                    status={row.original.category.status}
+                    sortOrder={row.original.category.sortOrder}
+                  />
+                )}
+              </div>
               {isDeleted === true && <StatusBadge type="soft-delete" status={true} />}
             </div>
           );
@@ -340,7 +353,7 @@ export function CategoryTable({
         ),
       },
     ],
-    [collapsedIds, filters.deletedState, onEdit],
+    [canWrite, collapsedIds, filters.deletedState, onEdit],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;
