@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { BookMarked } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
-import { TableToolbar } from '@/shared/components/table/TableToolbar';
+import { Button } from '@/shared/components/ui/Button';
+import { Input } from '@/shared/components/ui/Input';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { Select } from '@/shared/components/ui/Select';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
@@ -22,22 +23,23 @@ const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
   { value: 'ACTIVE', label: 'Active' },
   { value: 'RELEASED', label: 'Released' },
-  { value: 'FULFILLED', label: 'Fulfilled' },
+  { value: 'EXPIRED', label: 'Expired' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ];
 
 const reservationStatusStyle: Record<ReservationStatus, string> = {
   ACTIVE: 'bg-primary-50 text-primary-700 border-primary-200',
   RELEASED: 'bg-gray-100 text-gray-600 border-gray-200',
-  FULFILLED: 'bg-success-50 text-success-700 border-success-200',
+  EXPIRED: 'bg-warning-50 text-warning-700 border-warning-200',
   CANCELLED: 'bg-danger-50 text-danger-600 border-danger-200',
 };
 
 interface ReservationTableProps {
   data: PaginatedResponse<Reservation> | undefined;
   isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
+  errorMessage?: string;
+  onRetry?: () => void;
+  onReset: () => void;
   filters: ReservationParams;
   onFiltersChange: (updates: Partial<ReservationParams>) => void;
   warehouses: Warehouse[];
@@ -46,16 +48,26 @@ interface ReservationTableProps {
 export function ReservationTable({
   data,
   isLoading,
-  isError,
+  errorMessage,
   onRetry,
+  onReset,
   filters,
   onFiltersChange,
   warehouses,
 }: ReservationTableProps) {
   const warehouseOptions = [
     { value: '', label: 'All warehouses' },
-    ...warehouses.map((w) => ({ value: String(w.id), label: w.name })),
+    ...warehouses.map((w) => ({ value: w.id, label: w.name })),
+    ...(filters.warehouseId && !warehouses.some((w) => w.id === filters.warehouseId)
+      ? [{ value: filters.warehouseId, label: filters.warehouseId }]
+      : []),
   ];
+
+  const statusOptions =
+    filters.status && !STATUS_OPTIONS.some(({ value }) => value === filters.status)
+      ? [...STATUS_OPTIONS, { value: filters.status, label: 'Invalid status' }]
+      : STATUS_OPTIONS;
+  const outOfRange = data && data.page > 0 && data.page >= data.totalPages;
 
   const columns = useMemo<ColumnDef<Reservation>[]>(
     () => [
@@ -64,7 +76,7 @@ export function ReservationTable({
         header: 'Order',
         cell: ({ row }) => (
           <span className="font-mono text-sm font-medium text-gray-800">
-            #{row.original.orderCode}
+            {row.original.orderCode ? `#${row.original.orderCode}` : (row.original.orderId ?? '—')}
           </span>
         ),
       },
@@ -74,7 +86,7 @@ export function ReservationTable({
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-medium text-gray-900 font-mono">
-              {row.original.variantSku}
+              {row.original.variantSku ?? row.original.variantId}
             </p>
             <p className="text-xs text-gray-400">{row.original.variantName}</p>
           </div>
@@ -84,7 +96,9 @@ export function ReservationTable({
         id: 'warehouse',
         header: 'Warehouse',
         cell: ({ row }) => (
-          <span className="text-sm text-gray-600">{row.original.warehouseName}</span>
+          <span className="text-sm text-gray-600">
+            {row.original.warehouseName ?? row.original.warehouseId ?? '—'}
+          </span>
         ),
       },
       {
@@ -128,53 +142,96 @@ export function ReservationTable({
     [],
   );
 
-  if (isLoading) return <SkeletonTable rows={8} />;
-  if (isError) return <ErrorCard onRetry={onRetry} />;
-
   return (
     <div className="space-y-4">
-      <TableToolbar
-        filters={
-          <>
-            <Select
-              options={warehouseOptions}
-              value={String(filters.warehouseId ?? '')}
-              onChange={(e) =>
-                onFiltersChange({
-                  warehouseId: e.target.value || undefined,
-                })
-              }
-              className="h-9 w-44 text-sm"
-            />
-            <Select
-              options={STATUS_OPTIONS}
-              value={filters.status ?? ''}
-              onChange={(e) => onFiltersChange({ status: e.target.value || undefined })}
-              className="h-9 w-36 text-sm"
-            />
-          </>
-        }
-      />
-
-      <DataTable
-        data={data?.items ?? []}
-        columns={columns}
-        getRowId={(row) => String(row.id)}
-        emptyState={
-          <EmptyState
-            icon={<BookMarked className="h-10 w-10" />}
-            title="No reservations found"
-            message="Active order reservations will appear here."
+      <form
+        key={JSON.stringify([
+          filters.orderId,
+          filters.variantId,
+          filters.warehouseId,
+          filters.status,
+        ])}
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          const read = (field: string) => (values.get(field) as string | null)?.trim() || undefined;
+          onFiltersChange({
+            orderId: read('orderId'),
+            variantId: read('variantId'),
+            warehouseId: read('warehouseId'),
+            status: read('status'),
+          });
+        }}
+      >
+        <label className="flex flex-col gap-1 text-sm">
+          Order ID
+          <Input name="orderId" defaultValue={filters.orderId} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Variant ID
+          <Input name="variantId" defaultValue={filters.variantId} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Warehouse
+          <Select
+            name="warehouseId"
+            options={warehouseOptions}
+            defaultValue={filters.warehouseId ?? ''}
           />
-        }
-      />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Status
+          <Select name="status" options={statusOptions} defaultValue={filters.status ?? ''} />
+        </label>
+        <Button type="submit">Apply Filters</Button>
+        <Button type="reset" variant="secondary" onClick={onReset}>
+          Clear Filters
+        </Button>
+      </form>
 
-      {data && data.totalPages > 1 && (
-        <Pagination
-          pagination={data}
-          onPageChange={(page) => onFiltersChange({ page } as Partial<ReservationParams>)}
-          onPageSizeChange={(size) => onFiltersChange({ size } as Partial<ReservationParams>)}
+      {isLoading ? (
+        <div role="status" aria-label="Loading reservations">
+          <SkeletonTable rows={8} />
+        </div>
+      ) : errorMessage ? (
+        <>
+          <ErrorCard message={errorMessage} onRetry={onRetry} />
+          {filters.page > 0 && (
+            <Button variant="secondary" onClick={() => onFiltersChange({ page: 0 })}>
+              Go to First Page
+            </Button>
+          )}
+        </>
+      ) : outOfRange ? (
+        <EmptyState
+          icon={<BookMarked className="h-10 w-10" />}
+          title="This page is out of range"
+          action={{ label: 'Go to First Page', onClick: () => onFiltersChange({ page: 0 }) }}
         />
+      ) : (
+        <>
+          <DataTable
+            data={data?.items ?? []}
+            columns={columns}
+            getRowId={(row) => String(row.id)}
+            emptyState={
+              <EmptyState
+                icon={<BookMarked className="h-10 w-10" />}
+                title="No reservations found"
+                message="Try changing or clearing your filters."
+              />
+            }
+          />
+
+          {data && data.totalItems > 0 && (
+            <Pagination
+              pagination={data}
+              onPageChange={(page) => onFiltersChange({ page })}
+              onPageSizeChange={(size) => onFiltersChange({ size, page: 0 })}
+            />
+          )}
+        </>
       )}
     </div>
   );

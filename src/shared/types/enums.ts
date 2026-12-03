@@ -86,7 +86,9 @@ export type VariantStatus = (typeof VariantStatus)[keyof typeof VariantStatus];
 export const StockMovementType = {
   IMPORT: 'IMPORT',
   EXPORT: 'EXPORT',
-  ADJUSTMENT: 'ADJUSTMENT',
+  ADJUST: 'ADJUST',
+  RESERVE: 'RESERVE',
+  RELEASE: 'RELEASE',
   RETURN: 'RETURN',
 } as const;
 export type StockMovementType = (typeof StockMovementType)[keyof typeof StockMovementType];

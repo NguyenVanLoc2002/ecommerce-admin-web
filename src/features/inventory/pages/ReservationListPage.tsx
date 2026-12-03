@@ -1,5 +1,6 @@
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { AppError } from '@/shared/types/api.types';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { useReservations } from '../hooks/useReservations';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
@@ -17,29 +18,35 @@ const DEFAULT_FILTERS: ReservationParams = {
 };
 
 export function ReservationListPage() {
-  const [filters, setFilters] = useTableFilters<ReservationParams>(DEFAULT_FILTERS);
+  const [filters, setFilters, resetFilters] = useTableFilters<ReservationParams>(DEFAULT_FILTERS);
 
-  const { data, isLoading, isError, refetch } = useReservations(filters);
+  const { data, isLoading, error, refetch } = useReservations(filters);
   const { data: warehouseData } = useWarehouseOptions();
 
-  const warehouses = warehouseData ?? [];
+  const invalidQuery = error instanceof AppError && error.code === 'BAD_REQUEST';
+  const errorMessage = invalidQuery
+    ? 'Invalid reservation filters or page. Check the IDs and status, or clear the filters.'
+    : error
+      ? 'Unable to load reservations. Please try again.'
+      : undefined;
 
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
           title="Reservations"
-          description="Stock held against pending orders."
+          description="View stock reservations and their current status."
         />
 
         <ReservationTable
           data={data}
           isLoading={isLoading}
-          isError={isError}
-          onRetry={() => void refetch()}
+          errorMessage={errorMessage}
+          onRetry={invalidQuery ? undefined : () => void refetch()}
+          onReset={resetFilters}
           filters={filters}
           onFiltersChange={setFilters}
-          warehouses={warehouses}
+          warehouses={warehouseData ?? []}
         />
       </div>
     </AdminLayout>

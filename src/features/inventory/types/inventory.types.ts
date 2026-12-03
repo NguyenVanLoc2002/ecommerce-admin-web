@@ -86,8 +86,8 @@ export interface AdjustStockRequest {
   warehouseId: EntityId;
   variantId: EntityId;
   quantity: number;
-  movementType: StockMovementType;
-  note: string;
+  movementType: Extract<StockMovementType, 'ADJUST' | 'IMPORT' | 'EXPORT' | 'RETURN'>;
+  note?: string;
 }
 
 // ─── Stock Movement ───────────────────────────────────────────────────────────
@@ -125,20 +125,20 @@ export interface StockMovementParams extends PaginationParams {
 export const ReservationStatus = {
   ACTIVE: 'ACTIVE',
   RELEASED: 'RELEASED',
-  FULFILLED: 'FULFILLED',
+  EXPIRED: 'EXPIRED',
   CANCELLED: 'CANCELLED',
 } as const;
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus];
 
 export interface Reservation {
   id: EntityId;
-  orderId: EntityId;
-  orderCode: string;
+  orderId: EntityId | null;
+  orderCode: string | null;
   variantId: EntityId;
-  variantSku: string;
-  variantName: string;
-  warehouseId: EntityId;
-  warehouseName: string;
+  variantSku: string | null;
+  variantName: string | null;
+  warehouseId: EntityId | null;
+  warehouseName: string | null;
   quantity: number;
   status: ReservationStatus;
   expiresAt: string | null;

@@ -17,13 +17,18 @@ export const inventoryService = {
       params: sanitizeStockParams(params),
     }),
 
-  adjustStock: (body: AdjustStockRequest) =>
-    apiClient.post<void>('/admin/inventories/adjust', body),
+  adjustStock: async (body: AdjustStockRequest) => {
+    const response = await apiClient.post<unknown>('/admin/inventories/adjust', body);
+    return normalizeStockMovement(response);
+  },
 
   async getMovements(params: StockMovementParams): Promise<PaginatedResponse<StockMovement>> {
-    const response = await apiClient.get<PaginatedResponse<unknown>>('/admin/inventories/movements', {
-      params: sanitizeMovementParams(params),
-    });
+    const response = await apiClient.get<PaginatedResponse<unknown>>(
+      '/admin/inventories/movements',
+      {
+        params: sanitizeMovementParams(params),
+      },
+    );
 
     return {
       ...response,
@@ -55,13 +60,14 @@ function sanitizeStockParams(params: InventoryStockParams) {
 }
 
 function sanitizeMovementParams(params: StockMovementParams) {
+  const movementType = normalizeString(params.movementType);
   return cleanParams({
     page: params.page,
     size: params.size,
     sort: params.sort,
     variantId: normalizeString(params.variantId),
     warehouseId: normalizeString(params.warehouseId),
-    movementType: normalizeString(params.movementType),
+    movementType: movementType === 'ADJUSTMENT' ? 'ADJUST' : movementType,
   });
 }
 
@@ -84,6 +90,7 @@ function normalizeString(value: string | undefined) {
 
 function normalizeStockMovement(input: unknown): StockMovement {
   const record = toRecord(input);
+  const movementType = asString(record.movementType ?? record.type);
 
   return {
     id: asString(record.id),
@@ -92,7 +99,7 @@ function normalizeStockMovement(input: unknown): StockMovement {
     variantId: asString(record.variantId),
     sku: asString(record.sku ?? record.variantSku),
     variantName: asString(record.variantName),
-    movementType: asString(record.movementType ?? record.type),
+    movementType: movementType === 'ADJUSTMENT' ? 'ADJUST' : movementType,
     quantity: asNumber(record.quantity) ?? 0,
     note: asNullableString(record.note),
     referenceType: asNullableString(record.referenceType),
@@ -109,9 +116,7 @@ function normalizeStockMovement(input: unknown): StockMovement {
 }
 
 function toRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
+  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
 function asString(value: unknown): string {
