@@ -26,7 +26,7 @@ export function OrderAddressCard({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
       <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">
-        Shipping Address
+        Shipping Address at Checkout
       </p>
 
       <div className="space-y-2">

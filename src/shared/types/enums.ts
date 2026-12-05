@@ -16,6 +16,7 @@ export const OrderPaymentStatus = {
   PENDING: 'PENDING',
   PAID: 'PAID',
   FAILED: 'FAILED',
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
   REFUNDED: 'REFUNDED',
   CANCELLED: 'CANCELLED',
 } as const;

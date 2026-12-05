@@ -46,6 +46,7 @@ const orderPaymentStatusMap: Record<OrderPaymentStatus, { label: string; variant
   PENDING: { label: 'Pending', variant: 'warning' },
   PAID: { label: 'Paid', variant: 'success' },
   FAILED: { label: 'Failed', variant: 'danger' },
+  PARTIALLY_REFUNDED: paymentStatusMap.PARTIALLY_REFUNDED,
   REFUNDED: { label: 'Refunded', variant: 'default' },
   CANCELLED: { label: 'Cancelled', variant: 'danger' },
 };

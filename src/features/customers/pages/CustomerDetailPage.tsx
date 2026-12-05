@@ -12,16 +12,20 @@ import { Button } from '@/shared/components/ui/Button';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { AppError } from '@/shared/types/api.types';
 import { cn } from '@/shared/utils/cn';
+import { CustomerAddresses } from '../components/CustomerAddresses';
 import { CustomerStatusBadge } from '../components/CustomerBadges';
 import { CustomerFormModal } from '../components/CustomerFormModal';
 import { CustomerProfile } from '../components/CustomerProfile';
+import { CustomerSummary } from '../components/CustomerSummary';
 import { useCustomer } from '../hooks/useCustomer';
 import type { AdminCustomer } from '../types/customer.types';
 
 const CUSTOMER_ID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const TABS = [
   { id: 'profile', label: 'Profile' },
+  { id: 'addresses', label: 'Addresses' },
   { id: 'orders', label: 'Orders' },
+  { id: 'summary', label: 'Purchase summary' },
 ] as const;
 
 export function CustomerDetailPage() {
@@ -32,7 +36,7 @@ export function CustomerDetailPage() {
   const validId = customerId && CUSTOMER_ID_PATTERN.test(customerId) ? customerId : undefined;
   const { data: customer, isLoading, isError, error, refetch } = useCustomer(validId);
   const [editingCustomer, setEditingCustomer] = useState<AdminCustomer>();
-  const activeTab = searchParams.get('tab') === 'orders' ? 'orders' : 'profile';
+  const activeTab = TABS.find(({ id }) => id === searchParams.get('tab'))?.id ?? 'profile';
 
   const state: unknown = location.state;
   const listSearch =
@@ -109,7 +113,10 @@ export function CustomerDetailPage() {
         ) : (
           profile && (
             <>
-              <nav aria-label="Customer details" className="flex gap-5 border-b border-gray-200">
+              <nav
+                aria-label="Customer details"
+                className="flex flex-wrap gap-x-5 gap-y-2 border-b border-gray-200"
+              >
                 {TABS.map(({ id, label }) => {
                   const params = new URLSearchParams(searchParams);
                   params.set('tab', id);
@@ -132,11 +139,12 @@ export function CustomerDetailPage() {
                   );
                 })}
               </nav>
-              {activeTab === 'orders' ? (
+              {activeTab === 'orders' && (
                 <CustomerOrderHistory key={profile.id} customerId={profile.id} />
-              ) : (
-                <CustomerProfile customer={profile} />
               )}
+              {activeTab === 'profile' && <CustomerProfile customer={profile} />}
+              {activeTab === 'addresses' && <CustomerAddresses customerId={profile.id} />}
+              {activeTab === 'summary' && <CustomerSummary customerId={profile.id} />}
               {canWrite && editingCustomer?.id === profile.id && (
                 <CustomerFormModal
                   open

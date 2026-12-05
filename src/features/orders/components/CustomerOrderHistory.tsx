@@ -61,6 +61,16 @@ const COLUMNS: ColumnDef<OrderSummary>[] = [
     cell: ({ row }) => <StatusBadge type="order" status={row.original.status} />,
   },
   {
+    id: 'paymentStatus',
+    header: 'Payment',
+    cell: ({ row }) =>
+      row.original.paymentStatus ? (
+        <StatusBadge type="order-payment" status={row.original.paymentStatus} />
+      ) : (
+        '—'
+      ),
+  },
+  {
     id: 'total',
     header: 'Total',
     cell: ({ row }) => (
