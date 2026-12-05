@@ -73,6 +73,7 @@ redis_addr=$(docker port "$redis_id" 6379/tcp)
     SPRING_JPA_HIBERNATE_DDL_AUTO=none SPRING_FLYWAY_ENABLED=true \
     SPRING_FLYWAY_VALIDATE_ON_MIGRATE=true APP_JWT_SECRET="$(openssl rand -hex 32)" \
     APP_AUTH_REFRESH_COOKIE_SECURE=false APP_STORAGE_R2_ENABLED=false APP_EMAIL_SMTP_ENABLED=false \
+    APP_LOYALTY_STAFF_SUPPORT=71000000-0000-4000-8000-000000000201 \
     APP_CARRIER_AHAMOVE_ENABLED=false APP_PAYMENT_MOCK_ENABLED=false \
     APP_PAYMENT_MOMO_ENABLED=false APP_PAYMENT_PAYPAL_ENABLED=false \
     java -Dspring.jpa.properties.hibernate.type.preferred_uuid_jdbc_type=CHAR -jar "$jar"
@@ -94,10 +95,11 @@ until backend_healthy >/dev/null 2>&1; do
   sleep 1
 done
 
-cat ci/auth-fixture.sql ci/customer-detail-fixture.sql ci/customer-purchase-fixture.sql ci/inventory-excel-fixture.sql | docker exec -i "$db_id" sh -c \
+cat ci/auth-fixture.sql ci/customer-detail-fixture.sql ci/customer-purchase-fixture.sql \
+  ci/inventory-excel-fixture.sql ci/customer-membership-fixture.sql | docker exec -i "$db_id" sh -c \
   'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb --user="$MARIADB_USER" "$MARIADB_DATABASE"'
 unset MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
 printf 'Backend %s healthy on localhost:8080, seeded synthetic admin and customer orders.\n' "$expected"
 # These synthetic credentials match ci/auth-fixture.sql in this sandbox.
 E2E_ADMIN_EMAIL=admin-ci@example.test E2E_ADMIN_PASSWORD=AdminFixture123 \
-  ADMIN_CUSTOMER_FIXTURE=1 ADMIN_INVENTORY_EXCEL_FIXTURE=1 npm test
+  ADMIN_CUSTOMER_FIXTURE=1 ADMIN_INVENTORY_EXCEL_FIXTURE=1 ADMIN_MEMBERSHIP_FIXTURE=1 npm test
