@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { inventoryExcelService } from '../services/inventoryExcelService';
+import { getInventoryExcelActor } from '../utils/inventoryExcel';
 
 export function useInventoryExcelAccess(enabled: boolean) {
-  const actor = useAuthStore((state) => state.user?.id);
+  const actor = useAuthStore((state) => getInventoryExcelActor(state.user));
   const access = useQuery({
     queryKey: ['inventory-excel-access', actor],
     queryFn: ({ signal }) => inventoryExcelService.getPermissions(signal),

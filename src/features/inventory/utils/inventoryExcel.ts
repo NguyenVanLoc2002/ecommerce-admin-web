@@ -1,6 +1,11 @@
 import { isAxiosError } from 'axios';
 import { AppError } from '@/shared/types/api.types';
+import type { AuthUser } from '@/shared/types/auth.types';
 import type { InventoryWorkbook } from '../types/inventoryExcel.types';
+
+export function getInventoryExcelActor(user: AuthUser | null) {
+  return user?.email ?? user?.id?.toString() ?? null;
+}
 
 export function isInventoryExcelForbidden(error: unknown) {
   return (

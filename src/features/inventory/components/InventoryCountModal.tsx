@@ -5,7 +5,11 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { AppError } from '@/shared/types/api.types';
 import { useInventoryCountActions, useInventoryCountJob } from '../hooks/useInventoryCount';
 import type { InventoryCountJob } from '../types/inventoryExcel.types';
-import { isInventoryExcelForbidden, saveInventoryWorkbook } from '../utils/inventoryExcel';
+import {
+  getInventoryExcelActor,
+  isInventoryExcelForbidden,
+  saveInventoryWorkbook,
+} from '../utils/inventoryExcel';
 import { InventoryCountPreview } from './InventoryCountPreview';
 
 const STATUS_LABELS: Record<InventoryCountJob['status'], string> = {
@@ -21,7 +25,7 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 interface InventoryCountModalProps {
-  actor: string | number | null | undefined;
+  actor: string | null;
   allowed: boolean;
   batchId: string | null;
   onBatchChange: (batchId: string) => void;
@@ -91,7 +95,9 @@ export function InventoryCountModal({
     run(
       async () => {
         const uploaded = await upload.mutateAsync(selectedFile);
-        if (actor === useAuthStore.getState().user?.id) onBatchChange(uploaded.batchId);
+        if (actor === getInventoryExcelActor(useAuthStore.getState().user)) {
+          onBatchChange(uploaded.batchId);
+        }
       },
       (cause) => {
         setError(
@@ -118,7 +124,9 @@ export function InventoryCountModal({
     run(
       async () => {
         const workbook = await download.mutateAsync(id);
-        if (actor === useAuthStore.getState().user?.id) saveInventoryWorkbook(workbook);
+        if (actor === getInventoryExcelActor(useAuthStore.getState().user)) {
+          saveInventoryWorkbook(workbook);
+        }
       },
       () => setError('Could not download the result workbook. Refresh the job and try again.'),
     );
@@ -152,9 +160,6 @@ export function InventoryCountModal({
           </p>
           <Button variant="secondary" isLoading={checkingAccess} onClick={() => void refresh()}>
             Recheck access
-          </Button>
-          <Button variant="ghost" onClick={close}>
-            Close
           </Button>
         </div>
       ) : (

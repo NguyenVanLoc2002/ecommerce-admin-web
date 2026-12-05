@@ -324,7 +324,7 @@ export function StockPage() {
 
       {(countOpen || countBatch !== null) && (
         <InventoryCountModal
-          key={actor}
+          key={actor ?? undefined}
           actor={actor}
           allowed={canImport}
           batchId={countBatch}

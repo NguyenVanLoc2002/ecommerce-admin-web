@@ -4,7 +4,7 @@ import { inventoryExcelService } from '../services/inventoryExcelService';
 import type { InventoryCountJob } from '../types/inventoryExcel.types';
 
 export function useInventoryCountJob(
-  actor: string | number | null | undefined,
+  actor: string | null,
   batchId: string | null,
   enabled: boolean,
 ) {
@@ -21,7 +21,7 @@ export function useInventoryCountJob(
 }
 
 export function useInventoryCountRows(
-  actor: string | number | null | undefined,
+  actor: string | null,
   job: InventoryCountJob,
   page: number,
   size: number,
@@ -41,7 +41,7 @@ export function useInventoryCountRows(
   });
 }
 
-export function useInventoryCountActions(actor: string | number | null | undefined) {
+export function useInventoryCountActions(actor: string | null) {
   const queryClient = useQueryClient();
   const refreshStock = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });

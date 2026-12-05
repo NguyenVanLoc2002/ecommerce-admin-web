@@ -54,7 +54,7 @@ export function InventoryCountPreview({
   onForbidden,
   actions,
 }: {
-  actor: string | number | null | undefined;
+  actor: string | null;
   job: InventoryCountJob;
   onForbidden: () => void;
   actions: (canReview: boolean) => ReactNode;

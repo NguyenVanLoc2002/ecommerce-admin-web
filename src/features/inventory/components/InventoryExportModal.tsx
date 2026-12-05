@@ -6,7 +6,11 @@ import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import { useInventoryExport } from '../hooks/useInventoryExport';
 import type { InventoryExportFilter, InventoryExportRequest } from '../types/inventoryExcel.types';
-import { isInventoryExcelForbidden, saveInventoryWorkbook } from '../utils/inventoryExcel';
+import {
+  getInventoryExcelActor,
+  isInventoryExcelForbidden,
+  saveInventoryWorkbook,
+} from '../utils/inventoryExcel';
 
 interface InventoryExportModalProps {
   filter: InventoryExportFilter;
@@ -34,11 +38,13 @@ export function InventoryExportModal({
 
   const downloadWorkbook = async (request: InventoryExportRequest) => {
     if (inFlight.current || forbidden) return;
-    const actor = useAuthStore.getState().user?.id;
+    const actor = getInventoryExcelActor(useAuthStore.getState().user);
     inFlight.current = true;
     try {
       const workbook = await download.mutateAsync(request);
-      if (actor === useAuthStore.getState().user?.id) saveInventoryWorkbook(workbook);
+      if (actor === getInventoryExcelActor(useAuthStore.getState().user)) {
+        saveInventoryWorkbook(workbook);
+      }
     } catch (error) {
       if (isInventoryExcelForbidden(error)) {
         setForbidden(true);
