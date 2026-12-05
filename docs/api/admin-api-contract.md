@@ -843,6 +843,16 @@ See the [Backend inventory lifecycle](https://github.com/NguyenVanLoc2002/ecomme
 - Response:
   - `ApiResponse<PagedResponse<InventoryResponse>>`
 
+### Inventory XLSX
+
+The Stock Levels page reads effective GLOBAL grants from `GET /api/v1/admin/permissions/me`. Template and export require `inventory.export`. Upload, job status, preview, confirmation and result download require `inventory.write`. The server enforces role, permission and job ownership on every action.
+
+- `POST /api/v1/admin/inventories/export` accepts `TEMPLATE`, `ALL`, `FILTERED` with a `filter` object, or `SELECTED` with `inventoryIds` from the inventory list. Filtered export uses all matching rows across pages. The XLSX response exposes `Content-Disposition`, `X-Inventory-Row-Count` and `X-Inventory-Warehouse-Count`. Narrow the request for `INVENTORY_EXPORT_LIMIT_EXCEEDED`.
+- `POST /api/v1/admin/inventories/count-imports` accepts multipart `file` and returns a queued or existing job. `GET /{batchId}` polls or reopens the job, `GET /{batchId}/rows` pages the preview, `POST /{batchId}/commit` sends the latest reviewed `previewToken`, and `GET /{batchId}/result` downloads the XLSX report.
+- A stale stock conflict requires a fresh export and preview. An invalid batch can be corrected and uploaded again with the same workbook batch code. Confirmation replay with the same committed token returns the same result.
+
+[Backend inventory contract](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/15681b9a51982961040ae5edc29bd3ce0d3efa48/docs/admin-api-contract.md#5-inventory)
+
 ### GET `/api/v1/admin/inventories/variant/{variantId}`
 
 - Access: `STAFF`, `ADMIN`, `SUPER_ADMIN`

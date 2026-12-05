@@ -1,13 +1,19 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, Upload } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { AdjustStockModal } from '../components/AdjustStockModal';
 import { ImportStockModal } from '../components/ImportStockModal';
 import { InventoryFiltersDrawer } from '../components/InventoryFiltersDrawer';
 import { InventoryStockTable } from '../components/InventoryStockTable';
+import { InventoryCountModal } from '../components/InventoryCountModal';
+import { InventoryExportModal } from '../components/InventoryExportModal';
 import { StockMovementsTable } from '../components/StockMovementsTable';
 import { useAdjustStock } from '../hooks/useAdjustStock';
 import { useInventoryStock } from '../hooks/useInventoryStock';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useStockMovements } from '../hooks/useStockMovements';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
+import { inventoryStockFilter } from '../services/inventoryService';
 import type { AdjustStockFormValues } from '../schemas/adjustStockSchema';
 import type { ImportStockFormValues } from '../schemas/importStockSchema';
 import type {
@@ -18,13 +24,13 @@ import type {
 } from '../types/inventory.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { Button } from '@/shared/components/ui/Button';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { toast } from '@/shared/stores/uiStore';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { Role } from '@/shared/types/auth.types';
 import { cn } from '@/shared/utils/cn';
-import { cleanParams } from '@/shared/utils/cleanParams';
 
 type ActiveTab = 'stock' | 'movements';
 
@@ -56,11 +62,61 @@ export function StockPage() {
   const role = useAuthStore((state) => state.role);
   const canWrite = role === Role.ADMIN || role === Role.SUPER_ADMIN;
   const [activeTab, setActiveTab] = useState<ActiveTab>('stock');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const countBatch = searchParams.get('countBatch');
+  const [countOpen, setCountOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [importOpen, setImportOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [stockFiltersOpen, setStockFiltersOpen] = useState(false);
   const [stockContext, setStockContext] = useState<InventoryStock | undefined>();
   const transactionInFlight = useRef(false);
+  const { actor, canExport, canImport, accessError, refreshAccess } = useInventoryExcelAccess(
+    activeTab === 'stock',
+  );
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setExportOpen(false);
+  }, [actor, canExport]);
+
+  const updateCountBatch = useCallback(
+    (batchId: string | null) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (batchId) next.set('countBatch', batchId);
+          else next.delete('countBatch');
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const closeCount = useCallback(() => {
+    setCountOpen(false);
+    if (countBatch !== null) updateCountBatch(null);
+  }, [countBatch, updateCountBatch]);
+
+  const closeExport = useCallback(() => setExportOpen(false), []);
+  const openExportFromCount = () => {
+    closeCount();
+    setExportOpen(true);
+  };
+
+  const setSelected = (ids: string[], selected: boolean) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (selected) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
 
   const [stockFilters, setStockFilters, resetStockFilters] = useTableFilters<InventoryStockParams>(
     DEFAULT_STOCK_FILTERS,
@@ -82,19 +138,8 @@ export function StockPage() {
     ...stockFilters,
     keyword: debouncedKeyword || undefined,
   };
-  const stockActiveFilterCount = Object.keys(
-    cleanParams({
-      keyword: stockFilters.keyword,
-      sku: stockFilters.sku,
-      warehouseId: stockFilters.warehouseId,
-      productId: stockFilters.productId,
-      variantId: stockFilters.variantId,
-      variantStatus: stockFilters.variantStatus,
-      outOfStock: stockFilters.outOfStock,
-      lowStock: stockFilters.lowStock,
-      lowStockThreshold: stockFilters.lowStockThreshold,
-    }),
-  ).length;
+  const exportFilter = inventoryStockFilter(stockFilters);
+  const stockActiveFilterCount = Object.keys(exportFilter).length;
 
   const {
     data: stockData,
@@ -196,21 +241,63 @@ export function StockPage() {
         </div>
 
         {activeTab === 'stock' && (
-          <InventoryStockTable
-            data={stockData}
-            isLoading={stockLoading}
-            isError={stockError}
-            onRetry={() => void refetchStock()}
-            filters={stockFilters}
-            onFiltersChange={setStockFilters}
-            onReset={resetStockFilters}
-            onOpenFilters={() => setStockFiltersOpen(true)}
-            activeFilterCount={stockActiveFilterCount}
-            canWrite={canWrite}
-            onImport={openImport}
-            onAdjust={openAdjust}
-            onImportNew={() => openImport()}
-          />
+          <>
+            {(canExport || canImport || accessError) && (
+              <div className="flex flex-wrap items-center gap-2" aria-label="Inventory Excel tools">
+                {canExport && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Download className="h-4 w-4" />}
+                    onClick={() => setExportOpen(true)}
+                  >
+                    Excel export
+                  </Button>
+                )}
+                {canImport && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Upload className="h-4 w-4" />}
+                    onClick={() => setCountOpen(true)}
+                  >
+                    Import Excel count
+                  </Button>
+                )}
+                {canExport && selectedIds.size > 0 && (
+                  <>
+                    <p role="status" className="text-sm text-gray-600">
+                      {selectedIds.size.toLocaleString()} selected across pages
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
+                      Clear selection
+                    </Button>
+                  </>
+                )}
+                {accessError && (
+                  <Button variant="ghost" size="sm" onClick={() => void refreshAccess()}>
+                    Retry loading Excel permissions
+                  </Button>
+                )}
+              </div>
+            )}
+            <InventoryStockTable
+              data={stockData}
+              isLoading={stockLoading}
+              isError={stockError}
+              onRetry={() => void refetchStock()}
+              filters={stockFilters}
+              onFiltersChange={setStockFilters}
+              onReset={resetStockFilters}
+              onOpenFilters={() => setStockFiltersOpen(true)}
+              activeFilterCount={stockActiveFilterCount}
+              canWrite={canWrite}
+              onImport={openImport}
+              onAdjust={openAdjust}
+              onImportNew={() => openImport()}
+              exportSelection={canExport ? { ids: selectedIds, setSelected } : undefined}
+            />
+          </>
         )}
 
         {activeTab === 'movements' && (
@@ -225,6 +312,28 @@ export function StockPage() {
           />
         )}
       </div>
+
+      {canExport && exportOpen && (
+        <InventoryExportModal
+          filter={exportFilter}
+          selectedIds={Array.from(selectedIds)}
+          onClose={closeExport}
+          onForbidden={() => void refreshAccess()}
+        />
+      )}
+
+      {(countOpen || countBatch !== null) && (
+        <InventoryCountModal
+          key={actor}
+          actor={actor}
+          allowed={canImport}
+          batchId={countBatch}
+          onBatchChange={updateCountBatch}
+          onClose={closeCount}
+          onRefreshAccess={refreshAccess}
+          onOpenExport={canExport ? openExportFromCount : undefined}
+        />
+      )}
 
       <InventoryFiltersDrawer
         open={stockFiltersOpen}

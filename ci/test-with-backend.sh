@@ -94,10 +94,10 @@ until backend_healthy >/dev/null 2>&1; do
   sleep 1
 done
 
-cat ci/auth-fixture.sql ci/customer-detail-fixture.sql | docker exec -i "$db_id" sh -c \
+cat ci/auth-fixture.sql ci/customer-detail-fixture.sql ci/inventory-excel-fixture.sql | docker exec -i "$db_id" sh -c \
   'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb --user="$MARIADB_USER" "$MARIADB_DATABASE"'
 unset MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
 printf 'Backend %s healthy on localhost:8080, seeded synthetic admin and customer orders.\n' "$expected"
 # These synthetic credentials match ci/auth-fixture.sql in this sandbox.
 E2E_ADMIN_EMAIL=admin-ci@example.test E2E_ADMIN_PASSWORD=AdminFixture123 \
-  ADMIN_CUSTOMER_FIXTURE=1 npm test
+  ADMIN_CUSTOMER_FIXTURE=1 ADMIN_INVENTORY_EXCEL_FIXTURE=1 npm test

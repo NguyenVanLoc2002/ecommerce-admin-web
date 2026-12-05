@@ -27,6 +27,10 @@ interface InventoryStockTableProps {
   onImport: (stock: InventoryStock) => void;
   onAdjust: (stock: InventoryStock) => void;
   onImportNew: () => void;
+  exportSelection?: {
+    ids: ReadonlySet<string>;
+    setSelected: (ids: string[], selected: boolean) => void;
+  };
 }
 
 function AvailabilityCell({ value }: { value: number }) {
@@ -56,11 +60,43 @@ export function InventoryStockTable({
   onImport,
   onAdjust,
   onImportNew,
+  exportSelection,
 }: InventoryStockTableProps) {
   const hasActiveFilters = activeFilterCount > 0;
+  const pageIds = useMemo(() => data?.items.map(({ id }) => id) ?? [], [data]);
+  const selectedOnPage = pageIds.filter((id) => exportSelection?.ids.has(id)).length;
+  const pageChecked = pageIds.length > 0 && selectedOnPage === pageIds.length;
 
   const columns = useMemo<ColumnDef<InventoryStock>[]>(
     () => [
+      ...(exportSelection && pageIds.length
+        ? [
+            {
+              id: 'exportSelection',
+              header: () => (
+                <input
+                  type="checkbox"
+                  aria-label="Select all stock rows on this page"
+                  checked={pageChecked}
+                  ref={(input) => {
+                    if (input) input.indeterminate = !pageChecked && selectedOnPage > 0;
+                  }}
+                  onChange={(event) => exportSelection.setSelected(pageIds, event.target.checked)}
+                />
+              ),
+              cell: ({ row: { original } }) => (
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${original.sku} at ${original.warehouseName}`}
+                  checked={exportSelection.ids.has(original.id)}
+                  onChange={(event) =>
+                    exportSelection.setSelected([original.id], event.target.checked)
+                  }
+                />
+              ),
+            } satisfies ColumnDef<InventoryStock>,
+          ]
+        : []),
       {
         id: 'product',
         header: 'Product / Variant',
@@ -140,7 +176,7 @@ export function InventoryStockTable({
           ]
         : []),
     ],
-    [canWrite, onImport, onAdjust],
+    [canWrite, onImport, onAdjust, exportSelection, pageIds, pageChecked, selectedOnPage],
   );
 
   if (isLoading) return <SkeletonTable rows={8} />;

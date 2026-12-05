@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/lib/axios';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import { cleanParams } from '@/shared/utils/cleanParams';
+import type { InventoryExportFilter } from '../types/inventoryExcel.types';
 import type {
   InventoryStock,
   InventoryStockParams,
@@ -52,6 +53,12 @@ function sanitizeStockParams(params: InventoryStockParams) {
     page: params.page,
     size: params.size,
     sort: params.sort,
+    ...inventoryStockFilter(params),
+  });
+}
+
+export function inventoryStockFilter(params: InventoryStockParams): InventoryExportFilter {
+  return cleanParams({
     variantId: normalizeString(params.variantId),
     warehouseId: normalizeString(params.warehouseId),
     productId: normalizeString(params.productId),
