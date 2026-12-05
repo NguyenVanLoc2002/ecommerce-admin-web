@@ -10,7 +10,12 @@ import { apiClient } from '@/shared/lib/axios';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { AppError, type PaginatedResponse } from '@/shared/types/api.types';
-import type { AdminCustomer } from '../types/customer.types';
+import { formatMoney } from '@/shared/utils/formatMoney';
+import type {
+  AdminCustomer,
+  CustomerAddress,
+  CustomerPurchaseSummary,
+} from '../types/customer.types';
 
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
 
@@ -45,6 +50,37 @@ const profileA: AdminCustomer = {
 };
 
 const profileB = { ...profileA, id: B, userId: U_B, email: 'same-b@example.test' };
+
+const savedAddress: CustomerAddress = {
+  id: 'address-a',
+  receiverName: 'Recipient A',
+  phoneNumber: '0900000001',
+  streetAddress: '99 Current Street',
+  city: 'Test City',
+  addressType: 'SHIPPING',
+  isDefault: true,
+  default: true,
+  fullAddress: '99 Current Street, Test City',
+  createdAt: timestamp,
+};
+
+const summary: CustomerPurchaseSummary = {
+  customerId: A,
+  period: { type: 'LIFETIME', asOf: '2026-02-20T10:00:00+07:00', timeZone: 'Asia/Ho_Chi_Minh' },
+  currency: 'VND',
+  ordersCreated: 7,
+  successfulPurchases: 2,
+  lastPurchaseAt: '2026-02-10T12:00:00+07:00',
+  netCollected: 350_000,
+  reconciliation: {
+    status: 'PENDING',
+    ordersAwaitingCodCollection: 2,
+    codAwaitingCollectionAmount: 100_000,
+    pendingRefundAmount: 22_000,
+    cancelledUnrefundedAmount: 50_000,
+    unverifiedOrderCount: 1,
+  },
+};
 
 function pageOf<T>(
   items: T[],
@@ -94,6 +130,9 @@ describe('Customer routes', () => {
       if (path === '/admin/customers') result = pageOf([profileA, profileB]);
       else if (path === '/admin/customers/' + A) result = profileA;
       else if (path === '/admin/customers/' + B) result = profileB;
+      else if (path === `/admin/customers/${A}/addresses`) result = [savedAddress];
+      else if (path === `/admin/customers/${B}/addresses`) result = [];
+      else if (path === `/admin/customers/${A}/summary`) result = summary;
       else if (path === '/admin/orders') {
         const params: unknown = config?.params;
         if (
@@ -114,6 +153,7 @@ describe('Customer routes', () => {
           createdAt: timestamp,
           totalAmount: 100000,
           status: 'CONFIRMED',
+          paymentStatus: customerId === A ? 'PARTIALLY_REFUNDED' : 'PENDING',
         };
         result = pageOf([row], page, customerId === A ? 2 : 1, customerId === A ? 21 : 1);
       } else throw new Error('Unexpected endpoint ' + path);
@@ -178,6 +218,132 @@ describe('Customer routes', () => {
       Simulate.change(input);
     });
   }
+
+  it('loads only the active tab and renders lifetime API totals independently of order pages', async () => {
+    await open(routes.customers.detail(A));
+    await check(() => expect(link('Addresses')).toBeTruthy());
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([`/admin/customers/${A}`]);
+
+    await click(link('Orders'));
+    await check(() => expect(container.textContent).toContain('Partially Refunded'));
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await check(() =>
+      expect(getCalls).toHaveBeenLastCalledWith('/admin/orders', {
+        params: { customerId: A, page: 1, size: 20, sort: 'createdAt,desc' },
+      }),
+    );
+    await click(link('Purchase summary'));
+    const panel = () => container.querySelector<HTMLElement>('[aria-label="Purchase summary"]');
+    await check(() => expect(panel()).toBeTruthy());
+    expect(window.location.search).toContain('tab=summary');
+    expect(panel()?.textContent).toContain('Lifetime · VND');
+    expect(panel()?.textContent).toContain('Asia/Ho_Chi_Minh');
+    expect(
+      panel()?.querySelector(`time[datetime="${summary.lastPurchaseAt}"]`)?.textContent,
+    ).toContain('12:00');
+    expect([...panel()!.querySelectorAll('dd')].map((item) => item.textContent)).toEqual([
+      '7',
+      '2',
+      formatMoney(350_000),
+      expect.stringContaining('10/02/2026'),
+      `${formatMoney(100_000)} · 2 orders`,
+      formatMoney(22_000),
+      formatMoney(50_000),
+      '1',
+    ]);
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([
+      `/admin/customers/${A}`,
+      '/admin/orders',
+      '/admin/orders',
+      `/admin/customers/${A}/summary`,
+    ]);
+  });
+
+  it('keeps saved addresses in their own tab and retries transient errors there', async () => {
+    const path = `/admin/customers/${A}/addresses`;
+    getCalls.mockImplementation((url, config) =>
+      url === path ? Promise.reject(fail('SERVICE_UNAVAILABLE')) : get(url, config),
+    );
+    await open(routes.customers.detail(A) + '?tab=addresses');
+    await check(() => expect(container.textContent).toContain('Could not load saved addresses.'));
+    getCalls.mockImplementation(get);
+    await click(button('Retry'));
+    await check(() => expect(container.textContent).toContain(savedAddress.fullAddress));
+    expect(container.textContent).toContain('Default');
+    expect(container.textContent).toContain('shipping address used at checkout');
+    expect(getCalls.mock.calls.map(([url]) => url)).toEqual([`/admin/customers/${A}`, path, path]);
+  });
+
+  it('shows the address loading and empty states while keeping the profile available', async () => {
+    let resolveAddresses: (addresses: CustomerAddress[]) => void = () => undefined;
+    const pending = new Promise<CustomerAddress[]>((resolve) => {
+      resolveAddresses = resolve;
+    });
+    getCalls.mockImplementation(<T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) =>
+      path === `/admin/customers/${B}/addresses` ? (pending as Promise<T>) : get(path, config),
+    );
+    await open(routes.customers.detail(B) + '?tab=addresses');
+    await check(() =>
+      expect(container.querySelector('[aria-label="Loading saved addresses"]')).toBeTruthy(),
+    );
+    expect(container.querySelector('h1')?.textContent).toBe('Same Name');
+    await dispatch(() => resolveAddresses([]));
+    await check(() => expect(container.textContent).toContain('No saved addresses'));
+  });
+
+  it('cancels an address read when leaving the tab and honors a summary permission denial', async () => {
+    let addressSignal: AbortSignal | undefined;
+    getCalls.mockImplementation(
+      <T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) => {
+        if (path === `/admin/customers/${A}/addresses`) {
+          if (config?.signal instanceof AbortSignal) addressSignal = config.signal;
+          return new Promise<T>(() => undefined);
+        }
+        if (path === `/admin/customers/${A}/summary`) return Promise.reject(fail('FORBIDDEN'));
+        return get(path, config);
+      },
+    );
+    await open(routes.customers.detail(A) + '?tab=addresses');
+    await check(() => expect(addressSignal?.aborted).toBe(false));
+    await click(link('Purchase summary'));
+    await check(() =>
+      expect(container.textContent).toContain(
+        'You do not have permission to view this purchase summary.',
+      ),
+    );
+    expect(addressSignal?.aborted).toBe(true);
+    expect(button('Retry')).toBeUndefined();
+  });
+
+  it('renders zero totals and no last purchase for a clear summary', async () => {
+    const empty: CustomerPurchaseSummary = {
+      ...summary,
+      customerId: B,
+      ordersCreated: 0,
+      successfulPurchases: 0,
+      netCollected: 0,
+      lastPurchaseAt: null,
+      reconciliation: {
+        status: 'CLEAR',
+        ordersAwaitingCodCollection: 0,
+        codAwaitingCollectionAmount: 0,
+        pendingRefundAmount: 0,
+        cancelledUnrefundedAmount: 0,
+        unverifiedOrderCount: 0,
+      },
+    };
+    getCalls.mockImplementation(<T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) =>
+      path === `/admin/customers/${B}/summary` ? Promise.resolve(empty as T) : get(path, config),
+    );
+    await open(routes.customers.detail(B) + '?tab=summary');
+    await check(() => expect(container.textContent).toContain('No successful purchases yet'));
+    expect(container.textContent).toContain(formatMoney(0));
+    expect(container.textContent).not.toContain('Pending reconciliation');
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([
+      `/admin/customers/${B}`,
+      `/admin/customers/${B}/summary`,
+    ]);
+  });
 
   it('opens one of two same-name links and keeps the original list query through tab filters and Back', async () => {
     const list = '/customers?keyword=Same&status=ACTIVE&page=2&size=20';

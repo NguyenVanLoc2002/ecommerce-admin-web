@@ -5,6 +5,8 @@ import { toSoftDeleteQuery } from '@/shared/utils/softDelete';
 import type {
   AdminCustomer,
   AdminCustomerFilter,
+  CustomerAddress,
+  CustomerPurchaseSummary,
   UpdateCustomerRequest,
   UpdateCustomerStatusRequest,
 } from '../types/customer.types';
@@ -20,6 +22,12 @@ export const customerService = {
 
   getById: (id: EntityId) =>
     apiClient.get<AdminCustomer>(`/admin/customers/${id}`),
+
+  getAddresses: (id: EntityId, signal: AbortSignal) =>
+    apiClient.get<CustomerAddress[]>(`/admin/customers/${id}/addresses`, { signal }),
+
+  getSummary: (id: EntityId, signal: AbortSignal) =>
+    apiClient.get<CustomerPurchaseSummary>(`/admin/customers/${id}/summary`, { signal }),
 
   update: (id: EntityId, body: UpdateCustomerRequest) =>
     apiClient.patch<AdminCustomer>(`/admin/customers/${id}`, body),

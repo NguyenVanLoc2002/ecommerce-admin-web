@@ -187,6 +187,8 @@ export const queryKeys = {
       [...queryKeys.customers.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) =>
       [...queryKeys.customers.all, 'detail', id] as const,
+    addresses: (id: EntityKey) => [...queryKeys.customers.detail(id), 'addresses'] as const,
+    summary: (id: EntityKey) => [...queryKeys.customers.detail(id), 'summary'] as const,
   },
 
   auditLog: {

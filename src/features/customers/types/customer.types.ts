@@ -42,6 +42,43 @@ export interface AdminCustomer extends SoftDeletableRecord {
   updatedAt: string;
 }
 
+export interface CustomerAddress {
+  id: EntityId;
+  receiverName: string;
+  phoneNumber: string;
+  streetAddress: string;
+  ward?: string;
+  district?: string;
+  provinceCode?: string;
+  wardCode?: string;
+  city: string;
+  postalCode?: string;
+  addressType: 'SHIPPING' | 'BILLING' | 'BOTH';
+  isDefault: boolean;
+  default: boolean;
+  label?: string;
+  fullAddress: string;
+  createdAt: string;
+}
+
+export interface CustomerPurchaseSummary {
+  customerId: EntityId;
+  period: { type: 'LIFETIME'; asOf: string; timeZone: string };
+  currency: 'VND';
+  ordersCreated: number;
+  successfulPurchases: number;
+  lastPurchaseAt: string | null;
+  netCollected: number;
+  reconciliation: {
+    status: 'CLEAR' | 'PENDING';
+    ordersAwaitingCodCollection: number;
+    codAwaitingCollectionAmount: number;
+    pendingRefundAmount: number;
+    cancelledUnrefundedAmount: number;
+    unverifiedOrderCount: number;
+  };
+}
+
 export interface AdminCustomerFilter extends PaginationParams, SoftDeleteFilterParams {
   keyword?: string;
   email?: string;

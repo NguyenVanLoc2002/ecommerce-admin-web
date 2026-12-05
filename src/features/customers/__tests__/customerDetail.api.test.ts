@@ -2,7 +2,11 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ApiError, ApiResponse, PaginatedResponse } from '@/shared/types/api.types';
-import type { AdminCustomer } from '../types/customer.types';
+import type {
+  AdminCustomer,
+  CustomerAddress,
+  CustomerPurchaseSummary,
+} from '../types/customer.types';
 
 const BASE = 'http://localhost:8080/api/v1';
 const CUSTOMER_A = '63000000-0000-4000-8000-000000000001';
@@ -189,5 +193,128 @@ describe.runIf(process.env.ADMIN_CUSTOMER_FIXTURE === '1')(
         { id: CUSTOMER_B, status: 'ACTIVE' },
       ]);
     });
+  },
+);
+
+describe.runIf(process.env.ADMIN_CUSTOMER_FIXTURE === '1')(
+  'AW #70 against the isolated backend',
+  () => {
+    const buyer = '70000000-0000-4000-8000-000000000001';
+    const buyerPath = '/admin/customers/' + buyer;
+    const partialOrder = '70000000-0000-4000-8000-000000000101';
+    let staff: string;
+    let admin: string;
+    let customer: string;
+
+    beforeAll(async () => {
+      [staff, admin, customer] = await Promise.all([
+        login('customer-ci-staff@example.test'),
+        login('customer-ci-admin@example.test'),
+        login('customer-ci-purchases@example.test'),
+      ]);
+    });
+
+    it('keeps current addresses separate from checkout snapshots and scoped to the profile', async () => {
+      const getAddresses = (id: string, token: string) =>
+        read<CustomerAddress[]>(`/admin/customers/${id}/addresses`, token);
+      const [addresses, otherAddresses, snapshot] = await Promise.all([
+        getAddresses(buyer, staff),
+        getAddresses(CUSTOMER_A, admin),
+        read<{ shippingStreet: string; receiverName: string; customerId: string }>(
+          '/admin/orders/' + partialOrder,
+          staff,
+        ),
+      ]);
+      expect(addresses.map(({ streetAddress, isDefault }) => [streetAddress, isDefault])).toEqual([
+        ['99 Current Street', true],
+        ['19 Billing Street', false],
+      ]);
+      expect(addresses[0]).toMatchObject({
+        fullAddress: '99 Current Street, Test Ward, Test City',
+        receiverName: 'Purchase Fixture',
+        phoneNumber: '0900000070',
+      });
+      expect(otherAddresses).toEqual([]);
+      expect(snapshot).toMatchObject({
+        customerId: buyer,
+        shippingStreet: '1 Checkout Street',
+        receiverName: 'Purchase Fixture',
+      });
+    });
+
+    it('reconciles seven orders independently of pagination, including cancelled, COD and refunds', async () => {
+      const page = (index: number) =>
+        read<PaginatedResponse<OrderIdentity & { paymentStatus: string }>>(
+          `/admin/orders?customerId=${buyer}&page=${index}&size=2&sort=createdAt,desc`,
+          staff,
+        );
+      const [first, last, summary, otherSummary] = await Promise.all([
+        page(0),
+        page(3),
+        read<CustomerPurchaseSummary>(buyerPath + '/summary', staff),
+        read<CustomerPurchaseSummary>(`/admin/customers/${CUSTOMER_A}/summary`, admin),
+      ]);
+      expect(first).toMatchObject({ totalItems: 7, totalPages: 4, page: 0 });
+      expect(first.items.map(({ orderCode }) => orderCode)).toEqual([
+        'CI70-CANCELLED-UNPAID',
+        'CI70-COD-UNVERIFIED',
+      ]);
+      expect(last.items).toMatchObject([{ id: partialOrder, paymentStatus: 'PARTIALLY_REFUNDED' }]);
+
+      expect(summary).toMatchObject({
+        customerId: buyer,
+        period: { type: 'LIFETIME' },
+        currency: 'VND',
+        ordersCreated: 7,
+        successfulPurchases: 2,
+        netCollected: 350_000,
+        reconciliation: {
+          status: 'PENDING',
+          ordersAwaitingCodCollection: 2,
+          codAwaitingCollectionAmount: 100_000,
+          pendingRefundAmount: 22_000,
+          cancelledUnrefundedAmount: 50_000,
+          unverifiedOrderCount: 1,
+        },
+      });
+      expect(summary.period.timeZone).toBeTruthy();
+      expect(summary.period.asOf).toMatch(/(?:Z|[+-]\d{2}:\d{2})$/);
+      expect(summary.lastPurchaseAt).toMatch(/^2026-02-10T12:00:00(?:Z|[+-]\d{2}:\d{2})$/);
+      expect(otherSummary).toMatchObject({
+        customerId: CUSTOMER_A,
+        ordersCreated: 2,
+        successfulPurchases: 0,
+        lastPurchaseAt: null,
+        netCollected: 0,
+        reconciliation: { status: 'CLEAR' },
+      });
+    });
+
+    it.each(['addresses', 'summary'])(
+      'protects the %s endpoint and forbids HTTP storage',
+      async (resource) => {
+        function get(profile: string, token?: string) {
+          return fetch(`${BASE}/admin/customers/${profile}/${resource}`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+        }
+
+        const [allowed, anonymous, forbidden, wrongId, deleted] = await Promise.all([
+          get(buyer, staff),
+          get(buyer),
+          get(buyer, customer),
+          get('70000000-0000-4000-8000-000000000010', staff),
+          get(CUSTOMER_DELETED, staff),
+        ]);
+        expect(allowed.status).toBe(200);
+        expect(allowed.headers.get('cache-control')).toContain('no-store');
+        expect(anonymous.status).toBe(401);
+        expect(forbidden.status).toBe(403);
+        for (const response of [wrongId, deleted]) {
+          expect(response.status).toBe(404);
+          expect(await response.json()).toMatchObject({ code: 'CUSTOMER_NOT_FOUND' });
+        }
+      },
+    );
   },
 );
