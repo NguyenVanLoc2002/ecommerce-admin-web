@@ -16,6 +16,7 @@ import type {
   CustomerAddress,
   CustomerPurchaseSummary,
 } from '../types/customer.types';
+import type { MembershipAdjustment, MembershipLedgerEntry } from '../types/membership.types';
 
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
 
@@ -218,6 +219,178 @@ describe('Customer routes', () => {
       Simulate.change(input);
     });
   }
+
+  it('keeps the legacy points balance when the membership ledger is unavailable', async () => {
+    getCalls.mockImplementation((path, config) =>
+      path === `/admin/customers/${A}/membership/ledger`
+        ? Promise.reject(fail('NOT_FOUND'))
+        : get(path, config),
+    );
+    await open(routes.customers.detail(A) + '?tab=membership');
+    await check(() => expect(container.textContent).toContain('Points history is unavailable'));
+    expect(container.textContent).toContain('Available points42');
+    expect(container.textContent).toContain('Only the legacy points balance is available.');
+    expect(container.textContent).not.toContain('Current tier');
+    expect(button('Request adjustment')).toBeUndefined();
+  });
+
+  it('renders server tier and history snapshots, preserves filters, and loads source details on demand', async () => {
+    const historyPath = `/admin/customers/${A}/membership/ledger`;
+    const redemptionId = '71000000-0000-4000-8000-000000000303';
+    const orderEntry: MembershipLedgerEntry = {
+      id: 1,
+      type: 'REFUND_SETTLED',
+      sourceRef: 'refund',
+      policyVersion: 'v1',
+      orderId: ORDER_A,
+      redemptionId: null,
+      originalDebitId: null,
+      documentType: null,
+      documentRef: null,
+      availableDelta: -20,
+      qualifyingDelta: -20,
+      recoveryDelta: 0,
+      availableBefore: null,
+      availableAfter: null,
+      tierBefore: 'SILVER',
+      tierAfter: 'BRONZE',
+      actor: 'system',
+      reason: null,
+      occurredAt: '2026-01-20T18:30:00Z',
+    };
+    const giftEntry: MembershipLedgerEntry = {
+      ...orderEntry,
+      id: 2,
+      type: 'REDEMPTION_REVERSAL',
+      orderId: null,
+      redemptionId,
+      availableDelta: 80,
+      qualifyingDelta: 0,
+      availableBefore: 0,
+      availableAfter: 80,
+      documentRef: 'GIFT-71',
+      reason: 'Verified cancellation',
+    };
+    const profile = {
+      ...profileA,
+      membership: {
+        availablePoints: 3,
+        qualifyingPoints: 3000,
+        tier: 'DIAMOND',
+        nextTier: null,
+        pointsToNextTier: 0,
+        progressPercent: 100,
+      },
+    } satisfies AdminCustomer;
+    getCalls.mockImplementation(
+      <T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) => {
+        if (path === `/admin/customers/${A}`) return Promise.resolve(profile as T);
+        if (path === historyPath) {
+          const params: unknown = config?.params;
+          const page =
+            params && typeof params === 'object' && 'page' in params ? Number(params.page) : 0;
+          return Promise.resolve(pageOf(page === 0 ? [orderEntry] : [giftEntry], page, 2, 21) as T);
+        }
+        if (path === `/admin/loyalty/redemptions/${redemptionId}`) {
+          return Promise.resolve({
+            redemptionId,
+            customerId: A,
+            rewardName: 'Sample reward',
+            points: 80,
+            status: 'CANCELLED',
+            acceptedAt: orderEntry.occurredAt,
+          } as T);
+        }
+        return get(path, config);
+      },
+    );
+    await open(routes.customers.detail(A) + '?tab=membership');
+    await check(() => expect(container.textContent).toContain('Highest tier reached'));
+    await check(() => expect(container.textContent).toContain('Order refund'));
+    expect(container.textContent).toContain('Kim cương');
+    expect(container.textContent).toContain('After Unavailable');
+    expect(container.textContent).toContain('Bạc → Đồng');
+    expect(link('View order')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A));
+    expect(button('Request adjustment')).toBeUndefined();
+
+    await enter(container.querySelector('input[type=date]'), '2026-01-21');
+    await enter(container.querySelectorAll<HTMLInputElement>('input[type=date]')[1], '2026-01-21');
+    await enter(container.querySelector('input[name=documentRef]'), 'GIFT-71');
+    await click(button('Find'));
+    await check(() =>
+      expect(getCalls).toHaveBeenCalledWith(
+        historyPath,
+        expect.objectContaining({
+          params: {
+            page: 0,
+            size: 20,
+            from: '2026-01-20T17:00:00.000Z',
+            to: '2026-01-21T17:00:00.000Z',
+            documentRef: 'GIFT-71',
+          },
+        }),
+      ),
+    );
+    await check(() => expect(container.querySelector('[aria-label="Next page"]')).toBeTruthy());
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await check(() => expect(container.textContent).toContain('After 80'));
+    expect(container.textContent).toContain('Before 0');
+    expect(getCalls.mock.calls.some(([path]) => path.startsWith('/admin/loyalty/'))).toBe(false);
+    await click(link('View redemption'));
+    await check(() =>
+      expect(document.querySelector('[role=dialog]')?.textContent).toContain('Sample reward'),
+    );
+    await click(document.querySelector<HTMLButtonElement>('[role=dialog] [aria-label=Close]'));
+    expect(window.location.search).toContain('ledger.documentRef=GIFT-71');
+  });
+
+  it('validates adjustment evidence and reuses the original key after an unconfirmed response', async () => {
+    useAuthStore.setState({ role: 'ADMIN' });
+    const path = `/admin/customers/${A}/membership/adjustments`;
+    const payload = {
+      availableDelta: 12,
+      qualifyingDelta: 0,
+      reason: 'Verified invoice',
+      documentRef: 'DOC-71',
+    };
+    const result: MembershipAdjustment = {
+      ...payload,
+      id: 'request-71',
+      customerId: A,
+      requestedBy: U_A,
+      status: 'PENDING',
+    };
+    const post = vi.spyOn(apiClient, 'post');
+    post.mockRejectedValueOnce(new Error('Network timeout')).mockResolvedValueOnce(result);
+    getCalls.mockImplementation(
+      <T,>(endpoint: string, config?: Parameters<typeof apiClient.get>[1]) =>
+        endpoint === path || endpoint === `/admin/customers/${A}/membership/ledger`
+          ? Promise.resolve(pageOf([]) as T)
+          : get<T>(endpoint, config),
+    );
+    await open(routes.customers.detail(A) + '?tab=membership');
+    await check(() => expect(container.textContent).toContain('No points history yet'));
+    await check(() => expect(button('Request adjustment')).toBeTruthy());
+    await click(button('Request adjustment'));
+    await click(button('Send for approval'));
+    await check(() => expect(document.body.textContent).toContain('A reason is required.'));
+    expect(post).not.toHaveBeenCalled();
+    await enter(document.querySelector('input[name=availableDelta]'), '12');
+    await dispatch(() => {
+      const reason = document.querySelector<HTMLTextAreaElement>('textarea[name=reason]')!;
+      reason.value = 'Verified invoice';
+      Simulate.change(reason);
+    });
+    await enter(document.querySelector('[role=dialog] input[name=documentRef]'), 'DOC-71');
+    await click(button('Send for approval'));
+    await check(() => expect(document.body.textContent).toContain('The result is unconfirmed.'));
+    await click(button('Send for approval'));
+    await check(() => expect(container.textContent).toContain('Adjustment sent for approval.'));
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[0].slice(0, 2)).toEqual([path, payload]);
+    expect(post.mock.calls[0][2]?.headers?.['Idempotency-Key']).toMatch(/^[a-f0-9-]{36}$/);
+    expect(post.mock.calls[0]).toEqual(post.mock.calls[1]);
+  });
 
   it('loads only the active tab and renders lifetime API totals independently of order pages', async () => {
     await open(routes.customers.detail(A));

@@ -7,6 +7,10 @@ export const permissions = {
   customers: {
     write: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
+  membership: {
+    adjust: ['ADMIN', 'SUPER_ADMIN'] as const,
+    approve: ['SUPER_ADMIN'] as const,
+  },
   products: {
     read: ['ADMIN', 'SUPER_ADMIN'] as const,
     write: ['ADMIN', 'SUPER_ADMIN'] as const,

@@ -39,6 +39,12 @@ for customer in 63000000-0000-4000-8000-000000000001 63000000-0000-4000-8000-000
   printf 'GET %s %s\n' "$path" "$profile"
 done
 
+path='/customers/71000000-0000-4000-8000-000000000001?tab=membership'
+membership=$(get "$path" membership.html)
+[[ $membership == '200 text/html'* ]]
+cmp "$tmp/login.html" "$tmp/membership.html"
+printf 'GET %s %s\n' "$path" "$membership"
+
 asset=$(sed -nE 's/.*<script[^>]+src="(\/assets\/[^"]+\.js)".*/\1/p' "$tmp/login.html")
 [[ $asset == /assets/*.js ]]
 javascript=$(get "$asset" app.js)

@@ -15,6 +15,7 @@ import { cn } from '@/shared/utils/cn';
 import { CustomerAddresses } from '../components/CustomerAddresses';
 import { CustomerStatusBadge } from '../components/CustomerBadges';
 import { CustomerFormModal } from '../components/CustomerFormModal';
+import { CustomerMembership } from '../components/CustomerMembership';
 import { CustomerProfile } from '../components/CustomerProfile';
 import { CustomerSummary } from '../components/CustomerSummary';
 import { useCustomer } from '../hooks/useCustomer';
@@ -26,6 +27,7 @@ const TABS = [
   { id: 'addresses', label: 'Addresses' },
   { id: 'orders', label: 'Orders' },
   { id: 'summary', label: 'Purchase summary' },
+  { id: 'membership', label: 'Membership' },
 ] as const;
 
 export function CustomerDetailPage() {
@@ -145,6 +147,9 @@ export function CustomerDetailPage() {
               {activeTab === 'profile' && <CustomerProfile customer={profile} />}
               {activeTab === 'addresses' && <CustomerAddresses customerId={profile.id} />}
               {activeTab === 'summary' && <CustomerSummary customerId={profile.id} />}
+              {activeTab === 'membership' && (
+                <CustomerMembership key={profile.id} customer={profile} />
+              )}
               {canWrite && editingCustomer?.id === profile.id && (
                 <CustomerFormModal
                   open
