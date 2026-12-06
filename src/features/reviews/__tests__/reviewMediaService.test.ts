@@ -9,6 +9,7 @@ describe('reviewService.getMedia', () => {
     { variant: 'thumbnail', collection: 'media', mime: 'image/png', params: { thumbnail: true } },
     { variant: 'image', collection: 'media', mime: 'image/jpeg', params: undefined },
     { variant: 'video', collection: 'videos', mime: 'video/mp4', params: undefined },
+    { variant: 'poster', collection: 'videos', mime: 'image/jpeg', params: undefined },
   ] as const)(
     'requests the authenticated admin $variant route',
     async ({ variant, collection, mime, params }) => {
@@ -22,7 +23,7 @@ describe('reviewService.getMedia', () => {
       expect(requestBlob).toHaveBeenLastCalledWith(
         expect.objectContaining({
           method: 'GET',
-          url: `/admin/reviews/review-id/${collection}/asset-id`,
+          url: `/admin/reviews/review-id/${collection}/asset-id${variant === 'poster' ? '/poster' : ''}`,
           params,
           signal,
         }),

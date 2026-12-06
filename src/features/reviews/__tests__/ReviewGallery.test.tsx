@@ -19,6 +19,7 @@ const media: ReviewMedia[] = Array.from({ length: 6 }, (_, index) => ({
   height: 480,
   url: '/metadata-only',
   thumbnailUrl: index === 4 ? null : '/metadata-only-thumb',
+  posterUrl: index === 4 ? '/metadata-only-poster' : null,
 }));
 
 describe('ReviewGallery', () => {
@@ -63,18 +64,18 @@ describe('ReviewGallery', () => {
     await act(() => Promise.resolve().then(() => button(label).click()));
   }
 
-  async function render() {
+  async function render(attachments = media) {
     await act(async () => {
       root.render(
         <QueryClientProvider client={client}>
-          <ReviewGallery reviewId="review" media={media} />
+          <ReviewGallery reviewId="review" media={attachments} />
         </QueryClientProvider>,
       );
       await Promise.resolve();
     });
   }
 
-  it('loads four thumbnails, waits for Play, and restores focus to +N on Escape', async () => {
+  it('loads four thumbnails and the selected video poster, then waits for Play', async () => {
     await render();
     expect(getMedia.mock.calls.map(([, id, variant]) => [id, variant])).toEqual([
       ['asset-1', 'thumbnail'],
@@ -85,7 +86,13 @@ describe('ReviewGallery', () => {
 
     await click('View 2 more attachments');
     expect(document.activeElement).toBe(button('Back to previews'));
-    expect(getMedia).toHaveBeenCalledTimes(4);
+    expect(getMedia).toHaveBeenCalledTimes(5);
+    expect(getMedia).toHaveBeenLastCalledWith(
+      'review',
+      'asset-5',
+      'poster',
+      expect.any(AbortSignal),
+    );
     expect(container.querySelector('video')).toBeNull();
 
     await click('Play video 5');
@@ -104,6 +111,20 @@ describe('ReviewGallery', () => {
     );
     expect(document.activeElement).toBe(button('View 2 more attachments'));
     expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('keeps Play available for video metadata from an older backend', async () => {
+    const video = { ...media[4], posterUrl: undefined };
+    await render([video]);
+    await click('Open video 1');
+    expect(getMedia).not.toHaveBeenCalled();
+    await click('Play video 1');
+    expect(getMedia).toHaveBeenCalledExactlyOnceWith(
+      'review',
+      video.assetId,
+      'video',
+      expect.any(AbortSignal),
+    );
   });
 
   it('retries only the selected failed original and cancels a pending read on navigation', async () => {

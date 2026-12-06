@@ -21,6 +21,7 @@ export type ReviewMedia = {
   position: number;
   url: string;
   thumbnailUrl?: string | null;
+  posterUrl?: string | null;
   durationMillis?: number;
 };
 

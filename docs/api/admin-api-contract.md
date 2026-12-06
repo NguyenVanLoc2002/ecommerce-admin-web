@@ -1977,9 +1977,10 @@ The Admin Review screen uses the following routes. The backend checks `review.re
 The list may include `mediaCount` and a single `mediaPreview`. The detail may include an ordered `media` array. The Admin Web uses those fields for review attachments. `productImageUrl` describes the product. Older responses without media fields continue to render as text reviews.
 
 - `GET /api/v1/admin/reviews/{reviewId}/media/{assetId}?thumbnail=true` returns a thumbnail. Omit the query parameter for the original image.
-- `GET /api/v1/admin/reviews/{reviewId}/videos/{assetId}` returns an MP4. The current response has no frame poster. The gallery shows a generic poster, then reads one complete MP4 after Play and releases its object URL when the attachment is closed or changed.
+- `GET /api/v1/admin/reviews/{reviewId}/videos/{assetId}/poster` returns a JPEG when the video metadata includes `posterUrl`. The drawer displays it independently of playback and uses a placeholder when the field is absent.
+- `GET /api/v1/admin/reviews/{reviewId}/videos/{assetId}` returns an MP4. The gallery reads one complete MP4 after Play and releases its object URL when the attachment is closed or changed.
 
-Both binary routes use the admin bearer session and enforce access to the review and attachment. The list requests thumbnails for visible rows. The drawer requests up to four preview thumbnails and loads originals on demand. See [review images](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/review-media-contract.md) and [private video storage](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/private-asset-storage.md).
+The binary routes use the admin bearer session and enforce access to the review and attachment. The list requests image thumbnails for visible rows. The drawer requests up to four image thumbnails or video posters and loads originals on demand. See [review images](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/review-media-contract.md) and [private video storage](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/private-asset-storage.md).
 
 The existing legacy review API remains available.
 

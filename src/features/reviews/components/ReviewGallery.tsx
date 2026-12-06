@@ -113,26 +113,24 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
             {media.slice(0, PREVIEW_LIMIT).map((asset, index) => {
               const video = asset.type === 'VIDEO';
               const label = `${video ? 'video' : 'image'} ${index + 1}`;
+              const hasPreview = video ? asset.posterUrl : asset.thumbnailUrl;
+              const Placeholder = video ? Video : ImageOff;
               return (
                 <li
                   key={asset.assetId}
                   className="relative aspect-square rounded-md border border-gray-200 bg-gray-100 text-gray-600"
                 >
-                  {video ? (
-                    <span className="absolute inset-0 grid place-items-center" aria-hidden>
-                      <Video className="size-6" />
-                    </span>
-                  ) : asset.thumbnailUrl ? (
+                  {hasPreview ? (
                     <ReviewMediaFile
                       reviewId={reviewId}
                       assetId={asset.assetId}
-                      variant="thumbnail"
-                      label={`${label} thumbnail`}
+                      variant={video ? 'poster' : 'thumbnail'}
+                      label={`${label} ${video ? 'poster' : 'thumbnail'}`}
                       compact
                     />
                   ) : (
                     <span className="absolute inset-0 grid place-items-center" aria-hidden>
-                      <ImageOff className="size-5" />
+                      <Placeholder className="size-5" />
                     </span>
                   )}
                   <button
@@ -177,11 +175,20 @@ function GalleryAttachment({
       style={{ aspectRatio: ratio }}
     >
       {video && !playing ? (
-        <div className="absolute inset-0 grid place-items-center bg-gray-900">
+        <div className="absolute inset-0 bg-gray-900">
+          {media.posterUrl && (
+            <ReviewMediaFile
+              reviewId={reviewId}
+              assetId={media.assetId}
+              variant="poster"
+              label={`${label} poster`}
+              compact
+            />
+          )}
           <Button
             type="button"
             variant="secondary"
-            className="h-11"
+            className="absolute bottom-2 left-1/2 h-11 -translate-x-1/2"
             leftIcon={<Play aria-hidden className="size-4" />}
             onClick={() => {
               frameRef.current?.focus({ preventScroll: true });

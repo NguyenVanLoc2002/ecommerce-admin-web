@@ -9,7 +9,7 @@ import type {
   UpdateReviewStatusRequest,
 } from '../types/review.types';
 
-export type ReviewMediaVariant = 'thumbnail' | 'image' | 'video';
+export type ReviewMediaVariant = 'thumbnail' | 'image' | 'video' | 'poster';
 
 export const reviewService = {
   getList: ({ deletedState, sort, ...params }: ReviewListParams) =>
@@ -32,9 +32,10 @@ export const reviewService = {
     variant: ReviewMediaVariant,
     signal: AbortSignal,
   ) {
-    const collection = variant === 'video' ? 'videos' : 'media';
+    const collection = variant === 'video' || variant === 'poster' ? 'videos' : 'media';
+    const suffix = variant === 'poster' ? '/poster' : '';
     // Use the authenticated admin route for these bytes, including when metadata contains a URL.
-    const url = `/admin/reviews/${encodeURIComponent(id)}/${collection}/${encodeURIComponent(assetId)}`;
+    const url = `/admin/reviews/${encodeURIComponent(id)}/${collection}/${encodeURIComponent(assetId)}${suffix}`;
     const { data } = await requestBlob({
       method: 'GET',
       url,
