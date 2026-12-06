@@ -12,6 +12,9 @@ export function useUpdateUser(userId?: string) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.users.lists() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(user.id) }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.auditLog.list({ entityType: 'USER', entityId: user.id }),
+        }),
       ]),
   });
 }

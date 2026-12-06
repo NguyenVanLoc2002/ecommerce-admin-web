@@ -8,15 +8,17 @@ import { routes } from '@/constants/routes';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { AppError } from '@/shared/types/api.types';
 import type { Role } from '@/shared/types/auth.types';
+import type { StaffPermissions } from '../types/staffPermission.types';
 import type { AdminUser } from '../types/user.types';
 
-const { get, patch, remove } = vi.hoisted(() => ({
+const { get, post, patch, remove } = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
   patch: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock('@/shared/lib/axios', () => ({
-  apiClient: { get, patch, delete: remove },
+  apiClient: { get, post, patch, delete: remove },
 }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
 vi.mock('@/features/inventory/hooks/useReservationAccess', () => ({
@@ -36,6 +38,23 @@ const account: AdminUser = {
 const accountApi = `/admin/users/${account.id}`;
 const detailUrl = routes.users.detail(account.id);
 const filterSearch = '?keyword=Linh&status=LOCKED&role=ADMIN&sort=email%2Casc&page=2&size=50';
+const permissionView: StaffPermissions = {
+  userId: account.id,
+  roles: ['ADMIN', 'STAFF'],
+  active: true,
+  scope: { type: 'GLOBAL', key: '' },
+  version: '2:7',
+  permissions: [
+    {
+      code: 'brand.read',
+      allowed: false,
+      source: 'DENY',
+      inheritedFrom: ['ADMIN', 'STAFF'],
+      override: 'DENY',
+      reviewRequired: false,
+    },
+  ],
+};
 
 function apiError(code: string, message: string) {
   return new AppError({
@@ -103,6 +122,7 @@ describe('Staff detail routes', () => {
     vi.clearAllMocks();
     get.mockReset().mockResolvedValue(account);
     patch.mockReset();
+    post.mockReset();
     remove.mockReset().mockResolvedValue(undefined);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     container = document.createElement('div');
@@ -142,6 +162,51 @@ describe('Staff detail routes', () => {
     await act(async () => vi.waitFor(() => expect(get).toHaveBeenCalledWith(accountApi)));
     await vi.waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('Linh Nguyen'));
   }
+
+  function simulatePermissionReads() {
+    get.mockImplementation((path: string) => {
+      if (path === `${accountApi}/permissions`) return Promise.resolve(permissionView);
+      if (path === '/admin/permissions/me')
+        return Promise.resolve({
+          ...permissionView,
+          roles: ['SUPER_ADMIN'],
+          permissions: [{ code: 'staff.accounts.write', allowed: true }],
+        });
+      return Promise.resolve(account);
+    });
+  }
+
+  it('discards a role draft when the preview is based on a newer version', async () => {
+    simulatePermissionReads();
+    post.mockResolvedValue({ version: '2:8', changes: [], reviewRequired: [] });
+    await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
+    const edit = await vi.waitFor(() => button('Edit roles'));
+    await actUi(() => edit.click());
+    const role = document.querySelector<HTMLInputElement>('fieldset input[type="checkbox"]');
+    expect(role).toBeChecked();
+    await actUi(() => role?.click());
+    await actUi(() => dialogButton('Preview role changes').click());
+
+    expect(post).toHaveBeenCalledExactlyOnceWith(`${accountApi}/permissions/preview`, {
+      roles: ['ADMIN'],
+    });
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Permissions changed');
+    expect(document.querySelector('textarea[name="reason"]')).toBeNull();
+    expect(patch).not.toHaveBeenCalled();
+    await actUi(() => dialogButton('Reload permissions').click());
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(get.mock.calls.filter(([path]) => path === `${accountApi}/permissions`)).toHaveLength(2);
+  });
+
+  it('renders server decisions on your own account without role or override editing', async () => {
+    simulatePermissionReads();
+    await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
+    await actUi(() => useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } }));
+    await vi.waitFor(() => expect(container).toHaveTextContent('Deny override'));
+    expect(container).toHaveTextContent('Role grants: Admin, Staff');
+    expect(container).not.toHaveTextContent('Edit roles');
+    expect(container.querySelector('select[aria-label="Override for brand.read"]')).toBeNull();
+  });
 
   it.each(['ADMIN', 'SUPER_ADMIN'] as const)(
     'opens a direct URL for %s and shows all roles and the locked status',

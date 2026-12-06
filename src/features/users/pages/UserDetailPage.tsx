@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Lock, Pencil, Unlock, UserCircle } from 'lucide-react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
@@ -9,18 +9,28 @@ import { AdminLayout, PageHeader, useBreadcrumbLabel } from '@/shared/components
 import { Button } from '@/shared/components/ui/Button';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { AppError } from '@/shared/types/api.types';
+import { cn } from '@/shared/utils/cn';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { UserRoleBadge, UserStatusBadge } from '../components/UserBadges';
 import { UserFormModal } from '../components/UserFormModal';
 import { useUser } from '../hooks/useUser';
 import { useUserAccountActions, type UserAccountAction } from '../hooks/useUserAccountActions';
 import { UserAccountActionDialog } from '../components/UserAccountActionDialog';
+import { StaffHistoryTab } from '../components/StaffHistoryTab';
+import { StaffPermissionsTab } from '../components/StaffPermissionsTab';
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const STAFF_TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'permissions', label: 'Roles and permissions' },
+  { id: 'history', label: 'History' },
+] as const;
 
 export function UserDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const [search, setSearch] = useSearchParams();
+  const activeTab = STAFF_TABS.find((tab) => tab.id === search.get('tab'))?.id ?? 'profile';
   const state: unknown = location.state;
   const [editingId, setEditingId] = useState<string>();
   const [accountAction, setAccountAction] = useState<{ id: string; action: UserAccountAction }>();
@@ -86,6 +96,40 @@ export function UserDetailPage() {
           }
         />
 
+        {user && !isError && (
+          <nav
+            aria-label="Staff details"
+            className="flex flex-wrap gap-x-5 border-b border-gray-200"
+          >
+            {STAFF_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                className={cn(
+                  'border-b-2 px-1 py-2.5 text-sm font-medium focus-visible:outline-primary-500',
+                  activeTab === tab.id
+                    ? 'border-primary-600 text-primary-700'
+                    : 'border-transparent text-gray-600 hover:text-gray-900',
+                )}
+                onClick={() =>
+                  setSearch(
+                    (previous) => {
+                      const next = new URLSearchParams(previous);
+                      if (tab.id === 'profile') next.delete('tab');
+                      else next.set('tab', tab.id);
+                      return next;
+                    },
+                    { state },
+                  )
+                }
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        )}
+
         {isLoading ? (
           <div role="status" aria-label="Loading staff details">
             <SkeletonDetail />
@@ -101,7 +145,12 @@ export function UserDetailPage() {
         ) : isError ? (
           <ErrorCard message="Unable to load staff details." onRetry={() => void refetch()} />
         ) : (
-          user && (
+          user &&
+          (activeTab === 'permissions' ? (
+            <StaffPermissionsTab key={user.id} user={user} />
+          ) : activeTab === 'history' ? (
+            <StaffHistoryTab key={user.id} userId={user.id} />
+          ) : (
             <section className="rounded-lg border border-gray-200 bg-white">
               <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900 sm:px-6">
                 Account information
@@ -136,7 +185,7 @@ export function UserDetailPage() {
                 </DetailItem>
               </dl>
             </section>
-          )
+          ))
         )}
       </div>
       {user && !isError && canManage && accountAction?.id === user.id && (
