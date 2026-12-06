@@ -16,6 +16,11 @@ import type {
   CustomerAddress,
   CustomerPurchaseSummary,
 } from '../types/customer.types';
+import type {
+  CustomerSegmentPage,
+  OfferUsageReport,
+  RepeatPurchaseReport,
+} from '../types/customerAnalytics.types';
 import type { MembershipAdjustment, MembershipLedgerEntry } from '../types/membership.types';
 
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
@@ -219,6 +224,144 @@ describe('Customer routes', () => {
       Simulate.change(input);
     });
   }
+
+  it('returns from a segmented customer to the same server page and report period', async () => {
+    const metadata = {
+      calculatedAt: '2026-11-01T10:00:00+07:00',
+      currency: 'VND',
+      policyVersion: 'v1',
+      timeZone: 'Asia/Ho_Chi_Minh',
+    } as const;
+    const segmentPage: CustomerSegmentPage = {
+      metadata,
+      windowStart: '2026-05-04T00:00:00+07:00',
+      thresholds: {
+        newCustomerDays: 30,
+        activeDays: 90,
+        purchaseWindowDays: 180,
+        frequentPurchases: 3,
+        highValueVnd: 3000000,
+      },
+      customers: pageOf(
+        [
+          {
+            customerId: A,
+            segment: 'FREQUENT',
+            reason: 'FREQUENCY_AND_RECENCY_MET',
+            labels: ['HIGH_VALUE'],
+            dataStatus: 'PENDING_RECONCILIATION',
+            successfulPurchasesLifetime: 3,
+            lastPurchaseAt: metadata.calculatedAt,
+            daysSinceLastPurchase: 0,
+            netCollectedLifetime: 3000000,
+            successfulPurchasesInWindow: 3,
+            netCollectedInWindow: 3000000,
+          },
+        ],
+        1,
+        2,
+        21,
+      ),
+    };
+    const zero = {
+      ratePercent: 0,
+      numerator: 0,
+      denominator: 1,
+      observing: 0,
+      dataStatus: 'COMPLETE',
+    } as const;
+    const report: RepeatPurchaseReport = {
+      metadata,
+      period: { type: 'QUARTER', from: '2026-04-01', to: '2026-07-01' },
+      observationDays: 90,
+      total: zero,
+      cohorts: [
+        { month: '2026-04', result: zero },
+        {
+          month: '2026-06',
+          result: {
+            ...zero,
+            ratePercent: null,
+            denominator: 0,
+            observing: 1,
+            dataStatus: 'OBSERVATION_IN_PROGRESS',
+          },
+        },
+      ],
+    };
+    const offerReport: OfferUsageReport = {
+      metadata,
+      programId: A,
+      observationDays: 30,
+      dataStatus: 'COMPLETE',
+      numerator: 0,
+      denominator: 1,
+      ratePercent: 0,
+    };
+    const offerPath = '/admin/customers/analytics/offer-usage';
+    const offerParams = () =>
+      getCalls.mock.calls
+        .filter(([path]) => path === offerPath)
+        .map(([, config]) => config?.params as unknown);
+
+    getCalls.mockImplementation(
+      <T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) => {
+        if (path === offerPath) return Promise.resolve(offerReport as T);
+        if (path === '/admin/customers/analytics/segments')
+          return Promise.resolve(segmentPage as T);
+        if (path === '/admin/customers/analytics/repeat-purchases')
+          return Promise.resolve(report as T);
+        return get<T>(path, config);
+      },
+    );
+    const search =
+      '?segment=FREQUENT&page=1&cohort.period=QUARTER&cohort.from=2026-04-01' +
+      '&programId=' +
+      A +
+      '&scope=COHORT';
+    await open(routes.customers.segments + search);
+    await check(() => expect(link(A)?.getAttribute('href')).toBe(routes.customers.detail(A)));
+    expect(container.textContent).toContain(
+      'Meets both the purchase count and recency thresholds.',
+    );
+    const cohortRows = [
+      ...container.querySelectorAll<HTMLTableRowElement>(
+        '[aria-label="Repeat purchase results"] tbody tr',
+      ),
+    ];
+    expect(cohortRows[1]?.cells[1].textContent).toBe('0%');
+    expect(cohortRows[2]?.cells[1].textContent).toBe('Unavailable');
+    expect(offerParams()).toContainEqual({ programId: A, period: 'QUARTER', from: '2026-04-01' });
+    await click(link(A));
+    await check(() => expect(window.location.pathname).toBe(routes.customers.detail(A)));
+    expect(link('Back to customer segmentation')?.getAttribute('href')).toBe(
+      routes.customers.segments + search,
+    );
+    await click(link('Back to customer segmentation'));
+    await check(() => expect(link(A)).toBeDefined());
+    expect(window.location.search).toBe(search);
+    expect(container.querySelector<HTMLSelectElement>('select[name="scope"]')?.value).toBe(
+      'COHORT',
+    );
+
+    await enter(container.querySelector('select[name="scope"]'), 'PROGRAM');
+    await click(button('Check program'));
+    await check(() => expect(offerParams()).toContainEqual({ programId: A }));
+    expect(new URLSearchParams(window.location.search).get('page')).toBe('1');
+    expect(new URLSearchParams(window.location.search).get('cohort.period')).toBe('QUARTER');
+  });
+
+  it('hides analytics results when any endpoint denies customer read', async () => {
+    getCalls.mockRejectedValue(fail('FORBIDDEN'));
+    await open(routes.customers.segments);
+    await check(() =>
+      expect(container.textContent).toContain(
+        'You do not have permission to view customer analytics.',
+      ),
+    );
+    expect(container.querySelector('[aria-label="Segment filters"]')).toBeNull();
+    expect(button('Retry')).toBeUndefined();
+  });
 
   it('keeps the legacy points balance when the membership ledger is unavailable', async () => {
     getCalls.mockImplementation((path, config) =>
@@ -521,8 +664,12 @@ describe('Customer routes', () => {
   it('opens one of two same-name links and keeps the original list query through tab filters and Back', async () => {
     const list = '/customers?keyword=Same&status=ACTIVE&page=2&size=20';
     await open(list);
-    await check(() => expect(container.querySelectorAll('a[href^="/customers/"]')).toHaveLength(2));
-    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/customers/"]')];
+    await check(() =>
+      expect(container.querySelectorAll('tbody a[href^="/customers/"]')).toHaveLength(2),
+    );
+    const links = [
+      ...container.querySelectorAll<HTMLAnchorElement>('tbody a[href^="/customers/"]'),
+    ];
     expect(links.map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
       ['Same Name', routes.customers.detail(A)],
       ['Same Name', routes.customers.detail(B)],

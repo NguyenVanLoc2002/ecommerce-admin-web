@@ -48,6 +48,12 @@ export function CustomerDetailPage() {
     typeof state.customerListSearch === 'string'
       ? state.customerListSearch
       : '';
+  const fromSegments =
+    typeof state === 'object' &&
+    state !== null &&
+    'fromCustomerSegments' in state &&
+    state.fromCustomerSegments === true;
+  const returnPath = fromSegments ? routes.customers.segments : routes.customers.list;
   const errorCode = error instanceof AppError ? error.code : undefined;
   const notFound =
     !validId ||
@@ -65,12 +71,12 @@ export function CustomerDetailPage() {
     <AdminLayout>
       <div className="space-y-5 p-4 sm:p-6">
         <Link
-          to={{ pathname: routes.customers.list, search: listSearch }}
+          to={{ pathname: returnPath, search: listSearch }}
           replace
           className="inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Back to customers
+          {fromSegments ? 'Back to customer segmentation' : 'Back to customers'}
         </Link>
         <PageHeader
           title={title}

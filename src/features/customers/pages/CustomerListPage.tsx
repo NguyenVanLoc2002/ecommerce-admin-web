@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { routes } from '@/constants/routes';
 import { queryKeys } from '@/constants/queryKeys';
 import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
@@ -82,6 +84,14 @@ export function CustomerListPage() {
           <PageHeader
             title="Customers"
             description="Manage customer accounts, profiles, status, and loyalty data."
+            actions={
+              <Link
+                to={routes.customers.segments}
+                className="text-sm font-medium text-primary-700 hover:underline"
+              >
+                Customer segmentation
+              </Link>
+            }
           />
         </div>
 

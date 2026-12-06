@@ -24,6 +24,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   usages: 'Usages',
   reviews: 'Reviews',
   customers: 'Customers',
+  segments: 'Customer segmentation',
   users: 'Staff',
   'audit-log': 'Audit Log',
   momo: 'MoMo',
