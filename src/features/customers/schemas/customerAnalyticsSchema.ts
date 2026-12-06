@@ -141,5 +141,6 @@ export function cohortRequest({ period, from, to }: CohortFilters): RepeatPurcha
 
 export const offerFilterSchema = z.object({
   programId: z.string().trim().uuid('Enter a valid offer program UUID.').or(z.literal('')),
+  scope: z.enum(['PROGRAM', 'COHORT']),
 });
 export type OfferFilters = z.infer<typeof offerFilterSchema>;

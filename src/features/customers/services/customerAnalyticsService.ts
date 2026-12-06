@@ -4,6 +4,7 @@ import type { SegmentRequest } from '../schemas/customerAnalyticsSchema';
 import type {
   CustomerSegmentPage,
   OfferUsageReport,
+  OfferUsageRequest,
   RepeatPurchaseFilter,
   RepeatPurchaseReport,
 } from '../types/customerAnalytics.types';
@@ -20,6 +21,9 @@ export const customerAnalyticsService = {
   getRepeatPurchases: (params: RepeatPurchaseFilter, signal: AbortSignal) =>
     apiClient.get<RepeatPurchaseReport>(ANALYTICS + '/repeat-purchases', { params, signal }),
 
-  getOfferUsage: (programId: string, signal: AbortSignal) =>
-    apiClient.get<OfferUsageReport>(ANALYTICS + '/offer-usage', { params: { programId }, signal }),
+  getOfferUsage: ({ programId, cohort }: OfferUsageRequest, signal: AbortSignal) =>
+    apiClient.get<OfferUsageReport>(ANALYTICS + '/offer-usage', {
+      params: { programId, ...cohort },
+      signal,
+    }),
 };

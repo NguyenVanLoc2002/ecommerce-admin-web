@@ -16,7 +16,11 @@ import type {
   CustomerAddress,
   CustomerPurchaseSummary,
 } from '../types/customer.types';
-import type { CustomerSegmentPage, RepeatPurchaseReport } from '../types/customerAnalytics.types';
+import type {
+  CustomerSegmentPage,
+  OfferUsageReport,
+  RepeatPurchaseReport,
+} from '../types/customerAnalytics.types';
 import type { MembershipAdjustment, MembershipLedgerEntry } from '../types/membership.types';
 
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
@@ -285,8 +289,24 @@ describe('Customer routes', () => {
         },
       ],
     };
+    const offerReport: OfferUsageReport = {
+      metadata,
+      programId: A,
+      observationDays: 30,
+      dataStatus: 'COMPLETE',
+      numerator: 0,
+      denominator: 1,
+      ratePercent: 0,
+    };
+    const offerPath = '/admin/customers/analytics/offer-usage';
+    const offerParams = () =>
+      getCalls.mock.calls
+        .filter(([path]) => path === offerPath)
+        .map(([, config]) => config?.params as unknown);
+
     getCalls.mockImplementation(
       <T,>(path: string, config?: Parameters<typeof apiClient.get>[1]) => {
+        if (path === offerPath) return Promise.resolve(offerReport as T);
         if (path === '/admin/customers/analytics/segments')
           return Promise.resolve(segmentPage as T);
         if (path === '/admin/customers/analytics/repeat-purchases')
@@ -294,7 +314,11 @@ describe('Customer routes', () => {
         return get<T>(path, config);
       },
     );
-    const search = '?segment=FREQUENT&page=1&cohort.period=QUARTER&cohort.from=2026-04-01';
+    const search =
+      '?segment=FREQUENT&page=1&cohort.period=QUARTER&cohort.from=2026-04-01' +
+      '&programId=' +
+      A +
+      '&scope=COHORT';
     await open(routes.customers.segments + search);
     await check(() => expect(link(A)?.getAttribute('href')).toBe(routes.customers.detail(A)));
     expect(container.textContent).toContain(
@@ -307,6 +331,7 @@ describe('Customer routes', () => {
     ];
     expect(cohortRows[1]?.cells[1].textContent).toBe('0%');
     expect(cohortRows[2]?.cells[1].textContent).toBe('Unavailable');
+    expect(offerParams()).toContainEqual({ programId: A, period: 'QUARTER', from: '2026-04-01' });
     await click(link(A));
     await check(() => expect(window.location.pathname).toBe(routes.customers.detail(A)));
     expect(link('Back to customer segmentation')?.getAttribute('href')).toBe(
@@ -315,6 +340,15 @@ describe('Customer routes', () => {
     await click(link('Back to customer segmentation'));
     await check(() => expect(link(A)).toBeDefined());
     expect(window.location.search).toBe(search);
+    expect(container.querySelector<HTMLSelectElement>('select[name="scope"]')?.value).toBe(
+      'COHORT',
+    );
+
+    await enter(container.querySelector('select[name="scope"]'), 'PROGRAM');
+    await click(button('Check program'));
+    await check(() => expect(offerParams()).toContainEqual({ programId: A }));
+    expect(new URLSearchParams(window.location.search).get('page')).toBe('1');
+    expect(new URLSearchParams(window.location.search).get('cohort.period')).toBe('QUARTER');
   });
 
   it('hides analytics results when any endpoint denies customer read', async () => {

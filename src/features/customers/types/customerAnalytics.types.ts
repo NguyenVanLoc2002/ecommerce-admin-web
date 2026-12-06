@@ -89,6 +89,11 @@ export interface RepeatPurchaseReport {
   cohorts: { month: string; result: RepeatPurchaseRate }[];
 }
 
+export interface OfferUsageRequest {
+  programId: EntityId;
+  cohort?: RepeatPurchaseFilter;
+}
+
 export interface OfferUsageReport extends AnalyticsRate {
   metadata: AnalyticsMetadata;
   programId: EntityId;

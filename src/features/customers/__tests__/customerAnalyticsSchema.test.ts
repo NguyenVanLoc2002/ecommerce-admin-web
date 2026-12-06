@@ -57,9 +57,14 @@ describe('customer analytics filters', () => {
   });
 
   it('requires a UUID before querying a program', () => {
-    expect(offerFilterSchema.safeParse({ programId: 'arbitrary input' }).success).toBe(false);
     expect(
-      offerFilterSchema.parse({ programId: ' 72000000-0000-4000-8000-000000000500 ' }).programId,
-    ).toBe('72000000-0000-4000-8000-000000000500');
+      offerFilterSchema.safeParse({ programId: 'arbitrary input', scope: 'PROGRAM' }).success,
+    ).toBe(false);
+    expect(
+      offerFilterSchema.parse({
+        programId: ' 72000000-0000-4000-8000-000000000500 ',
+        scope: 'COHORT',
+      }),
+    ).toEqual({ programId: '72000000-0000-4000-8000-000000000500', scope: 'COHORT' });
   });
 });

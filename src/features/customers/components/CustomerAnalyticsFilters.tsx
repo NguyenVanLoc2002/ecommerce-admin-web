@@ -110,6 +110,11 @@ export function RepeatPurchaseFilters({
   );
 }
 
+const offerScopeOptions = [
+  { value: 'PROGRAM', label: 'Entire program' },
+  { value: 'COHORT', label: 'Selected reporting period' },
+];
+
 export function OfferUsageFilter({
   filters,
   onApply,
@@ -126,9 +131,10 @@ export function OfferUsageFilter({
           void form.handleSubmit(onApply)(event);
         }}
         aria-label="Offer usage filters"
-        className="flex max-w-xl flex-col gap-3 sm:flex-row sm:items-start"
+        className="flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-start"
       >
-        <FormField name="programId" label="Offer program ID" className="flex-1" />
+        <FormField name="programId" label="Offer program ID" className="min-w-0 flex-1" />
+        <FormSelect name="scope" label="Offer receipt scope" options={offerScopeOptions} />
         <Button type="submit" className="sm:mt-6">
           Check program
         </Button>

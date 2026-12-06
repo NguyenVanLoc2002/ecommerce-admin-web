@@ -26,10 +26,11 @@ import {
   defaultSegmentFilters,
   offerFilterSchema,
   segmentFilterSchema,
+  type OfferFilters,
 } from '../schemas/customerAnalyticsSchema';
 
 const segmentDefaults = { ...defaultSegmentFilters, page: 0, size: 20 };
-const offerDefaults = { programId: '' };
+const offerDefaults: OfferFilters = { programId: '', scope: 'PROGRAM' };
 const reportOptions = { namespace: 'cohort' };
 const pageSizes = [10, 20, 50, 100];
 
@@ -78,6 +79,12 @@ export function CustomerSegmentsPage() {
   const cohort = cohortFilterSchema.safeParse(cohortFilters);
   const offer = offerFilterSchema.safeParse(offerFilters);
   const programId = offer.success ? offer.data.programId : undefined;
+  const reportingPeriod = cohort.success ? cohortRequest(cohort.data) : undefined;
+  const offerUsesPeriod = offer.success && offer.data.scope === 'COHORT';
+  const offerRequest =
+    programId && (!offerUsesPeriod || reportingPeriod)
+      ? { programId, cohort: offerUsesPeriod ? reportingPeriod : undefined }
+      : undefined;
 
   const segments = useCustomerSegments(
     segment.success
@@ -88,10 +95,8 @@ export function CustomerSegmentsPage() {
         }
       : undefined,
   );
-  const repeatPurchases = useRepeatPurchases(
-    cohort.success ? cohortRequest(cohort.data) : undefined,
-  );
-  const offerUsage = useOfferUsage(programId);
+  const repeatPurchases = useRepeatPurchases(reportingPeriod);
+  const offerUsage = useOfferUsage(offerRequest);
   const forbidden = [segments.error, repeatPurchases.error, offerUsage.error].some(isForbidden);
 
   return (
@@ -171,19 +176,28 @@ export function CustomerSegmentsPage() {
                 Offer usage
               </h2>
               <OfferUsageFilter
-                key={offerFilters.programId}
+                key={JSON.stringify(offerFilters)}
                 filters={offerFilters}
                 onApply={setOfferFilters}
               />
-              {programId ? (
-                <AnalyticsResult query={offerUsage} label="offer usage">
-                  {(report) => <OfferUsageResults report={report} />}
-                </AnalyticsResult>
+              {offerRequest ? (
+                <>
+                  {offerRequest.cohort && (
+                    <p className="text-sm text-gray-600">
+                      Receipts are filtered by the reporting period above.
+                    </p>
+                  )}
+                  <AnalyticsResult query={offerUsage} label="offer usage">
+                    {(report) => <OfferUsageResults report={report} />}
+                  </AnalyticsResult>
+                </>
+              ) : programId ? (
+                <p role="alert">Correct the reporting period to load offer receipt cohorts.</p>
               ) : (
                 <p role={offer.success ? undefined : 'alert'} className="text-sm text-gray-600">
                   {offer.success
                     ? 'Enter a program ID to check data availability.'
-                    : 'Correct the offer program ID.'}
+                    : 'Correct the offer program ID or receipt scope.'}
                 </p>
               )}
             </section>

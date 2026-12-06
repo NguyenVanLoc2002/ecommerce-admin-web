@@ -2,7 +2,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
 import type { SegmentRequest } from '../schemas/customerAnalyticsSchema';
 import { customerAnalyticsService } from '../services/customerAnalyticsService';
-import type { RepeatPurchaseFilter } from '../types/customerAnalytics.types';
+import type { OfferUsageRequest, RepeatPurchaseFilter } from '../types/customerAnalytics.types';
 
 const analyticsKey = [...queryKeys.customers.all, 'analytics'] as const;
 const queryOptions = { gcTime: 0, staleTime: 0, refetchOnWindowFocus: true, retry: false } as const;
@@ -27,12 +27,12 @@ export function useRepeatPurchases(params: RepeatPurchaseFilter | undefined) {
   });
 }
 
-export function useOfferUsage(programId: string | undefined) {
+export function useOfferUsage(params: OfferUsageRequest | undefined) {
   return useQuery({
     ...queryOptions,
-    queryKey: [...analyticsKey, 'offer-usage', programId],
-    queryFn: programId
-      ? ({ signal }) => customerAnalyticsService.getOfferUsage(programId, signal)
+    queryKey: [...analyticsKey, 'offer-usage', params],
+    queryFn: params
+      ? ({ signal }) => customerAnalyticsService.getOfferUsage(params, signal)
       : skipToken,
   });
 }
