@@ -39,6 +39,11 @@ import { NotFoundPage } from './pages/NotFoundPage';
 const FreeShippingPage = lazy(() => import('@/features/free-shipping/FreeShippingPage').then((module) => ({ default: module.FreeShippingPage })));
 const DeliveryRulePage = lazy(() => import('@/features/delivery-rules/DeliveryRulePage').then((module) => ({ default: module.DeliveryRulePage })));
 const ShippingCalendarPage = lazy(() => import('@/features/shipping-calendar/ShippingCalendarPage').then((module) => ({ default: module.ShippingCalendarPage })));
+const CustomerSegmentsPage = lazy(() =>
+  import('@/features/customers/pages/CustomerSegmentsPage').then((module) => ({
+    default: module.CustomerSegmentsPage,
+  })),
+);
 const shippingConfigLoading = <p className="p-4" role="status">Đang tải cấu hình…</p>;
 
 export function AuthGuard() {
@@ -193,6 +198,14 @@ export function Router() {
 
           <Route element={<RoleGuard required={['STAFF', 'ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.customers.list} element={<CustomerListPage />} />
+            <Route
+              path={routes.customers.segments}
+              element={
+                <Suspense fallback={<p className="p-4" role="status">Loading customer segmentation…</p>}>
+                  <CustomerSegmentsPage />
+                </Suspense>
+              }
+            />
             <Route path={routes.customers.detail(':customerId')} element={<CustomerDetailPage />} />
           </Route>
 
