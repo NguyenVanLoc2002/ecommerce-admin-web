@@ -169,6 +169,9 @@ export const queryKeys = {
     list: (params: object) =>
       [...queryKeys.reviews.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.reviews.all, 'detail', id] as const,
+    moderationPermission: () => [...queryKeys.reviews.all, 'moderationPermission'] as const,
+    media: (id: EntityKey, assetId: EntityKey, variant: string) =>
+      [...queryKeys.reviews.all, 'media', id, assetId, variant] as const,
   },
 
   // ── Phase 13: Audit Log ─────────────────────────────────────────────────

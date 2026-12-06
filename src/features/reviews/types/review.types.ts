@@ -6,6 +6,30 @@ import type {
 } from '@/shared/types/api.types';
 import type { ReviewStatus } from '@/shared/types/enums';
 
+export type ReviewMediaPreview = {
+  assetId: EntityId;
+  thumbnailUrl: string;
+};
+
+export type ReviewMedia = {
+  assetId: EntityId;
+  type: 'IMAGE' | 'VIDEO';
+  contentType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+  position: number;
+  url: string;
+  thumbnailUrl?: string | null;
+  posterUrl?: string | null;
+  durationMillis?: number;
+};
+
+export type ReviewPermissions = {
+  active: boolean;
+  permissions: Array<{ code: string; allowed: boolean }>;
+};
+
 export interface Review extends SoftDeletableRecord {
   id: EntityId;
   customerId: EntityId;
@@ -24,6 +48,9 @@ export interface Review extends SoftDeletableRecord {
   moderatedBy: string | null;
   createdAt: string;
   updatedAt: string | null;
+  mediaCount?: number;
+  mediaPreview?: ReviewMediaPreview | null;
+  media?: ReviewMedia[] | null;
 }
 
 export interface ReviewListParams extends PaginationParams, SoftDeleteFilterParams {

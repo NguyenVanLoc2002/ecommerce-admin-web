@@ -2,6 +2,7 @@ import { Star } from 'lucide-react';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import type { Review } from '../types/review.types';
+import { ReviewGallery } from './ReviewGallery';
 
 export function ReviewDetail({ review }: { review: Review }) {
   const variantLabel = [review.variantName, review.sku ? `SKU ${review.sku}` : null]
@@ -35,6 +36,10 @@ export function ReviewDetail({ review }: { review: Review }) {
           {review.comment?.trim() ? review.comment : 'No comment provided.'}
         </p>
       </div>
+
+      {!review.isDeleted && review.media && review.media.length > 0 && (
+        <ReviewGallery reviewId={review.id} media={review.media} />
+      )}
 
       <dl className="grid grid-cols-2 gap-4 text-sm text-gray-700">
         <div>

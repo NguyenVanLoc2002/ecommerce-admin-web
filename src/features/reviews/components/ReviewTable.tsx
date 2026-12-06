@@ -12,6 +12,7 @@ import { resolveSoftDeleteState } from '@/shared/utils/softDelete';
 import type { ColumnDef, RowSelectionState } from '@/shared/components/table/types';
 import { SoftDeleteState, type PaginatedResponse } from '@/shared/types/api.types';
 import type { Review, ReviewListParams } from '../types/review.types';
+import { ReviewListMedia } from './ReviewListMedia';
 import { ReviewRowActions } from './ReviewRowActions';
 
 const STATUS_OPTIONS = [
@@ -154,6 +155,9 @@ export function ReviewTable({
           <p className="line-clamp-2 text-sm text-gray-600">
             {review.comment?.trim() ? review.comment : 'No comment provided.'}
           </p>
+          {resolveSoftDeleteState(review, filters.deletedState) !== true && (
+            <ReviewListMedia review={review} />
+          )}
           <div className="space-y-1.5 pt-1 xl:hidden">
             <p className="text-xs text-gray-600">
               {review.rating}/5 <span aria-hidden>·</span> {formatDateTime(review.createdAt)}
