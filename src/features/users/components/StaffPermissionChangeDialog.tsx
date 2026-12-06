@@ -9,12 +9,16 @@ import { Textarea } from '@/shared/components/ui/Textarea';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
-import { usePreviewStaffRoles, useSaveStaffPermissions } from '../hooks/useStaffPermissions';
+import {
+  usePreviewStaffPermissionChange,
+  useSaveStaffPermissions,
+} from '../hooks/useStaffPermissions';
 import { ASSIGNABLE_ROLE_VALUES } from '../schemas/userSchema';
 import {
   overrideLabels,
   type OverrideMode,
   type PermissionDecision,
+  type StaffOverridePreview,
   type StaffPermissions,
   type StaffRolePreview,
 } from '../types/staffPermission.types';
@@ -28,6 +32,10 @@ const schema = z.object({
 export type PermissionChange =
   | { kind: 'roles' }
   | { kind: 'override'; row: PermissionDecision; mode: OverrideMode };
+
+type ReviewedChange =
+  | { kind: 'roles'; result: StaffRolePreview }
+  | { kind: 'override'; result: StaffOverridePreview };
 
 interface StaffPermissionChangeDialogProps {
   change: PermissionChange;
@@ -45,10 +53,10 @@ export function StaffPermissionChangeDialog({
   const formId = useId();
   const reasonId = useId();
   const inFlight = useRef(false);
-  const [preview, setPreview] = useState<StaffRolePreview>();
+  const [preview, setPreview] = useState<ReviewedChange>();
   const [conflict, setConflict] = useState(false);
   const [forbidden, setForbidden] = useState(false);
-  const prepare = usePreviewStaffRoles(snapshot.userId);
+  const prepare = usePreviewStaffPermissionChange(snapshot.userId);
   const save = useSaveStaffPermissions(snapshot.userId);
   const currentRoles = ASSIGNABLE_ROLE_VALUES.filter((role) => snapshot.roles.includes(role));
   const {
@@ -87,25 +95,36 @@ export function StaffPermissionChangeDialog({
     }
   }
 
-  async function reviewRoles() {
+  async function reviewChange() {
     if (inFlight.current || conflict || forbidden) return;
     clearErrors();
     const roles = getValues('roles');
-    if (!roles.length) {
-      setError('roles', { message: 'Select at least one role.' });
-      return;
-    }
-    if (
-      roles.length === currentRoles.length &&
-      roles.every((role) => currentRoles.includes(role))
-    ) {
-      setError('roles', { message: 'Select a different set of roles.' });
-      return;
+    if (change.kind === 'roles') {
+      if (!roles.length) {
+        setError('roles', { message: 'Select at least one role.' });
+        return;
+      }
+      if (
+        roles.length === currentRoles.length &&
+        roles.every((role) => currentRoles.includes(role))
+      ) {
+        setError('roles', { message: 'Select a different set of roles.' });
+        return;
+      }
     }
     inFlight.current = true;
     try {
-      const result = await prepare.mutateAsync(roles);
-      if (result.version !== snapshot.version) {
+      const result = await prepare.mutateAsync(
+        change.kind === 'roles'
+          ? { kind: 'roles', roles }
+          : {
+              kind: 'override',
+              code: change.row.code,
+              mode: change.mode,
+              version: snapshot.version,
+            },
+      );
+      if (result.result.version !== snapshot.version) {
         setConflict(true);
       } else {
         setPreview(result);
@@ -118,7 +137,7 @@ export function StaffPermissionChangeDialog({
   }
 
   const submit = handleSubmit(async ({ roles, reason }) => {
-    if (inFlight.current || conflict || forbidden || (change.kind === 'roles' && !preview)) return;
+    if (inFlight.current || conflict || forbidden || !preview) return;
     inFlight.current = true;
     clearErrors('root');
     try {
@@ -126,11 +145,11 @@ export function StaffPermissionChangeDialog({
         await save.mutateAsync({
           code: change.row.code,
           mode: change.mode,
-          version: snapshot.version,
+          version: preview.result.version,
           reason,
         });
-      } else if (preview) {
-        await save.mutateAsync({ roles, reason, permissionVersion: preview.version });
+      } else {
+        await save.mutateAsync({ roles, reason, permissionVersion: preview.result.version });
       }
       toast.success(
         change.kind === 'override' ? 'Permission override updated.' : 'Staff roles updated.',
@@ -169,7 +188,11 @@ export function StaffPermissionChangeDialog({
             <Button onClick={() => void onReload()}>Reload permissions</Button>
           ) : (
             <Button type="submit" form={formId} isLoading={busy}>
-              {choosingRoles ? 'Preview role changes' : 'Save changes'}
+              {preview
+                ? 'Save changes'
+                : choosingRoles
+                  ? 'Preview role changes'
+                  : 'Preview override'}
             </Button>
           )}
         </>
@@ -181,7 +204,7 @@ export function StaffPermissionChangeDialog({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          void (choosingRoles ? reviewRoles() : submit(event));
+          void (preview ? submit(event) : reviewChange());
         }}
       >
         {choosingRoles && (
@@ -209,29 +232,33 @@ export function StaffPermissionChangeDialog({
             )}
           />
         )}
-        {preview && (
+        {preview?.kind === 'roles' && (
           <RolePreview
-            preview={preview}
+            preview={preview.result}
             beforeRoles={snapshot.roles}
             afterRoles={getValues('roles')}
           />
         )}
-        {change.kind === 'override' && (
+        {change.kind === 'override' && !preview && (
           <div className="space-y-2 text-sm text-gray-700">
             <p className="break-all font-semibold">{change.row.code}</p>
             <p>
               Override: {overrideLabels[change.row.override ?? 'INHERIT']} →{' '}
               {overrideLabels[change.mode]}
             </p>
-            <p>
-              Current effective access: <PermissionResult allowed={change.row.allowed} />
-            </p>
-            <p className="text-gray-500">
-              The server returns the new effective access after saving.
-            </p>
           </div>
         )}
-        {!choosingRoles && (
+        {preview?.kind === 'override' && (
+          <div className="space-y-2 text-sm text-gray-700">
+            <PermissionDiff changes={[preview.result]} />
+            {preview.result.after.reviewRequired && (
+              <p className="rounded-md bg-warning-50 p-3 text-warning-800">
+                Review required for this override.
+              </p>
+            )}
+          </div>
+        )}
+        {preview && (
           <div className="space-y-1.5">
             <label htmlFor={reasonId} className="text-sm font-medium text-gray-700">
               Reason
@@ -293,45 +320,48 @@ function RolePreview({
           </ul>
         </div>
       )}
-      {preview.changes.length === 0 ? (
-        <p>No permission changes in this preview.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-md border border-gray-200">
-          <table className="w-full text-left" aria-label="Permission changes">
-            <thead className="bg-gray-50">
-              <tr>
-                <th scope="col" className="p-2 font-medium">
-                  Permission
-                </th>
-                <th scope="col" className="p-2 font-medium">
-                  Before
-                </th>
-                <th scope="col" className="p-2 font-medium">
-                  After
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {preview.changes.map(({ before, after }) => (
-                <tr key={after.code}>
-                  <th scope="row" className="break-all p-2 align-top text-xs font-semibold">
-                    {after.code}
-                  </th>
-                  {[before, after].map((row, index) => (
-                    <td key={index} className="p-2 align-top">
-                      <PermissionResult allowed={row.allowed} />
-                      <PermissionSource decision={row} />
-                      <p className="text-xs text-gray-500">
-                        Override: {overrideLabels[row.override ?? 'INHERIT']}
-                      </p>
-                    </td>
-                  ))}
-                </tr>
+      <PermissionDiff changes={preview.changes} />
+    </div>
+  );
+}
+
+function PermissionDiff({ changes }: { changes: StaffRolePreview['changes'] }) {
+  if (!changes.length) return <p>No permission changes in this preview.</p>;
+  return (
+    <div className="overflow-x-auto rounded-md border border-gray-200">
+      <table className="w-full text-left" aria-label="Permission changes">
+        <thead className="bg-gray-50">
+          <tr>
+            <th scope="col" className="p-2 font-medium">
+              Permission
+            </th>
+            <th scope="col" className="p-2 font-medium">
+              Before
+            </th>
+            <th scope="col" className="p-2 font-medium">
+              After
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {changes.map(({ before, after }) => (
+            <tr key={after.code}>
+              <th scope="row" className="break-all p-2 align-top text-xs font-semibold">
+                {after.code}
+              </th>
+              {[before, after].map((row, index) => (
+                <td key={index} className="p-2 align-top">
+                  <PermissionResult allowed={row.allowed} />
+                  <PermissionSource decision={row} />
+                  <p className="text-xs text-gray-500">
+                    Override: {overrideLabels[row.override ?? 'INHERIT']}
+                  </p>
+                </td>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

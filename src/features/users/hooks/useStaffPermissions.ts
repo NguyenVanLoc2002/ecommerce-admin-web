@@ -3,7 +3,11 @@ import { queryKeys } from '@/constants/queryKeys';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { staffPermissionService } from '../services/staffPermissionService';
 import { userService } from '../services/userService';
-import type { StaffOverrideChange, StaffRoleChange } from '../types/staffPermission.types';
+import type {
+  StaffOverrideChange,
+  StaffOverrideDraft,
+  StaffRoleChange,
+} from '../types/staffPermission.types';
 
 export function useStaffPermissions(id: string) {
   return useQuery({
@@ -25,9 +29,22 @@ export function useStaffSessionPermissions() {
   });
 }
 
-export function usePreviewStaffRoles(id: string) {
+export function usePreviewStaffPermissionChange(id: string) {
   return useMutation({
-    mutationFn: (roles: StaffRoleChange['roles']) => staffPermissionService.previewRoles(id, roles),
+    mutationFn: async (
+      change:
+        | { kind: 'roles'; roles: StaffRoleChange['roles'] }
+        | ({ kind: 'override' } & StaffOverrideDraft),
+    ) => {
+      if (change.kind === 'roles') {
+        return {
+          kind: 'roles' as const,
+          result: await staffPermissionService.previewRoles(id, change.roles),
+        };
+      }
+      const { kind, ...draft } = change;
+      return { kind, result: await staffPermissionService.previewOverride(id, draft) };
+    },
   });
 }
 

@@ -6,6 +6,7 @@ import type { AuditLogDetails } from '@/features/audit-log';
 import { GLOBAL_SCOPE } from '../types/staffPermission.types';
 import type {
   OverrideMode,
+  StaffOverridePreview,
   StaffPermissions,
   StaffRolePreview,
 } from '../types/staffPermission.types';
@@ -75,6 +76,20 @@ function readPermissions(id: string, token: string) {
   );
 }
 
+function previewOverride(
+  id: string,
+  code: string,
+  token: string,
+  mode: OverrideMode,
+  version: string,
+) {
+  return request(`${USERS}/${id}/permissions/${code}/override/preview`, token, 'POST', {
+    scope: GLOBAL_SCOPE,
+    mode,
+    version,
+  });
+}
+
 describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
   'AW #69 with the isolated backend',
   () => {
@@ -103,13 +118,21 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       expect(inherited?.inheritedFrom).toEqual(expect.arrayContaining(['ADMIN', 'STAFF']));
       expect((await request('/admin/brands', staffSession)).status).toBe(200);
 
+      const denyPreview = await payload<StaffOverridePreview>(
+        await previewOverride(staff.id, code, admin, 'DENY', initial.version),
+      );
+      expect(denyPreview.before).toEqual(inherited);
+      expect(denyPreview.after).toMatchObject({ allowed: false, source: 'DENY', override: 'DENY' });
+      expect(await readPermissions(staff.id, admin)).toEqual(initial);
+      expect((await request('/admin/brands', staffSession)).status).toBe(200);
+
       const deny = await payload<StaffPermissions>(
         await override(
           staff.id,
           code,
           admin,
           'DENY',
-          initial.version,
+          denyPreview.version,
           'Revoke access during testing',
         ),
       );
@@ -119,6 +142,16 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
         override: 'DENY',
       });
       expect((await request('/admin/brands', staffSession)).status).toBe(403);
+
+      const stalePreview = await previewOverride(
+        staff.id,
+        code,
+        otherSession,
+        'INHERIT',
+        initial.version,
+      );
+      expect(stalePreview.status).toBe(409);
+      expect(await stalePreview.json()).toMatchObject({ code: 'CONCURRENT_MODIFICATION' });
 
       const stale = await override(
         staff.id,
@@ -130,13 +163,18 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       );
       expect(stale.status).toBe(409);
       expect(await stale.json()).toMatchObject({ code: 'CONCURRENT_MODIFICATION' });
+      const inheritPreview = await payload<StaffOverridePreview>(
+        await previewOverride(staff.id, code, otherSession, 'INHERIT', deny.version),
+      );
+      expect(inheritPreview.before).toEqual(denyPreview.after);
+      expect(inheritPreview.after).toEqual(denyPreview.before);
       const restored = await payload<StaffPermissions>(
         await override(
           staff.id,
           code,
           otherSession,
           'INHERIT',
-          deny.version,
+          inheritPreview.version,
           'Restore role inheritance',
         ),
       );

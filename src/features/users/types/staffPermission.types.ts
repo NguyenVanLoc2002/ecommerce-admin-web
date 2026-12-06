@@ -34,15 +34,24 @@ export interface StaffRolePreview {
   reviewRequired: string[];
 }
 
+export interface StaffOverridePreview {
+  version: string;
+  before: PermissionDecision;
+  after: PermissionDecision;
+}
+
 export interface StaffRoleChange {
   roles: AssignableAdminUserRole[];
   reason: string;
   permissionVersion: string;
 }
 
-export interface StaffOverrideChange {
+export interface StaffOverrideDraft {
   code: string;
   mode: OverrideMode;
   version: string;
+}
+
+export interface StaffOverrideChange extends StaffOverrideDraft {
   reason: string;
 }

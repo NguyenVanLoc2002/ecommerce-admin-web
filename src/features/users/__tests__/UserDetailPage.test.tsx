@@ -11,14 +11,15 @@ import type { Role } from '@/shared/types/auth.types';
 import type { StaffPermissions } from '../types/staffPermission.types';
 import type { AdminUser } from '../types/user.types';
 
-const { get, post, patch, remove } = vi.hoisted(() => ({
+const { get, post, put, patch, remove } = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
   patch: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock('@/shared/lib/axios', () => ({
-  apiClient: { get, post, patch, delete: remove },
+  apiClient: { get, post, put, patch, delete: remove },
 }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: () => null }));
 vi.mock('@/features/inventory/hooks/useReservationAccess', () => ({
@@ -123,6 +124,7 @@ describe('Staff detail routes', () => {
     get.mockReset().mockResolvedValue(account);
     patch.mockReset();
     post.mockReset();
+    put.mockReset();
     remove.mockReset().mockResolvedValue(undefined);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     container = document.createElement('div');
@@ -175,6 +177,71 @@ describe('Staff detail routes', () => {
       return Promise.resolve(account);
     });
   }
+
+  async function chooseInherit() {
+    const select = await vi.waitFor(() => {
+      const element = container.querySelector<HTMLSelectElement>(
+        'select[aria-label="Override for brand.read"]',
+      );
+      expect(element).toBeEnabled();
+      if (!element) throw new Error('Missing permission selector');
+      return element;
+    });
+    await actUi(() => {
+      select.value = 'INHERIT';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  it('reviews server decisions before saving the override with the reviewed version and reason', async () => {
+    simulatePermissionReads();
+    const before = permissionView.permissions[0];
+    const after = { ...before, source: 'ROLE', allowed: true, override: null };
+    post.mockResolvedValue({ version: permissionView.version, before, after });
+    put.mockResolvedValue({ ...permissionView, permissions: [after] });
+    await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
+    await chooseInherit();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toHaveTextContent('Save changes');
+    await actUi(() => dialogButton('Preview override').click());
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      `${accountApi}/permissions/brand.read/override/preview`,
+      {
+        scope: permissionView.scope,
+        mode: 'INHERIT',
+        version: permissionView.version,
+      },
+    );
+    expect(dialog).toHaveTextContent('Before');
+    expect(dialog).toHaveTextContent('After');
+    expect(dialog).toHaveTextContent('Denied');
+    expect(dialog).toHaveTextContent('Allowed');
+    await actUi(() => dialogButton('Save changes').click());
+    expect(dialog).toHaveTextContent('Enter a reason.');
+    expect(put).not.toHaveBeenCalled();
+    await enterReason('  Restore role inheritance  ');
+    await actUi(() => dialogButton('Save changes').click());
+    expect(put).toHaveBeenCalledExactlyOnceWith(`${accountApi}/permissions/brand.read/override`, {
+      scope: permissionView.scope,
+      mode: 'INHERIT',
+      version: permissionView.version,
+      reason: 'Restore role inheritance',
+    });
+  });
+
+  it('blocks override saving when the server reports a stale draft during preview', async () => {
+    simulatePermissionReads();
+    post.mockRejectedValue(apiError('CONCURRENT_MODIFICATION', 'Stale permissions'));
+    await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
+    await chooseInherit();
+    await actUi(() => dialogButton('Preview override').click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).toHaveTextContent('Permissions changed');
+    expect(dialog).not.toHaveTextContent('Save changes');
+    expect(put).not.toHaveBeenCalled();
+    await actUi(() => dialogButton('Reload permissions').click());
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
 
   it('discards a role draft when the preview is based on a newer version', async () => {
     simulatePermissionReads();
