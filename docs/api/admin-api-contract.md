@@ -1748,6 +1748,17 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 - Response:
   - `ApiResponse<Void>` with `data = null`
 
+### Staff roles, GLOBAL permissions, and history
+
+- `GET /api/v1/admin/users/{id}/permissions` returns the permission snapshot, including `roles`, an opaque `version`, and each permission's `allowed`, `source`, `inheritedFrom`, `override`, and `reviewRequired` fields. `GET /api/v1/admin/permissions/me` returns the actor's effective permissions.
+- `POST /api/v1/admin/users/{id}/permissions/preview` accepts `{ roles }` and returns `version`, `changes` with `before` and `after` decisions, and `reviewRequired` permission codes. After review, PATCH the user with `{ roles, reason, permissionVersion }`, using the version returned by preview verbatim. `permissionVersion` remains optional for legacy PATCH callers.
+- `POST /api/v1/admin/users/{id}/permissions/{code}/override/preview` accepts `{ scope: { type: "GLOBAL", key: "" }, mode, version }` and returns `version`, `before`, and `after` with the effective results, source, and any review flag for the proposed override. Preview makes no changes to the account or its audit history.
+- `PUT /api/v1/admin/users/{id}/permissions/{code}/override` accepts the reviewed scope and mode, the version returned by preview, and a reason. `mode` is `ALLOW`, `DENY`, or `INHERIT` (remove the override). The PUT response returns the resulting effective permission snapshot.
+- Reasons must contain 1–500 characters after trimming. The server enforces delegation and rejects changes to the actor's own permissions. On `409 CONCURRENT_MODIFICATION`, reload and review a fresh snapshot before retrying. `403 FORBIDDEN` means the server denied the request.
+- Read paginated history at `GET /api/v1/admin/audit-logs?entityType=USER&entityId={id}` with effective `audit.read`. Audit `details` can be serialized JSON. Staff role and override events include before/after, reason, and any scope or revoked overrides recorded by the server.
+
+[Backend Staff permissions contract](https://github.com/NguyenVanLoc2002/ecommerce-backend/blob/dev/docs/staff-permissions.md)
+
 ---
 
 ## 12. Promotion

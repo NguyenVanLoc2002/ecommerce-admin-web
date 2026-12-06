@@ -181,6 +181,9 @@ export const queryKeys = {
     list: (params: object) =>
       [...queryKeys.users.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.users.all, 'detail', id] as const,
+    permissions: (id: EntityKey) => [...queryKeys.users.detail(id), 'permissions'] as const,
+    sessionPermissions: (id: EntityKey) =>
+      [...queryKeys.users.all, 'sessionPermissions', id] as const,
   },
 
   customers: {

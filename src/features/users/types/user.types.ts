@@ -52,4 +52,5 @@ export interface UpdateUserRequest {
   status?: AdminUserStatus;
   roles?: AssignableAdminUserRole[];
   reason?: string;
+  permissionVersion?: string;
 }

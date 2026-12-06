@@ -1,0 +1,296 @@
+// @vitest-environment node
+
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { ApiResponse, PaginatedResponse } from '@/shared/types/api.types';
+import type { AuditLogDetails } from '@/features/audit-log';
+import { GLOBAL_SCOPE } from '../types/staffPermission.types';
+import type {
+  OverrideMode,
+  StaffOverridePreview,
+  StaffPermissions,
+  StaffRolePreview,
+} from '../types/staffPermission.types';
+import type { AdminUser, AssignableAdminUserRole } from '../types/user.types';
+
+const API = 'http://localhost:8080/api/v1';
+const USERS = '/admin/users';
+const SUPER_ADMIN_EMAIL = 'staff-permissions-ci@example.test';
+
+function request(path: string, token = '', method = 'GET', body?: object) {
+  return fetch(API + path, {
+    method,
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(body && { 'Content-Type': 'application/json' }),
+    },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+async function payload<T>(response: Response, status = 200) {
+  const body = (await response.json()) as ApiResponse<T>;
+  expect(response.status, body.message).toBe(status);
+  return body.data;
+}
+
+async function login(email: string) {
+  const { tokens } = await payload<{ tokens: { accessToken: string } }>(
+    await request('/auth/login', '', 'POST', { email, password: 'AdminFixture123' }),
+  );
+  return tokens.accessToken;
+}
+
+async function createStaff(token: string, roles: AssignableAdminUserRole[]) {
+  return payload<AdminUser>(
+    await request(USERS, token, 'POST', {
+      email: `staff-permissions-${crypto.randomUUID()}@example.test`,
+      password: 'AdminFixture123',
+      firstName: 'Permissions QA',
+      roles,
+      reason: 'Create an isolated staff permissions fixture',
+    }),
+    201,
+  );
+}
+
+function override(
+  id: string,
+  code: string,
+  token: string,
+  mode: OverrideMode,
+  version: string,
+  reason: string,
+) {
+  return request(`${USERS}/${id}/permissions/${code}/override`, token, 'PUT', {
+    scope: GLOBAL_SCOPE,
+    mode,
+    version,
+    reason,
+  });
+}
+
+function readPermissions(id: string, token: string) {
+  return request(`${USERS}/${id}/permissions`, token).then((response) =>
+    payload<StaffPermissions>(response),
+  );
+}
+
+function previewOverride(
+  id: string,
+  code: string,
+  token: string,
+  mode: OverrideMode,
+  version: string,
+) {
+  return request(`${USERS}/${id}/permissions/${code}/override/preview`, token, 'POST', {
+    scope: GLOBAL_SCOPE,
+    mode,
+    version,
+  });
+}
+
+describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
+  'AW #69 with the isolated backend',
+  () => {
+    let admin: string;
+    let otherSession: string;
+
+    beforeAll(async () => {
+      [admin, otherSession] = await Promise.all([
+        login(SUPER_ADMIN_EMAIL),
+        login(SUPER_ADMIN_EMAIL),
+      ]);
+    }, 20_000);
+
+    it('inherits multiple role grants, applies DENY in an existing session, restores inheritance, and records before/after', async () => {
+      const staff = await createStaff(admin, ['ADMIN', 'STAFF']);
+      const staffSession = await login(staff.email);
+      const code = 'brand.read';
+      const initial = await readPermissions(staff.id, admin);
+      expect(initial.roles).toEqual(expect.arrayContaining(['ADMIN', 'STAFF']));
+      const inherited = initial.permissions.find((row) => row.code === code);
+      expect(inherited).toMatchObject({
+        source: 'ROLE',
+        allowed: true,
+        override: null,
+      });
+      expect(inherited?.inheritedFrom).toEqual(expect.arrayContaining(['ADMIN', 'STAFF']));
+      expect((await request('/admin/brands', staffSession)).status).toBe(200);
+
+      const denyPreview = await payload<StaffOverridePreview>(
+        await previewOverride(staff.id, code, admin, 'DENY', initial.version),
+      );
+      expect(denyPreview.before).toEqual(inherited);
+      expect(denyPreview.after).toMatchObject({ allowed: false, source: 'DENY', override: 'DENY' });
+      expect(await readPermissions(staff.id, admin)).toEqual(initial);
+      expect((await request('/admin/brands', staffSession)).status).toBe(200);
+
+      const deny = await payload<StaffPermissions>(
+        await override(
+          staff.id,
+          code,
+          admin,
+          'DENY',
+          denyPreview.version,
+          'Revoke access during testing',
+        ),
+      );
+      expect(deny.permissions.find((row) => row.code === code)).toMatchObject({
+        source: 'DENY',
+        allowed: false,
+        override: 'DENY',
+      });
+      expect((await request('/admin/brands', staffSession)).status).toBe(403);
+
+      const stalePreview = await previewOverride(
+        staff.id,
+        code,
+        otherSession,
+        'INHERIT',
+        initial.version,
+      );
+      expect(stalePreview.status).toBe(409);
+      expect(await stalePreview.json()).toMatchObject({ code: 'CONCURRENT_MODIFICATION' });
+
+      const stale = await override(
+        staff.id,
+        code,
+        otherSession,
+        'ALLOW',
+        initial.version,
+        'Attempt based on an older view',
+      );
+      expect(stale.status).toBe(409);
+      expect(await stale.json()).toMatchObject({ code: 'CONCURRENT_MODIFICATION' });
+      const inheritPreview = await payload<StaffOverridePreview>(
+        await previewOverride(staff.id, code, otherSession, 'INHERIT', deny.version),
+      );
+      expect(inheritPreview.before).toEqual(denyPreview.after);
+      expect(inheritPreview.after).toEqual(denyPreview.before);
+      const restored = await payload<StaffPermissions>(
+        await override(
+          staff.id,
+          code,
+          otherSession,
+          'INHERIT',
+          inheritPreview.version,
+          'Restore role inheritance',
+        ),
+      );
+      expect(restored.permissions.find((row) => row.code === code)).toMatchObject({
+        source: 'ROLE',
+        allowed: true,
+        override: null,
+      });
+      expect((await request('/admin/brands', staffSession)).status).toBe(200);
+
+      const audit = await payload<
+        PaginatedResponse<{ actor: string; entityId: string; details: AuditLogDetails }>
+      >(
+        await request(
+          `/admin/audit-logs?entityType=USER&entityId=${staff.id}&action=STAFF_PERMISSION_OVERRIDE_CHANGED`,
+          admin,
+        ),
+      );
+      expect(audit.items).toHaveLength(2);
+      for (const entry of audit.items)
+        expect(entry).toMatchObject({ actor: SUPER_ADMIN_EMAIL, entityId: staff.id });
+      const changes = audit.items.map(
+        ({ details }) => JSON.parse(String(details)) as { reason: string },
+      );
+      expect(changes.find(({ reason }) => reason === 'Revoke access during testing')).toMatchObject(
+        {
+          code,
+          scope: GLOBAL_SCOPE,
+          before: { allowed: true },
+          after: { allowed: false },
+        },
+      );
+      expect(changes.find(({ reason }) => reason === 'Restore role inheritance')).toMatchObject({
+        code,
+        scope: GLOBAL_SCOPE,
+        before: { override: 'DENY' },
+        after: { override: null },
+      });
+    }, 25_000);
+
+    it('previews role changes, identifies an override to review, and requires a fresh version and reason', async () => {
+      const staff = await createStaff(admin, ['ADMIN', 'STAFF']);
+      const initial = await readPermissions(staff.id, admin);
+      await payload<StaffPermissions>(
+        await override(
+          staff.id,
+          'inventory.write',
+          admin,
+          'ALLOW',
+          initial.version,
+          'Grant access during transition',
+        ),
+      );
+      const previewRoles = () =>
+        request(`${USERS}/${staff.id}/permissions/preview`, admin, 'POST', {
+          roles: ['STAFF'],
+        }).then((response) => payload<StaffRolePreview>(response));
+      const first = await previewRoles();
+      expect(first.reviewRequired).toContain('inventory.write');
+      expect(first.changes.find(({ after }) => after.code === 'inventory.write')).toMatchObject({
+        before: { source: 'ALLOW', override: 'ALLOW' },
+        after: { source: 'ROLE_LIMIT', override: null, allowed: false },
+      });
+      await payload<StaffPermissions>(
+        await override(
+          staff.id,
+          'brand.read',
+          otherSession,
+          'DENY',
+          first.version,
+          'Concurrent update',
+        ),
+      );
+      const save = (permissionVersion: string, reason: string) =>
+        request(`${USERS}/${staff.id}`, admin, 'PATCH', {
+          roles: ['STAFF'],
+          permissionVersion,
+          reason,
+        });
+      expect((await save(first.version, 'Change to staff')).status).toBe(409);
+      const fresh = await previewRoles();
+      expect(fresh.version).not.toBe(first.version);
+      expect((await save(fresh.version, '  ')).status).toBe(422);
+      expect(await payload<AdminUser>(await save(fresh.version, 'Change to staff'))).toMatchObject({
+        roles: ['STAFF'],
+      });
+      const final = await readPermissions(staff.id, admin);
+      expect(final.permissions.find(({ code }) => code === 'inventory.write')).toMatchObject({
+        allowed: false,
+        override: null,
+      });
+      expect(final.permissions.find(({ code }) => code === 'brand.read')).toMatchObject({
+        allowed: false,
+        override: 'DENY',
+      });
+    }, 25_000);
+
+    it('rejects self-management and an override without a reason', async () => {
+      const own = await payload<StaffPermissions>(await request('/admin/permissions/me', admin));
+      expect(
+        (await override(own.userId, 'brand.read', admin, 'ALLOW', own.version, 'Self assignment'))
+          .status,
+      ).toBe(403);
+      expect(
+        (
+          await request(`${USERS}/${own.userId}/permissions/preview`, admin, 'POST', {
+            roles: ['ADMIN'],
+          })
+        ).status,
+      ).toBe(403);
+      const staff = await createStaff(admin, ['STAFF']);
+      const target = await readPermissions(staff.id, admin);
+      expect(
+        (await override(staff.id, 'brand.read', admin, 'DENY', target.version, '   ')).status,
+      ).toBe(422);
+      expect((await readPermissions(staff.id, admin)).version).toBe(target.version);
+    }, 20_000);
+  },
+);
