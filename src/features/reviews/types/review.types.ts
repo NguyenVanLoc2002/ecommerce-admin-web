@@ -24,6 +24,11 @@ export type ReviewMedia = {
   durationMillis?: number;
 };
 
+export type ReviewPermissions = {
+  active: boolean;
+  permissions: Array<{ code: string; allowed: boolean }>;
+};
+
 export interface Review extends SoftDeletableRecord {
   id: EntityId;
   customerId: EntityId;

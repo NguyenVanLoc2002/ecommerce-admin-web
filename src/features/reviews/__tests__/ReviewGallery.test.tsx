@@ -95,10 +95,12 @@ describe('ReviewGallery', () => {
       'video',
       expect.any(AbortSignal),
     );
-    act(() =>
-      document.activeElement?.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      ),
+    await act(() =>
+      Promise.resolve().then(() => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+      }),
     );
     expect(document.activeElement).toBe(button('View 2 more attachments'));
     expect(container.querySelector('video')).toBeNull();

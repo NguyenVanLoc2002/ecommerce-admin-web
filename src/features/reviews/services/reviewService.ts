@@ -2,7 +2,12 @@ import { apiClient, requestBlob } from '@/shared/lib/axios';
 import type { EntityId, PaginatedResponse } from '@/shared/types/api.types';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import { toSoftDeleteQuery } from '@/shared/utils/softDelete';
-import type { Review, ReviewListParams, UpdateReviewStatusRequest } from '../types/review.types';
+import type {
+  Review,
+  ReviewListParams,
+  ReviewPermissions,
+  UpdateReviewStatusRequest,
+} from '../types/review.types';
 
 export type ReviewMediaVariant = 'thumbnail' | 'image' | 'video';
 
@@ -17,6 +22,9 @@ export const reviewService = {
     }),
 
   getById: (id: EntityId) => apiClient.get<Review>(`/admin/reviews/${id}`),
+
+  getPermissions: (signal: AbortSignal) =>
+    apiClient.get<ReviewPermissions>('/admin/permissions/me', { signal }),
 
   async getMedia(
     id: EntityId,

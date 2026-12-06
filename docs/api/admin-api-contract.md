@@ -1969,6 +1969,7 @@ The following are enforced by `AdminUserService` and return `403 FORBIDDEN`:
 
 The Admin Review screen uses the following routes. The backend checks `review.read` for reads and `review.write` for moderation.
 
+- `GET /api/v1/admin/permissions/me` returns effective permissions for the current staff session. The screen uses `review.write` to show moderation controls.
 - `GET /api/v1/admin/reviews` returns a review page. It accepts `status`, `productId`, `customerId`, `minRating`, `maxRating`, `isDeleted`, `includeDeleted`, `page`, `size`, `sort` and `direction`.
 - `GET /api/v1/admin/reviews/{id}` returns the review detail.
 - `PATCH /api/v1/admin/reviews/{id}/status` accepts `status` (`APPROVED` or `REJECTED`) and optional `adminNote` (up to 500 characters). A review already processed by the server returns `409 REVIEW_ALREADY_MODERATED`.

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { usePermission } from '@/constants/permissions';
 import { queryKeys } from '@/constants/queryKeys';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
+import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import type { RowSelectionState } from '@/shared/components/table/types';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
@@ -14,6 +14,7 @@ import { ReviewDrawer } from '../components/ReviewDrawer';
 import { ReviewTable } from '../components/ReviewTable';
 import { isReviewConflict, useModerateReview } from '../hooks/useModerateReview';
 import { usePendingReviews } from '../hooks/usePendingReviews';
+import { useReviewModerationPermission } from '../hooks/useReviewModerationPermission';
 import type { Review, ReviewListParams, UpdateReviewStatusRequest } from '../types/review.types';
 
 const DEFAULT_FILTERS: ReviewListParams = {
@@ -44,7 +45,8 @@ export function ReviewModerationPage() {
   const listRef = useRef<HTMLDivElement>(null);
   const lastReviewId = useRef<string>();
   const actionInFlight = useRef(false);
-  const canWrite = usePermission('reviews', 'write');
+  const moderationPermission = useReviewModerationPermission();
+  const canWrite = moderationPermission.isSuccess && moderationPermission.data;
   const setSidebarOpen = useUiStore((store) => store.setSidebarOpen);
   const queryClient = useQueryClient();
   const moderation = useModerateReview();
@@ -119,6 +121,8 @@ export function ReviewModerationPage() {
         if (reviewId !== review.id) selectReview(review.id);
         await refreshReviews();
       } else {
+        if (error instanceof AppError && error.code === 'FORBIDDEN')
+          void moderationPermission.refetch();
         toast.error(error instanceof Error ? error.message : 'Unable to moderate the review.');
       }
     } finally {
@@ -171,6 +175,13 @@ export function ReviewModerationPage() {
           title="Review Moderation"
           description="Approve or reject customer reviews before they appear on the storefront."
         />
+        {moderationPermission.isError && (
+          <ErrorCard
+            className="rounded-md border border-gray-200 py-3"
+            message="Unable to check your moderation permission."
+            onRetry={() => void moderationPermission.refetch()}
+          />
+        )}
         <ReviewTable
           data={data}
           isLoading={isLoading}
