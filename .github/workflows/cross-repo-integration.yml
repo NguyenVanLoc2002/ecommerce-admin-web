@@ -9,8 +9,8 @@ permissions:
 
 jobs:
   commerce-integration:
-    uses: NguyenVanLoc2002/ecommerce-customer-web/.github/workflows/cross-repo-integration.yml@4175859414b9e165e48820c09c20c528d7ba9107
+    uses: NguyenVanLoc2002/ecommerce-customer-web/.github/workflows/cross-repo-integration.yml@0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
     with:
-      customer_sha: 4175859414b9e165e48820c09c20c528d7ba9107
-      backend_sha: 1bcf01fd45346a6b3875047b31fc65790e5674ea
+      customer_sha: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+      backend_sha: 9813fdd5462124b63d4f5f4d7461f44ca5389409
       admin_sha: ${{ github.event.pull_request.head.sha }}
