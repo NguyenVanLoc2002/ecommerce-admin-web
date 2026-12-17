@@ -31,19 +31,39 @@ function truncateId(value: string): string {
 
 export function CategoryForm({ category, categories, isSubmitting, onSubmit, onDirtyChange, onUploadingChange }: CategoryFormProps) {
   const isEditMode = category !== undefined;
+  const blockedParentIds = useMemo(() => {
+    const blocked = new Set<string>();
+    if (!category?.id) return blocked;
+
+    const childrenById = new Map<string, string[]>();
+    for (const item of categories) {
+      if (!item.parentId) continue;
+      const children = childrenById.get(item.parentId) ?? [];
+      children.push(item.id);
+      childrenById.set(item.parentId, children);
+    }
+
+    const queue = [category.id];
+    for (const id of queue) {
+      if (blocked.has(id)) continue;
+      blocked.add(id);
+      queue.push(...(childrenById.get(id) ?? []));
+    }
+    return blocked;
+  }, [categories, category?.id]);
+
   const parentOptions = useMemo(() => {
     const options = categories
-      .filter((item) => item.id !== category?.id && !item.isDeleted)
-      .slice()
+      .filter((item) => !blockedParentIds.has(item.id) && !item.isDeleted)
       .sort((left, right) => left.name.localeCompare(right.name))
       .map((item) => ({ value: item.id, label: item.name }));
 
-    if (category?.parentId && !options.some((option) => option.value === category.parentId)) {
-      options.unshift({ value: category.parentId, label: `Current parent (${truncateId(category.parentId)})` });
+    if (category?.parentId && !blockedParentIds.has(category.parentId) && !options.some((option) => option.value === category.parentId)) {
+      options.unshift({ value: category.parentId, label: `Danh mục cha hiện tại (${truncateId(category.parentId)})` });
     }
 
     return [{ value: '', label: 'Danh mục gốc' }, ...options];
-  }, [categories, category?.id, category?.parentId]);
+  }, [categories, blockedParentIds, category?.parentId]);
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -79,6 +99,10 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
 
   const handleSubmit = form.handleSubmit(async (values) => {
     clearErrors();
+    if (values.parentId && blockedParentIds.has(values.parentId)) {
+      setError('parentId', { message: 'Danh mục cha không thể là danh mục này hoặc danh mục con.' });
+      return;
+    }
     try {
       await onSubmit(values);
       form.reset(values);

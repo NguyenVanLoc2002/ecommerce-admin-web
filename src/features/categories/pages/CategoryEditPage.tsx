@@ -54,7 +54,7 @@ export function CategoryEditPage() {
     if (isDirty) {
       const confirmed = await confirm({
         title: 'Hủy thay đổi chưa lưu?',
-        description: 'Your category changes have not been saved.',
+        description: 'Thay đổi của danh mục chưa được lưu.',
         confirmLabel: 'Hủy thay đổi',
         variant: 'destructive',
       });
