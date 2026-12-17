@@ -24,3 +24,8 @@ Browser kiểm tra role, quyền giữ tồn, đăng nhập/deep link, refresh v
 - Lần CI đầu frontend, image và ui fail. Test cấu hình Node mới cần DOM types cho callback Playwright phía browser. Đã bổ sung lib và chạy lại pipeline theo commit mới. Trạng thái từng job xem trên PR.
 
 [PR #97](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/pull/97) · [CI lần đầu](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/actions/runs/50041719018)
+
+## Sửa lỗi từ kiểm thử
+
+- Smoke 390 px với Backend cách ly phát hiện bộ lọc đối tác vận chuyển rộng 504 px khi nằm trong trang 390 px. TableToolbar dùng flex wrap cho nhóm filter và action. Bổ sung ca Playwright để giữ ba Select trong viewport.
+- Job image và UI chạy đạt sau khi thêm DOM types. Job frontend lần hai còn quy tắc import type của axe, đã chuyển sang import type tường minh. Kết quả lần cuối theo commit mới nhất trên PR.

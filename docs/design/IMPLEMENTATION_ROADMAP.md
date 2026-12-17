@@ -1,6 +1,6 @@
 # Implementation Readiness · Roadmap
 
-Dừng tại checkpoint duyệt Phase 4 và Wave 0. Wave 1/2 có thể chuẩn bị song song sau foundation, nhưng tích hợp tồn theo SKU và workflow Sales cần mapping Catalog ổn định. Existing và BACKEND_READY tiếp tục đi trước các chức năng chờ hợp đồng. [Mapping](DESIGN_TO_CODE_MAPPING.csv) · [Phụ thuộc Backend](BACKEND_GAP_MATRIX.md)
+Dừng tại checkpoint duyệt Phase 4 và Wave 0. Wave 1/2 có thể chuẩn bị song song sau foundation, nhưng tích hợp tồn theo SKU và workflow Sales cần mapping Catalog ổn định. Existing và BACKEND_READY tiếp tục đi trước các chức năng chờ hợp đồng. Mapping DESIGN_TO_CODE_MAPPING.csv trong gói khóa · [Phụ thuộc Backend](BACKEND_GAP_MATRIX.md)
 
 | Wave | Phạm vi PR / việc chính | Phụ thuộc | Acceptance và test plan | Điều kiện rollback |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Dừng tại checkpoint duyệt Phase 4 và Wave 0. Wave 1/2 có thể chuẩn b
 | 7 Enhancements Backend | PR theo từng hợp đồng FIN, REF ngoài Return, EXC, LOY-107, RET-P103, Product precondition hoặc quyền Shipping Policy mới nếu duyệt. | Chốt quyết định từng nhóm; audit DTO, migration, auth, concurrent writes và customer compatibility. | Contract/integration staging, feature flags, payload/perf, idempotency và tất cả kịch bản phi happy path. | API additive tương thích. Tắt feature trước, rollback UI/flag, giữ dữ liệu phát sinh và backfill có thể phục hồi. |
 | 8 Integration & Staging | PR test/config nhỏ theo nhu cầu, release candidate pin exact SHA ba repo. | Các wave nằm trong phạm vi rollout, danh sách blocking còn mở được chủ dự án xử lý. | Pass UI thật, screenshot/diff, e2e/permissions, API integration và perf. Chạy diễn tập rollback trên staging. | Không promote nếu UI/runtime chưa đạt; quay lại release candidate ổn định. |
 
-Wave 0 là wave đầu tiên đề nghị phê duyệt. API/rollout nhạy cảm vẫn qua checkpoint riêng. [Kế hoạch issue](GITHUB_ISSUE_PLAN.md) · [Release và rollback](RELEASE_AND_ROLLBACK_PLAN.md)
+Wave 0 là wave đầu tiên đề nghị phê duyệt. API/rollout nhạy cảm vẫn qua checkpoint riêng. [Issue triển khai](WAVE_0_IMPLEMENTATION_REPORT.md#github) · RELEASE_AND_ROLLBACK_PLAN.md trong gói khóa
 
 ## Phase 4 · Wave 0
 

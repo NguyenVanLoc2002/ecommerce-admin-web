@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import type axeCore from 'axe-core';
 import { fixtureApi } from './wave-0-fixtures';
 
 const require = createRequire(import.meta.url);
@@ -143,8 +144,17 @@ test('axe checks account menu accessibility', async ({ page }) => {
   const menu = page.getByRole('menu', { name: 'Tài khoản Minh Anh' });
   await expect(menu).toBeVisible();
   const violations = await menu.evaluate(async (element) => {
-    const axe = (window as unknown as { axe: typeof import('axe-core') }).axe;
+    const axe = (window as unknown as { axe: typeof axeCore }).axe;
     return (await axe.run(element, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations;
   });
   expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+});
+
+test('shipping provider filters wrap inside the viewport at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixtureApi(page);
+  await page.goto('/integrations/shipping-providers');
+  await expect(page.getByRole('heading', { name: 'Shipping Provider Integrations' })).toBeVisible();
+  await expect(page.getByRole('combobox').filter({ hasText: 'All providers' })).toBeVisible();
+  await noPageOverflow(page);
 });
