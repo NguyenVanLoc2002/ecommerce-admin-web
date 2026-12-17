@@ -1,3 +1,4 @@
+import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -86,7 +87,7 @@ export function CategoryEditPage() {
 
   return (
     <AdminLayout>
-      <div className="mx-auto w-full max-w-5xl space-y-6 p-6 pb-28">
+      <div className="mx-auto w-full max-w-5xl space-y-6 sm:p-6">
         <PageHeader
           title={isEditMode ? 'Edit category' : 'New category'}
           description={isEditMode ? 'Update its hierarchy, presentation, and visibility.' : 'Create a place for customers to browse related products.'}
@@ -110,19 +111,13 @@ export function CategoryEditPage() {
             onDirtyChange={setIsDirty}
           />
         )}
-      </div>
-
-      {(!isEditMode || Boolean(category)) && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white shadow-[0_-8px_16px_-16px_rgba(15,23,42,0.35)] lg:left-64">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-            <p className="text-sm font-medium text-gray-700">{isDirty ? 'Unsaved changes' : isEditMode ? 'All changes saved' : 'Ready to create'}</p>
-            <div className="flex flex-wrap items-center gap-3">
+        {(!isEditMode || Boolean(category)) && (
+          <FormFooter status={isDirty ? 'Unsaved changes' : isEditMode ? 'All changes saved' : 'Ready to create'}>
               <Button type="button" variant="secondary" onClick={() => void requestNavigation(routes.categories.list)} disabled={isSubmitting || isUploading}>Cancel</Button>
               <Button type="submit" form="category-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>{isSubmitting ? 'Saving...' : isUploading ? 'Uploading image…' : isEditMode ? 'Save changes' : 'Create category'}</Button>
-            </div>
-          </div>
-        </div>
-      )}
+          </FormFooter>
+        )}
+      </div>
     </AdminLayout>
   );
 }

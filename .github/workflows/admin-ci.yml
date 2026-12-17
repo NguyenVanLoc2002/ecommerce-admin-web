@@ -109,16 +109,41 @@ jobs:
             ${{ runner.temp }}/admin-image.iid
             ${{ runner.temp }}/admin-smoke.log
 
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: /api/v1
+          VITE_APP_TITLE: LOCEN Studio Admin
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: admin-ui-chromium
+          path: test-results/playwright/
+
   admin-ci:
     if: ${{ always() }}
-    needs: [frontend, tests, image]
+    needs: [frontend, tests, image, ui]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       FRONTEND: ${{ needs.frontend.result }}
       TESTS: ${{ needs.tests.result }}
       IMAGE: ${{ needs.image.result }}
+      UI: ${{ needs.ui.result }}
     steps:
       - run: |
-          printf 'frontend=%s tests=%s image=%s\n' "$FRONTEND" "$TESTS" "$IMAGE"
-          test "$FRONTEND" = success && test "$TESTS" = success && test "$IMAGE" = success
+          printf 'frontend=%s tests=%s image=%s ui=%s\n' "$FRONTEND" "$TESTS" "$IMAGE" "$UI"
+          test "$FRONTEND" = success && test "$TESTS" = success && test "$IMAGE" = success && test "$UI" = success

@@ -1,10 +1,16 @@
-const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+import { DISPLAY_LOCALE, DISPLAY_TIME_ZONE, MISSING_VALUE } from './displayFormat';
+
+type DisplayDate = string | Date | null | undefined;
+
+const DATE_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
 });
 
-const DATETIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+const DATETIME_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -12,7 +18,8 @@ const DATETIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   minute: '2-digit',
 });
 
-const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -21,23 +28,31 @@ const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   second: '2-digit',
 });
 
-const RELATIVE_FORMATTER = new Intl.RelativeTimeFormat('vi-VN', { numeric: 'auto' });
+const RELATIVE_FORMATTER = new Intl.RelativeTimeFormat(DISPLAY_LOCALE, { numeric: 'auto' });
 
-export function formatDate(date: string | Date): string {
-  return DATE_FORMATTER.format(new Date(date));
+function formatDisplayDate(date: DisplayDate, formatter: Intl.DateTimeFormat): string {
+  if (date == null) return MISSING_VALUE;
+  const value = new Date(date);
+  return Number.isNaN(value.getTime()) ? MISSING_VALUE : formatter.format(value);
 }
 
-export function formatDateTime(date: string | Date): string {
-  return DATETIME_FORMATTER.format(new Date(date));
+export function formatDate(date: DisplayDate): string {
+  return formatDisplayDate(date, DATE_FORMATTER);
 }
 
-export function formatDateTimeSeconds(date: string | Date): string {
-  return DATETIME_SECONDS_FORMATTER.format(new Date(date));
+export function formatDateTime(date: DisplayDate): string {
+  return formatDisplayDate(date, DATETIME_FORMATTER);
 }
 
-export function formatRelativeTime(date: string | Date): string {
+export function formatDateTimeSeconds(date: DisplayDate): string {
+  return formatDisplayDate(date, DATETIME_SECONDS_FORMATTER);
+}
+
+export function formatRelativeTime(date: DisplayDate): string {
+  if (date == null) return MISSING_VALUE;
   const now = Date.now();
   const target = new Date(date).getTime();
+  if (Number.isNaN(target)) return MISSING_VALUE;
   const diffMs = target - now;
   const diffSeconds = Math.round(diffMs / 1000);
   const diffMinutes = Math.round(diffSeconds / 60);

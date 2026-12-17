@@ -90,7 +90,7 @@ export function ToastContainer() {
   return (
     <div
       aria-label="Notifications"
-      className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2"
+      className="fixed bottom-4 right-4 max-w-[calc(100vw-2rem)] z-toast flex flex-col gap-2"
     >
       {visible.map((t) => (
         <ToastItem key={t.id} toast={t} />

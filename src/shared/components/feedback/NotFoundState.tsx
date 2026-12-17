@@ -13,9 +13,11 @@ export function NotFoundState({
 }: NotFoundStateProps) {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-      <FileQuestion className="mb-4 h-12 w-12 text-gray-300" aria-hidden />
-      <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+    <div className="flex flex-col items-center justify-center px-4 py-12 sm:py-16 text-center">
+      <span className="mb-3 grid size-[50px] place-items-center rounded-lg bg-primary-50 text-primary-700" aria-hidden>
+        <FileQuestion className="size-6" />
+      </span>
+      <h2 className="text-lg font-semibold text-ink">{title}</h2>
       <p className="mt-2 text-sm text-gray-500 max-w-sm">{message}</p>
       <Button variant="secondary" size="sm" className="mt-6" onClick={() => navigate(-1)}>
         Go back
