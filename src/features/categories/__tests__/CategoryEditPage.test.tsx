@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { CategoryEditPage } from '../pages/CategoryEditPage';
 
+vi.mock('@/features/products/hooks/useCatalogWriteAccess', () => ({ useCatalogWriteAccess: () => ({ canWrite: true }) }));
+
 const { useCategoryMock } = vi.hoisted(() => ({ useCategoryMock: vi.fn() }));
 
 vi.mock('../hooks/useCategory', () => ({ useCategory: useCategoryMock }));

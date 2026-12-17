@@ -1,3 +1,4 @@
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
@@ -36,6 +37,10 @@ export function ProductVariantsPage() {
         </div>
       </AdminLayout>
     );
+  }
+
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
   }
 
   if (isNotFound) {

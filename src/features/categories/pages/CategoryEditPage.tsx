@@ -1,3 +1,5 @@
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +33,7 @@ const PARENT_CATEGORY_PARAMS: CategoryListParams = {
 export function CategoryEditPage() {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
+  const access = useCatalogWriteAccess('category');
   const { confirm } = useConfirmDialog();
   const [isDirty, setIsDirty] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -61,6 +64,7 @@ export function CategoryEditPage() {
   };
 
   const handleSubmit = async (values: CategoryFormValues) => {
+    if (!access.canWrite) return;
     const payload = {
       ...(values.returnPolicy ? { returnPolicy: values.returnPolicy } : {}),
       parentId: values.parentId,
@@ -90,7 +94,7 @@ export function CategoryEditPage() {
     <AdminLayout>
       <div className="min-w-0 space-y-5">
         <PageHeader
-          title={isEditMode ? 'Chỉnh sửa danh mục' : 'Tạo danh mục'}
+          title={isEditMode ? (access.canWrite ? 'Chỉnh sửa danh mục' : 'Chi tiết danh mục') : 'Tạo danh mục'}
           description={isEditMode ? 'Update its hierarchy, presentation, and visibility.' : 'Create a place for customers to browse related products.'}
           actions={
             <Button variant="secondary" size="sm" onClick={() => void requestNavigation(routes.categories.list)} leftIcon={<ArrowLeft className="h-4 w-4" />}>
@@ -102,17 +106,23 @@ export function CategoryEditPage() {
         {isEditMode && isLoading && <SkeletonForm fields={7} />}
         {isNotFound && <NotFoundState title="Không tìm thấy danh mục" message="Danh mục không tồn tại hoặc đã bị xóa." />}
         {isEditMode && isError && !isNotFound && <ErrorCard onRetry={() => void refetch()} />}
-        {(!isEditMode || (!isLoading && !isError && category)) && (
+        {access.isLoading && <SkeletonForm fields={4} />}
+        {access.isError && <ErrorCard onRetry={() => void access.refetch()} />}
+        {!isEditMode && !access.canWrite && !access.isLoading && !access.isError && <ForbiddenState />}
+        {isEditMode && category && !access.canWrite && !access.isLoading && (
+          <p role="status" className="text-sm text-muted">Bạn chỉ có quyền xem danh mục này.</p>
+        )}
+        {(!access.isLoading && ((isEditMode && !isError && category) || (!isEditMode && access.canWrite))) && (
           <CategoryForm
             category={category}
             categories={parentCategoryData?.items ?? []}
-            isSubmitting={isSubmitting}
+            isSubmitting={isSubmitting || !access.canWrite}
             onUploadingChange={setIsUploading}
             onSubmit={handleSubmit}
             onDirtyChange={setIsDirty}
           />
         )}
-        {(!isEditMode || Boolean(category)) && (
+        {access.canWrite && (!isEditMode || Boolean(category)) && (
           <FormFooter status={isDirty ? 'Có thay đổi chưa lưu' : isEditMode ? 'Đã lưu' : 'Sẵn sàng tạo'}>
               <Button type="button" variant="secondary" onClick={() => void requestNavigation(routes.categories.list)} disabled={isSubmitting || isUploading}>Hủy</Button>
               <Button type="submit" form="category-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>{isSubmitting ? 'Đang lưu…' : isUploading ? 'Đang tải ảnh lên…' : isEditMode ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>

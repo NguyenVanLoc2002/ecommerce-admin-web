@@ -162,3 +162,16 @@ test('shipping provider filters wrap inside the viewport at 390px', async ({ pag
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await noPageOverflow(page);
 });
+
+test('Catalog lists respect the Staff session write decision', async ({ page }) => {
+  await fixtureApi(page, 'STAFF', true, false);
+  await page.goto('/brands');
+  await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Bạn chỉ có quyền xem.');
+  await expect(page.getByRole('row', { name: /LOCEN Studio/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tạo thương hiệu' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thao tác' })).toHaveCount(0);
+  await page.goto('/categories/new');
+  await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
+  await expect(page.locator('button[form="category-form"]')).toHaveCount(0);
+});

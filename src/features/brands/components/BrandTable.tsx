@@ -1,4 +1,3 @@
-import { usePermission } from '@/constants/permissions';
 import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { Plus, Briefcase } from 'lucide-react';
@@ -87,6 +86,7 @@ interface BrandTableProps {
   onFiltersChange: (updates: Partial<BrandListParams>) => void;
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
+  canWrite: boolean;
   onEdit: (brand: Brand) => void;
   onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
   onQuickRead: (id: string) => Promise<Brand>;
@@ -103,13 +103,13 @@ export function BrandTable({
   onFiltersChange,
   sort,
   onSortChange,
+  canWrite,
   onEdit,
   onQuickSave,
   onQuickRead,
   onQuickConflictDismiss,
   onCreateNew,
 }: BrandTableProps) {
-  const canWrite = usePermission('brands', 'write');
   const columns = useMemo<ColumnDef<Brand>[]>(
     () => [
       {
@@ -174,14 +174,14 @@ export function BrandTable({
           <span className="whitespace-nowrap text-xs text-gray-500">{formatDate(row.original.createdAt)}</span>
         ),
       },
-      {
+      ...(canWrite ? [{
         id: 'actions',
         header: 'Thao tác',
         className: 'w-16',
         cell: ({ row }) => (
           <BrandRowActions brand={row.original} onEdit={onEdit} />
         ),
-      },
+      }] satisfies ColumnDef<Brand>[] : []),
     ],
     [canWrite, filters.deletedState, onEdit, onQuickSave, onQuickRead, onQuickConflictDismiss],
   );
@@ -211,11 +211,11 @@ export function BrandTable({
             />
           </>
         }
-        actions={
+        actions={canWrite ? (
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
             Tạo thương hiệu
           </Button>
-        }
+        ) : undefined}
       />
 
       <DataTable
@@ -236,7 +236,7 @@ export function BrandTable({
                   ? 'Adjust your filters or add a new brand.'
                   : 'Add brands to associate them with your products.'
             }
-            action={{ label: 'Tạo thương hiệu', onClick: onCreateNew }}
+            action={canWrite ? { label: 'Tạo thương hiệu', onClick: onCreateNew } : undefined}
           />
         }
       />

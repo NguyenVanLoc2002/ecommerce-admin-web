@@ -29,7 +29,7 @@ function paginated(items: unknown[]) {
   return { items, page: 0, size: 20, totalItems: items.length, totalPages: 1, hasNext: false, hasPrevious: false };
 }
 
-export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restored = true) {
+export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restored = true, catalogWrite = true) {
   let loggedIn = restored;
   let expire = false;
   const requests: string[] = [];
@@ -64,6 +64,9 @@ export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restore
 
     if (endpoint.endsWith('/reservation-warehouses')) {
       return profile === 'STAFF' ? reject(403, 'FORBIDDEN') : respond({ global: true, warehouseIds: [] });
+    }
+    if (endpoint === '/admin/permissions/me') {
+      return respond({ active: true, permissions: ['brand.write', 'category.write'].map((code) => ({ code, allowed: catalogWrite })) });
     }
     if (endpoint === '/admin/brands') return respond(paginated([row]));
     if (endpoint === '/admin/orders') return respond(paginated([order]));

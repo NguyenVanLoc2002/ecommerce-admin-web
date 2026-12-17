@@ -204,4 +204,16 @@ INSERT INTO user_roles (user_id, role_id)
 SELECT '9400000a-0000-4000-8000-000000000002', roles.id FROM roles WHERE roles.name = 'SUPER_ADMIN'
 ON DUPLICATE KEY UPDATE user_id = user_id;
 
+INSERT INTO users (id, email, password_hash, first_name, last_name, created_at, updated_at)
+SELECT '9400000a-0000-4000-8000-000000000003', 'catalog-readonly@example.test', admin_fixture.password_hash, 'Catalog', 'Read Only', NOW(), NOW()
+FROM users AS admin_fixture WHERE admin_fixture.email = 'admin-ci@example.test'
+ON DUPLICATE KEY UPDATE id = users.id;
+INSERT INTO user_roles (user_id, role_id)
+SELECT '9400000a-0000-4000-8000-000000000003', roles.id FROM roles WHERE roles.name = 'STAFF'
+ON DUPLICATE KEY UPDATE user_id = user_id;
+INSERT INTO staff_permission_overrides (user_id, permission_code, scope_type, scope_key, effect) VALUES
+  ('9400000a-0000-4000-8000-000000000003', 'category.write', 'GLOBAL', '', 'DENY'),
+  ('9400000a-0000-4000-8000-000000000003', 'brand.write', 'GLOBAL', '', 'DENY')
+ON DUPLICATE KEY UPDATE effect = VALUES(effect);
+
 COMMIT;

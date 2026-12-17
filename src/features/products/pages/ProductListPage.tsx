@@ -1,3 +1,4 @@
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, RefreshCw } from 'lucide-react';
@@ -88,7 +89,7 @@ export function ProductListPage() {
   const trimmedKeyword = rawKeyword.trim();
   const isKeywordDebouncing = trimmedKeyword !== (resolvedQuery.keyword ?? '');
 
-  const { data, isLoading, isFetching, isError, refetch } = useProducts(resolvedQuery.request);
+  const { data, isLoading, isFetching, isError, error, refetch } = useProducts(resolvedQuery.request);
   const bulkUpdateStatus = useBulkUpdateProductStatus();
   const bulkDelete = useBulkDeleteProducts();
   const reindexProductSearch = useReindexProductSearch();
@@ -220,6 +221,10 @@ export function ProductListPage() {
       toast.error(error instanceof Error ? error.message : 'Failed to rebuild search index.');
     }
   };
+
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
+  }
 
   return (
     <AdminLayout>

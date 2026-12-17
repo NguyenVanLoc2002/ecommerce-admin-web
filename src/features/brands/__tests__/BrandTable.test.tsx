@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SoftDeleteState } from '@/shared/types/api.types';
 import { BrandTable } from '../components/BrandTable';
 
-vi.mock('@/constants/permissions', () => ({ usePermission: () => true }));
 
 vi.mock('@/features/brands/components/BrandRowActions', () => ({
   BrandRowActions: () => React.createElement('div', null, 'Thao tác'),
@@ -53,6 +52,7 @@ describe('BrandTable', () => {
         onFiltersChange={() => {}}
         sort={undefined}
         onSortChange={() => {}}
+        canWrite
         onEdit={() => {}}
         onCreateNew={() => {}}
         onQuickRead={vi.fn()}

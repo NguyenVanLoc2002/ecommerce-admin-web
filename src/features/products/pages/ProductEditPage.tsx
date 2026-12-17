@@ -1,3 +1,4 @@
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -110,6 +111,10 @@ export function ProductEditPage() {
         </div>
       </AdminLayout>
     );
+  }
+
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
   }
 
   if (isNotFound) {

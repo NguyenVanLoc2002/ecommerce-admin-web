@@ -1,4 +1,3 @@
-import { usePermission } from '@/constants/permissions';
 import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FolderTree, ImageOff, Plus, Tag } from 'lucide-react';
@@ -109,6 +108,7 @@ interface CategoryTableProps {
   onFiltersChange: (updates: Partial<CategoryListParams>) => void;
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
+  canWrite: boolean;
   onEdit: (category: Category) => void;
   onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
   onQuickRead: (id: string) => Promise<Category>;
@@ -125,6 +125,7 @@ export function CategoryTable({
   onFiltersChange,
   sort,
   onSortChange,
+  canWrite,
   onEdit,
   onQuickSave,
   onQuickRead,
@@ -229,7 +230,6 @@ export function CategoryTable({
     });
   };
 
-  const canWrite = usePermission('categories', 'write');
   const columns = useMemo<ColumnDef<CategoryTableRow>[]>(
     () => [
       {
@@ -351,14 +351,14 @@ export function CategoryTable({
           </span>
         ),
       },
-      {
+      ...(canWrite ? [{
         id: 'actions',
         header: 'Thao tác',
         className: 'w-16',
         cell: ({ row }) => (
           <CategoryRowActions category={row.original.category} onEdit={onEdit} />
         ),
-      },
+      }] satisfies ColumnDef<CategoryTableRow>[] : []),
     ],
     [
       canWrite,
@@ -427,11 +427,11 @@ export function CategoryTable({
           />
         </div>
 
-        <div className="ml-auto flex items-end">
+        {canWrite && <div className="ml-auto flex items-end">
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
             Tạo danh mục
           </Button>
-        </div>
+        </div>}
       </div>
 
       <DataTable
@@ -452,7 +452,7 @@ export function CategoryTable({
                   ? 'Adjust your filters or add a new category.'
                   : 'Create your first category to organize your catalog.'
             }
-            action={{ label: 'Tạo danh mục', onClick: onCreateNew }}
+            action={canWrite ? { label: 'Tạo danh mục', onClick: onCreateNew } : undefined}
           />
         }
       />

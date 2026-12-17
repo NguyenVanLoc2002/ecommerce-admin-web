@@ -1,3 +1,4 @@
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useEffect, useState } from 'react';
 import { RETURN_POLICY_LABELS } from '@/shared/types/returnPolicy';
 import { AlertTriangle, ChevronRight, Film, ImageOff, Layers, Pencil } from 'lucide-react';
@@ -111,6 +112,10 @@ export function ProductDetailPage() {
         </div>
       </AdminLayout>
     );
+  }
+
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
   }
 
   if (isNotFound) {

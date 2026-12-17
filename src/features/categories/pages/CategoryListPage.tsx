@@ -1,3 +1,4 @@
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { queryKeys } from '@/constants/queryKeys';
@@ -27,6 +28,7 @@ const DEFAULT_FILTERS: CategoryListParams = {
 };
 
 export function CategoryListPage() {
+  const access = useCatalogWriteAccess('category');
   const navigate = useNavigate();
   const [filters, setFilters] = useTableFilters<CategoryListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
@@ -62,7 +64,13 @@ export function CategoryListPage() {
             description="Group products so customers can browse and filter."
           />
         </div>
+        {!access.isLoading && !access.canWrite && (
+          <p role="status" className="text-sm text-muted">
+            {access.isError ? 'Chưa xác minh được quyền chỉnh sửa.' : 'Bạn chỉ có quyền xem.'}
+          </p>
+        )}
         <CategoryTable
+          canWrite={access.canWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}

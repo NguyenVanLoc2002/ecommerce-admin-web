@@ -1,3 +1,4 @@
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
 import { useState } from 'react';
 import { queryKeys } from '@/constants/queryKeys';
 import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
@@ -28,6 +29,7 @@ const DEFAULT_FILTERS: BrandListParams = {
 };
 
 export function BrandListPage() {
+  const access = useCatalogWriteAccess('brand');
   const [filters, setFilters] = useTableFilters<BrandListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
   const [formOpen, setFormOpen] = useState(false);
@@ -116,7 +118,13 @@ export function BrandListPage() {
           <PageHeader title="Thương hiệu" description="Quản lý thương hiệu của sản phẩm." />
         </div>
 
+        {!access.isLoading && !access.canWrite && (
+          <p role="status" className="text-sm text-muted">
+            {access.isError ? 'Chưa xác minh được quyền chỉnh sửa.' : 'Bạn chỉ có quyền xem.'}
+          </p>
+        )}
         <BrandTable
+          canWrite={access.canWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}
@@ -134,7 +142,7 @@ export function BrandListPage() {
       </div>
 
       <BrandForm
-        open={formOpen}
+        open={formOpen && access.canWrite}
         onClose={closeForm}
         brand={editingBrand}
         isSubmitting={isSubmitting}
