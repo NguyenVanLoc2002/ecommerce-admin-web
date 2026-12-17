@@ -43,7 +43,7 @@ export function ProductAttributeRowActions({
     const ok = await confirm({
       title: 'Delete product attribute?',
       description: `"${attribute.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
 
@@ -86,7 +86,7 @@ export function ProductAttributeRowActions({
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -95,7 +95,7 @@ export function ProductAttributeRowActions({
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

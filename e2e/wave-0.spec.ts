@@ -46,34 +46,34 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768
     expect(requests.filter((request) => request.endsWith('/reservation-warehouses'))).toHaveLength(1);
 
     await page.goto('/brands');
-    await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
     const row = page.getByRole('row', { name: /LOCEN Studio/ });
-    const trigger = row.getByRole('button', { name: 'Row actions' });
+    const trigger = row.getByRole('button', { name: 'Thao tác' });
     await trigger.scrollIntoViewIfNeeded();
     const before = await row.boundingBox();
     await trigger.press('Enter');
-    await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toBeFocused();
+    await expect(page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true })).toBeFocused();
     expect((await row.boundingBox())?.height).toBe(before?.height);
-    const box = await page.getByRole('menu', { name: 'Row actions' }).boundingBox();
+    const box = await page.getByRole('menu', { name: 'Thao tác' }).boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? width)).toBeLessThanOrEqual(width);
     await noPageOverflow(page);
     await page.screenshot({ path: info.outputPath('row-menu.png'), animations: 'disabled' });
     await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeFocused();
+    await expect(page.getByRole('menuitem', { name: 'Xóa', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
 
     await trigger.press('Enter');
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Edit Brand' });
+    const dialog = page.getByRole('dialog', { name: 'Chỉnh sửa thương hiệu' });
     await expect(dialog).toBeVisible();
     const close = dialog.getByRole('button', { name: 'Đóng', exact: true });
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeFocused();
-    await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeInViewport();
     await page.screenshot({ path: info.outputPath('dialog.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -90,11 +90,11 @@ test('login preserves the deep URL, restores the session and signs out', async (
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/brands\?page=2/);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tài khoản Minh Anh' }).click();
   await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toHaveCount(0);
   expect(requests.filter((request) => request === 'POST /auth/logout')).toHaveLength(1);
 });
 
@@ -112,7 +112,7 @@ test('STAFF hides admin and unauthorized reservation links, route guard returns 
 test('401 with expired refresh session redirects with the current route and search', async ({ page }) => {
   const api = await fixtureApi(page);
   await page.goto('/brands');
-  await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
   api.expire();
   await page.getByRole('link', { name: 'Đơn hàng', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?redirect=%2Forders/);
@@ -123,8 +123,8 @@ test('new category action bar follows the form and invalid submit focuses the fi
   await page.setViewportSize({ width: 390, height: 480 });
   await fixtureApi(page);
   await page.goto('/categories/new');
-  const submit = page.getByRole('button', { name: 'Create category' });
-  const name = page.getByRole('textbox', { name: /Name/ }).first();
+  const submit = page.getByRole('button', { name: 'Tạo danh mục' });
+  const name = page.getByRole('textbox', { name: /^Tên/ }).first();
   await expect(name).toBeVisible();
   expect(await submit.evaluate((element) => {
     for (let current = element.parentElement; current; current = current.parentElement) {

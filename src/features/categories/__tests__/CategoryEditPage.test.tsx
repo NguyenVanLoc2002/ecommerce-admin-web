@@ -37,11 +37,11 @@ describe('CategoryEditPage', () => {
 
     const markup = renderEditPage();
 
-    expect(markup).toContain('Edit category');
-    expect(markup).toContain('Category information');
-    expect(markup).toContain('Catalog structure');
-    expect(markup).toContain('Customer-facing content');
-    expect(markup).toContain('Save changes');
+    expect(markup).toContain('Chỉnh sửa danh mục');
+    expect(markup).toContain('Thông tin danh mục');
+    expect(markup).toContain('Cấu trúc danh mục');
+    expect(markup).toContain('Nội dung hiển thị');
+    expect(markup).toContain('Lưu thay đổi');
     expect(markup).not.toContain('role="dialog"');
   });
 });

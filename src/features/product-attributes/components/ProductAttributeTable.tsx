@@ -19,9 +19,9 @@ import { ProductAttributeType } from '../types/productAttribute.types';
 import { ProductAttributeRowActions } from './ProductAttributeRowActions';
 
 const TYPE_FILTER_OPTIONS = [
-  { value: '', label: 'All types' },
-  { value: ProductAttributeType.VARIANT, label: 'Variant' },
-  { value: ProductAttributeType.DESCRIPTIVE, label: 'Descriptive' },
+  { value: '', label: 'Tất cả loại' },
+  { value: ProductAttributeType.VARIANT, label: 'Biến thể' },
+  { value: ProductAttributeType.DESCRIPTIVE, label: 'Mô tả' },
 ];
 
 interface ProductAttributeTableProps {
@@ -66,7 +66,7 @@ export function ProductAttributeTable({
     () => [
       {
         id: 'name',
-        header: 'Name',
+        header: 'Tên',
         enableSorting: true,
         cell: ({ row }) => (
           <p className="text-sm font-semibold text-gray-900">{row.original.name}</p>
@@ -74,7 +74,7 @@ export function ProductAttributeTable({
       },
       {
         id: 'code',
-        header: 'Code',
+        header: 'Mã',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="font-mono text-xs text-gray-600">{row.original.code}</span>
@@ -82,13 +82,13 @@ export function ProductAttributeTable({
       },
       {
         id: 'type',
-        header: 'Type',
+        header: 'Loại',
         enableSorting: true,
         cell: ({ row }) => <AttributeTypeBadge type={row.original.type} />,
       },
       {
         id: 'recordStatus',
-        header: 'Record Status',
+        header: 'Bản ghi',
         cell: ({ row }) => (
           <StatusBadge
             type="soft-delete"
@@ -98,7 +98,7 @@ export function ProductAttributeTable({
       },
       {
         id: 'values',
-        header: 'Values count',
+        header: 'Số giá trị',
         headerClassName: 'text-right',
         className: 'text-right',
         cell: ({ row }) => (
@@ -109,7 +109,7 @@ export function ProductAttributeTable({
       },
       {
         id: 'updatedAt',
-        header: 'Updated at',
+        header: 'Cập nhật lần cuối',
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
             {formatDate(row.original.updatedAt)}
@@ -145,8 +145,9 @@ export function ProductAttributeTable({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 rounded-lg border border-line bg-surface">
       <TableToolbar
+        className="p-4"
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined })}
         searchPlaceholder="Search name or code…"
@@ -171,12 +172,13 @@ export function ProductAttributeTable({
         }
         actions={
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
-            Add attribute
+            Tạo thuộc tính
           </Button>
         }
       />
 
       <DataTable
+        className="rounded-none border-0 border-y"
         data={items}
         columns={columns}
         getRowId={(row) => String(row.id)}
@@ -193,14 +195,14 @@ export function ProductAttributeTable({
                     ? 'No active product attributes found'
                     : 'No product attributes found'
               }
-              message="Try adjusting your search or type filter."
+              message="Điều chỉnh từ khóa hoặc bộ lọc loại thuộc tính."
             />
           ) : (
             <EmptyState
               icon={<ListFilter className="h-10 w-10" />}
-              title="No product attributes yet"
-              message="Create Color, Size, or Material to start."
-              action={{ label: 'Add attribute', onClick: onCreateNew }}
+              title="Chưa có thuộc tính"
+              message="Tạo thuộc tính màu sắc, kích cỡ hoặc chất liệu để bắt đầu."
+              action={{ label: 'Tạo thuộc tính', onClick: onCreateNew }}
             />
           )
         }

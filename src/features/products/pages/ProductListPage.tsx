@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
@@ -48,7 +48,7 @@ type BulkAction = 'publish' | 'archive' | 'delete';
 const STATUS_ACTIONS = {
   PUBLISHED: {
     action: 'publish',
-    label: 'Publish',
+    label: 'Xuất bản',
     description: 'Selected products will be visible to customers.',
   },
   ARCHIVED: {
@@ -177,7 +177,7 @@ export function ProductListPage() {
         title:
           `Delete ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
         description: 'This action cannot be undone.',
-        confirmLabel: 'Delete',
+        confirmLabel: 'Xóa',
         variant: 'destructive',
       });
       if (!ok || !hasPermission('products', 'delete')) return;
@@ -190,7 +190,7 @@ export function ProductListPage() {
       } else {
         toast.success(
           result.succeeded === 1
-            ? 'Product deleted successfully.'
+            ? 'Đã xóa sản phẩm.'
             : 'Products deleted successfully.',
         );
       }
@@ -223,10 +223,9 @@ export function ProductListPage() {
 
   return (
     <AdminLayout>
-      <div className="min-w-0 space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title="Products"
-          description="Manage your product catalog."
+          title="Sản phẩm"
           actions={
             <>
               {canReindex ? (
@@ -236,21 +235,24 @@ export function ProductListPage() {
                   leftIcon={<RefreshCw className="h-4 w-4" />}
                   isLoading={reindexProductSearch.isPending}
                 >
-                  Reindex Search
+                  Lập lại chỉ mục
                 </Button>
               ) : (
-                <Tooltip content="Requires Admin role">
+                <Tooltip content="Cần quyền quản trị">
                   <span>
                     <Button
                       variant="secondary"
                       disabled
                       leftIcon={<RefreshCw className="h-4 w-4" />}
                     >
-                      Reindex Search
+                      Lập lại chỉ mục
                     </Button>
                   </span>
                 </Tooltip>
               )}
+              <Button onClick={() => navigate(routes.products.create)} leftIcon={<Plus className="size-4" aria-hidden />}>
+                Tạo sản phẩm
+              </Button>
             </>
           }
         />

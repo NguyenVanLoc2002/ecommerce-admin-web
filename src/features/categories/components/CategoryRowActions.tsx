@@ -33,7 +33,7 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
     const ok = await confirm({
       title: 'Delete category?',
       description: `"${category.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
     if (!ok) return;
@@ -57,7 +57,7 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((v) => !v)}
-        aria-label="Row actions"
+        aria-label="Thao tác"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
@@ -74,7 +74,7 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -83,7 +83,7 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

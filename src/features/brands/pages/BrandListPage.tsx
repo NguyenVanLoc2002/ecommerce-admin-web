@@ -40,7 +40,7 @@ export function BrandListPage() {
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand();
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
-    resource: 'Brand',
+    resource: 'Thương hiệu',
     queryKey: queryKeys.brands.list(queryParams),
     displayedPage: data,
     isError,
@@ -111,9 +111,9 @@ export function BrandListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <div ref={listHeading} tabIndex={-1} aria-label="Brand list">
-          <PageHeader title="Brands" description="Manage brands associated with your products." />
+      <div className="min-w-0 space-y-5">
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách thương hiệu">
+          <PageHeader title="Thương hiệu" description="Quản lý thương hiệu của sản phẩm." />
         </div>
 
         <BrandTable

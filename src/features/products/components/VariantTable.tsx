@@ -67,7 +67,7 @@ export function VariantTable({
       },
       {
         id: 'name',
-        header: 'Name',
+        header: 'Tên',
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-semibold text-gray-900">{row.original.variantName}</p>
@@ -86,7 +86,7 @@ export function VariantTable({
       },
       {
         id: 'price',
-        header: 'Price',
+        header: 'Giá',
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-semibold text-gray-900 tabular-nums">{formatMoney(row.original.basePrice)}</p>
@@ -98,14 +98,14 @@ export function VariantTable({
       },
       {
         id: 'media',
-        header: 'Media',
+        header: 'Hình ảnh và video',
         cell: ({ row }) => (
           <VariantMediaPreview media={getVariantMedia(productMedia, row.original.id)} />
         ),
       },
       {
         id: 'recordStatus',
-        header: 'Record Status',
+        header: 'Bản ghi',
         cell: ({ row }) => (
           <StatusBadge
             type="soft-delete"
@@ -115,7 +115,7 @@ export function VariantTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         cell: ({ row }) => (
           <StatusBadge type="variant" status={row.original.status} />
         ),
@@ -138,6 +138,7 @@ export function VariantTable({
 
   return (
     <DataTable
+      className="rounded-none border-0 border-t"
       data={variants}
       columns={columns}
       getRowId={(row) => String(row.id)}
@@ -146,17 +147,17 @@ export function VariantTable({
           icon={<Layers className="h-10 w-10" />}
           title={
             deletedState === SoftDeleteState.DELETED
-              ? 'No deleted variants'
+              ? 'Chưa có biến thể đã xóa'
               : deletedState === SoftDeleteState.ALL
-                ? 'No variants yet'
-                : 'No active variants'
+                ? 'Chưa có biến thể'
+                : 'Không có biến thể hoạt động'
           }
           message={
             deletedState === SoftDeleteState.DELETED
-              ? 'Deleted variants will appear here.'
-              : 'Add your first variant to let customers choose options like size and color.'
+              ? 'Biến thể đã xóa sẽ xuất hiện ở đây.'
+              : 'Thêm biến thể để khách có thể chọn kích cỡ hoặc màu sắc.'
           }
-          action={{ label: 'Add variant', onClick: onAddNew }}
+          action={{ label: 'Thêm biến thể', onClick: onAddNew }}
         />
       }
     />

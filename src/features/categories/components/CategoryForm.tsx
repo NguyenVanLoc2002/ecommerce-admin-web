@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormField } from '@/shared/components/form/FormField';
+import { RETURN_POLICY_OPTIONS } from '@/shared/types/returnPolicy';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { AppError } from '@/shared/types/api.types';
 import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
@@ -11,8 +12,8 @@ import type { Category } from '../types/category.types';
 import { ImageUploadField } from '@/shared/media/ImageUploadField';
 
 const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 interface CategoryFormProps {
@@ -41,7 +42,7 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
       options.unshift({ value: category.parentId, label: `Current parent (${truncateId(category.parentId)})` });
     }
 
-    return [{ value: '', label: 'Root category' }, ...options];
+    return [{ value: '', label: 'Danh mục gốc' }, ...options];
   }, [categories, category?.id, category?.parentId]);
 
   const form = useForm<CategoryFormValues>({
@@ -52,6 +53,7 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
 
   useEffect(() => {
     form.reset({
+      returnPolicy: category?.returnPolicy ?? '',
       parentId: category?.parentId ?? null,
       name: category?.name ?? '',
       slug: category?.slug ?? '',
@@ -88,7 +90,7 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
         return;
       }
       setError('root.server', {
-        message: error instanceof AppError ? error.message : 'Failed to save category. Please try again.',
+        message: error instanceof AppError ? error.message : 'Không lưu được danh mục. Vui lòng thử lại.',
       });
     }
   });
@@ -100,36 +102,24 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
           {errors.root?.server?.message && (
             <div className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{errors.root.server.message}</div>
           )}
-          <section className="rounded-xl border border-gray-200 bg-white p-6">
-            <div className="mb-6 border-b border-gray-100 pb-5">
-              <h2 className="text-base font-semibold text-gray-900">Category information</h2>
-              <p className="mt-1 text-sm text-gray-500">Name this category and choose its customer-facing URL.</p>
+          <section className="space-y-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
+            <h2 className="text-base font-semibold text-ink">Thông tin danh mục</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField name="name" label="Tên" required placeholder="Ví dụ: Áo khoác" disabled={isSubmitting} />
+              <FormField name="slug" label="Slug" required placeholder="ao-khoac" hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới." disabled={isSubmitting} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField name="name" label="Name" required placeholder="e.g. Men's Clothing" disabled={isSubmitting} />
-              <FormField name="slug" label="Slug" required placeholder="e.g. mens-clothing" hint="URL-friendly identifier. Auto-generated from name." disabled={isSubmitting} />
+              <FormSelect name="parentId" label="Danh mục cha" options={parentOptions} disabled={isSubmitting} />
+              <FormField name="sortOrder" label="Thứ tự" type="number" placeholder="Thứ tự hiển thị (không bắt buộc)" disabled={isSubmitting} />
+              {isEditMode && <FormSelect name="status" label="Trạng thái" required options={STATUS_OPTIONS} disabled={isSubmitting} />}
             </div>
           </section>
-          <section className="rounded-xl border border-gray-200 bg-white p-6">
-            <div className="mb-6 border-b border-gray-100 pb-5">
-              <h2 className="text-base font-semibold text-gray-900">Catalog structure</h2>
-              <p className="mt-1 text-sm text-gray-500">Set where it appears in the hierarchy and its display order.</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormSelect name="parentId" label="Parent Category" options={parentOptions} disabled={isSubmitting} />
-              <FormField name="sortOrder" label="Sort Order" type="number" placeholder="Optional display order" disabled={isSubmitting} />
-              {isEditMode && <FormSelect name="status" label="Status" required options={STATUS_OPTIONS} disabled={isSubmitting} />}
-            </div>
-          </section>
-          <section className="rounded-xl border border-gray-200 bg-white p-6">
-            <div className="mb-6 border-b border-gray-100 pb-5">
-              <h2 className="text-base font-semibold text-gray-900">Customer-facing content</h2>
-              <p className="mt-1 text-sm text-gray-500">Add a visual and short description for browsing and discovery.</p>
-            </div>
+          <section className="space-y-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
+            <h2 className="text-base font-semibold text-ink">Nội dung hiển thị</h2>
             <div className="space-y-4">
               <ImageUploadField
                 purpose="CATEGORY_IMAGE"
-                label="Category image"
+                label="Ảnh danh mục"
                 url={form.watch('imageUrl')}
                 storageKey={form.watch('imageStorageKey')}
                 disabled={isSubmitting}
@@ -139,8 +129,21 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
                 }}
                 onUploadingChange={onUploadingChange}
               />
-              <FormField name="description" label="Description" multiline rows={3} placeholder="Optional description..." disabled={isSubmitting} />
+              <FormField name="description" label="Mô tả" multiline rows={3} placeholder="Nhập mô tả nếu có…" disabled={isSubmitting} />
             </div>
+          </section>
+          <section className="space-y-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
+            <h2 className="text-base font-semibold text-ink">Chính sách đổi trả</h2>
+            <FormSelect
+              name="returnPolicy"
+              label="Chính sách riêng của danh mục"
+              disabled={isSubmitting}
+              options={[
+                { value: '', label: 'Chưa cấu hình', disabled: Boolean(category?.returnPolicy) },
+                ...RETURN_POLICY_OPTIONS,
+              ]}
+            />
+            {category?.returnPolicy && <p className="text-sm text-muted">Có thể chọn chính sách khác. API hiện chưa hỗ trợ xóa cấu hình đã lưu.</p>}
           </section>
         </div>
       </form>

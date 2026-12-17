@@ -39,15 +39,15 @@ test('axe covers real sidebar, table, drawer, dialog and form', async ({ page })
   await audit(page.getByRole('table'));
   await expect(page.getByRole('cell', { name: '17/12/2026', exact: true })).toBeVisible();
 
-  const trigger = page.getByRole('button', { name: 'Row actions' });
+  const trigger = page.getByRole('button', { name: 'Thao tác' });
   await trigger.click();
-  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-  await audit(page.getByRole('dialog', { name: 'Edit Brand' }));
+  await page.getByRole('menuitem', { name: 'Chỉnh sửa', exact: true }).click();
+  await audit(page.getByRole('dialog', { name: 'Chỉnh sửa thương hiệu' }));
   await audit(page.locator('#brand-form'));
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Xóa', exact: true }).click();
   await audit(page.getByRole('dialog', { name: 'Delete brand?' }));
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
@@ -61,14 +61,14 @@ test('row menu flips above the trigger when the bottom edge leaves insufficient 
   await page.setViewportSize({ width: 1100, height: 450 });
   await fixtureApi(page);
   await page.goto('/brands');
-  const trigger = page.getByRole('button', { name: 'Row actions' });
+  const trigger = page.getByRole('button', { name: 'Thao tác' });
   await expect(trigger).toBeVisible();
   await trigger.evaluate((element) => {
     // Place the real trigger at a deterministic edge without changing menu geometry.
     Object.assign(element.style, { position: 'fixed', bottom: '8px', right: '24px' });
   });
   await trigger.press('Enter');
-  const menu = page.getByRole('menu', { name: 'Row actions' });
+  const menu = page.getByRole('menu', { name: 'Thao tác' });
   await expect(menu).toBeVisible();
   const menuBox = await menu.boundingBox();
   const triggerBox = await trigger.boundingBox();

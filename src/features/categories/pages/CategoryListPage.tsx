@@ -35,7 +35,7 @@ export function CategoryListPage() {
   const { data, isLoading, isError, refetch } = useCategories(queryParams);
   const updateCategory = useUpdateCategory();
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
-    resource: 'Category',
+    resource: 'Danh mục',
     queryKey: queryKeys.categories.list(queryParams),
     displayedPage: data,
     isError,
@@ -55,10 +55,10 @@ export function CategoryListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <div ref={listHeading} tabIndex={-1} aria-label="Category list">
           <PageHeader
-            title="Categories"
+            title="Danh mục"
             description="Group products so customers can browse and filter."
           />
         </div>

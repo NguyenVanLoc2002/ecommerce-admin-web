@@ -3,6 +3,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image, ImageOff, Link, Pencil, Plus, Star, Trash2, Upload } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/Badge';
+import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
@@ -27,14 +28,14 @@ interface ProductMediaSectionProps {
 }
 
 const MEDIA_TYPE_OPTIONS = [
-  { value: 'IMAGE', label: 'Image' },
+  { value: 'IMAGE', label: 'Ảnh' },
   { value: 'VIDEO', label: 'Video' },
 ];
 
 const FILTERS: Array<{ value: MediaFilter; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'product', label: 'Product gallery' },
-  { value: 'variant', label: 'Variant media' },
+  { value: 'all', label: 'Tất cả' },
+  { value: 'product', label: 'Thư viện sản phẩm' },
+  { value: 'variant', label: 'Hình ảnh và video biến thể' },
 ];
 
 function getDefaultValues(media: ProductMedia[], item?: ProductMedia): ProductMediaFormValues {
@@ -68,7 +69,7 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
   const visibleMedia = filter === 'product' ? productMedia : filter === 'variant' ? variantMedia : sortMedia(media);
   const isSubmitting = createMedia.isPending || updateMedia.isPending;
   const variantOptions = [
-    { value: '', label: 'Product gallery' },
+    { value: '', label: 'Thư viện sản phẩm' },
     ...variants.map((variant) => ({ value: variant.id, label: variant.variantName || variant.sku })),
   ];
 
@@ -154,17 +155,17 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
 
   const handleDelete = async (item: ProductMedia) => {
     const confirmed = await confirm({
-      title: 'Remove media?',
+      title: 'Gỡ hình ảnh hoặc video?',
       description: `This removes ${getShortMediaName(item.mediaUrl)} from the product. Managed storage cleanup may be retried by the server.`,
-      confirmLabel: 'Remove',
+      confirmLabel: 'Gỡ',
       variant: 'destructive',
     });
     if (!confirmed) return;
     try {
       await deleteMedia.mutateAsync(item.id);
-      toast.success('Media removed.');
+      toast.success('Đã gỡ hình ảnh hoặc video.');
     } catch (error) {
-      toast.error(error instanceof AppError ? error.message : 'Failed to remove media.');
+      toast.error(error instanceof AppError ? error.message : 'Không gỡ được hình ảnh hoặc video.');
     }
   };
 
@@ -172,17 +173,17 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
     <section className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Product media</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Hình ảnh và video sản phẩm</h2>
           <p className="mt-1 text-sm text-gray-500">Add URL-based gallery media or assign it to an active variant.</p>
         </div>
-        <Button type="button" size="sm" onClick={openCreateEditor} disabled={disabled} leftIcon={<Plus className="h-4 w-4" />}>Add media</Button>
+        <Button type="button" size="sm" onClick={openCreateEditor} disabled={disabled} leftIcon={<Plus className="h-4 w-4" />}>Thêm hình ảnh hoặc video</Button>
       </div>
 
       <div className="rounded-lg border border-info-200 bg-info-50 px-4 py-3 text-sm text-info-800">
         Media URLs are stored by the catalog. Removing media only removes its catalog entry, not the remote asset.
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter product media">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc hình ảnh và video">
         {FILTERS.map((item) => {
           const active = item.value === filter;
           return <button key={item.value} type="button" onClick={() => setFilter(item.value)} aria-pressed={active} className={[
@@ -193,37 +194,46 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
         })}
       </div>
 
-      {isEditorOpen && (
+      <Modal
+        open={isEditorOpen}
+        onClose={closeEditor}
+        title={editingMedia ? 'Chỉnh sửa hình ảnh hoặc video' : 'Thêm hình ảnh hoặc video'}
+        size="xl"
+        closeOnBackdropClick={false}
+        footer={
+          <>
+              <Button type="button" variant="secondary" size="sm" onClick={closeEditor} disabled={isSubmitting}>Hủy</Button>
+              <Button type="button" size="sm" isLoading={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} disabled={uploadState === 'uploading' || uploadState === 'verifying' || (mediaInputMode === 'upload' && ((!selectedFile && !editingMedia?.storageKey) || Boolean(uploadError)))} onClick={() => void handleSubmit()}>{editingMedia ? 'Lưu thay đổi' : 'Thêm hình ảnh hoặc video'}</Button>
+          </>
+        }
+      >
         <FormProvider {...form}>
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <div className="mb-4 flex gap-2" role="group" aria-label="Media source">
-              <Button type="button" size="sm" variant={mediaInputMode === 'upload' ? 'primary' : 'secondary'} onClick={() => { setMediaInputMode('upload'); form.setValue('mediaUrl', 'https://upload.invalid/image'); form.setValue('mediaType', 'IMAGE'); form.clearErrors('mediaUrl'); }} disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} leftIcon={<Upload className="h-4 w-4" />}>Upload image</Button>
-              <Button type="button" size="sm" variant={mediaInputMode === 'external' ? 'primary' : 'secondary'} onClick={() => { setMediaInputMode('external'); form.setValue('mediaUrl', editingMedia?.storageKey ? '' : editingMedia?.mediaUrl ?? ''); resetUpload(); }} disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'}>Use external URL</Button>
+          <div>
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Nguồn hình ảnh hoặc video">
+              <Button type="button" size="sm" variant={mediaInputMode === 'upload' ? 'primary' : 'secondary'} onClick={() => { setMediaInputMode('upload'); form.setValue('mediaUrl', 'https://upload.invalid/image'); form.setValue('mediaType', 'IMAGE'); form.clearErrors('mediaUrl'); }} disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} leftIcon={<Upload className="h-4 w-4" />}>Tải ảnh lên</Button>
+              <Button type="button" size="sm" variant={mediaInputMode === 'external' ? 'primary' : 'secondary'} onClick={() => { setMediaInputMode('external'); form.setValue('mediaUrl', editingMedia?.storageKey ? '' : editingMedia?.mediaUrl ?? ''); resetUpload(); }} disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'}>Dùng URL bên ngoài</Button>
             </div>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_8rem_8rem]">
-              {mediaInputMode === 'external' ? <Field id="product-media-url" label="Media URL" error={form.formState.errors.mediaUrl?.message}><Input id="product-media-url" placeholder="https://cdn.example.com/product.jpg" disabled={isSubmitting} error={Boolean(form.formState.errors.mediaUrl)} {...form.register('mediaUrl')} /></Field> : <Field id="product-media-file" label="Image file"><input ref={fileInput} id="product-media-file" type="file" accept="image/jpeg,image/png,image/webp" disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} className="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" onChange={(event) => selectFile(event.target.files?.[0] ?? null)} />{selectedFile && <p className="text-xs text-gray-500">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MiB</p>}{uploadState === 'uploading' && <p role="status" className="text-xs text-info-700">Uploading image… {uploadProgress}%</p>}{uploadState === 'verifying' && <p role="status" className="text-xs text-info-700">Verifying uploaded image…</p>}{uploadState === 'verified' && <p role="status" className="text-xs text-success-700">Image uploaded and verified.</p>}{uploadError && <p role="alert" className="text-xs text-danger-600">{uploadError}</p>}</Field>}
-              <Field id="product-media-type" label="Type" error={form.formState.errors.mediaType?.message}><Select id="product-media-type" options={mediaInputMode === 'upload' ? MEDIA_TYPE_OPTIONS.filter((option) => option.value === 'IMAGE') : MEDIA_TYPE_OPTIONS} disabled={isSubmitting || mediaInputMode === 'upload'} error={Boolean(form.formState.errors.mediaType)} {...form.register('mediaType')} /></Field>
-              <Field id="product-media-sort" label="Sort order" error={form.formState.errors.sortOrder?.message}><Input id="product-media-sort" type="number" min="0" disabled={isSubmitting} error={Boolean(form.formState.errors.sortOrder)} {...form.register('sortOrder')} /></Field>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              {mediaInputMode === 'external' ? <Field id="product-media-url" label="URL hình ảnh hoặc video" error={form.formState.errors.mediaUrl?.message}><Input id="product-media-url" placeholder="https://cdn.example.com/product.jpg" disabled={isSubmitting} error={Boolean(form.formState.errors.mediaUrl)} {...form.register('mediaUrl')} /></Field> : <Field id="product-media-file" label="Tệp ảnh"><input ref={fileInput} id="product-media-file" type="file" accept="image/jpeg,image/png,image/webp" disabled={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} className="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" onChange={(event) => selectFile(event.target.files?.[0] ?? null)} />{selectedFile && <p className="text-xs text-gray-500">{selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MiB</p>}{uploadState === 'uploading' && <p role="status" className="text-xs text-info-700">Uploading image… {uploadProgress}%</p>}{uploadState === 'verifying' && <p role="status" className="text-xs text-info-700">Verifying uploaded image…</p>}{uploadState === 'verified' && <p role="status" className="text-xs text-success-700">Image uploaded and verified.</p>}{uploadError && <p role="alert" className="text-xs text-danger-600">{uploadError}</p>}</Field>}
+              <Field id="product-media-type" label="Loại" error={form.formState.errors.mediaType?.message}><Select id="product-media-type" options={mediaInputMode === 'upload' ? MEDIA_TYPE_OPTIONS.filter((option) => option.value === 'IMAGE') : MEDIA_TYPE_OPTIONS} disabled={isSubmitting || mediaInputMode === 'upload'} error={Boolean(form.formState.errors.mediaType)} {...form.register('mediaType')} /></Field>
+              <Field id="product-media-sort" label="Thứ tự" error={form.formState.errors.sortOrder?.message}><Input id="product-media-sort" type="number" min="0" disabled={isSubmitting} error={Boolean(form.formState.errors.sortOrder)} {...form.register('sortOrder')} /></Field>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field id="product-media-variant" label="Assigned to" error={form.formState.errors.variantId?.message}><Select id="product-media-variant" options={variantOptions} disabled={isSubmitting} error={Boolean(form.formState.errors.variantId)} {...form.register('variantId')} /></Field>
-              <div className="flex items-end pb-1"><Toggle checked={form.watch('primary')} onChange={(primary) => form.setValue('primary', primary, { shouldValidate: true })} disabled={isSubmitting} label="Set as primary image" /></div>
+              <Field id="product-media-variant" label="Gán cho" error={form.formState.errors.variantId?.message}><Select id="product-media-variant" options={variantOptions} disabled={isSubmitting} error={Boolean(form.formState.errors.variantId)} {...form.register('variantId')} /></Field>
+              <div className="flex items-end pb-1"><Toggle checked={form.watch('primary')} onChange={(primary) => form.setValue('primary', primary, { shouldValidate: true })} disabled={isSubmitting} label="Đặt làm ảnh chính" /></div>
             </div>
             {form.formState.errors.primary?.message && <p className="mt-2 text-xs text-danger-600">{form.formState.errors.primary.message}</p>}
             {form.formState.errors.root?.server?.message && <p className="mt-2 text-sm text-danger-700">{form.formState.errors.root.server.message}</p>}
-            <div className="mt-4 flex items-center justify-end gap-3 border-t border-gray-200 pt-4">
-              <Button type="button" variant="secondary" size="sm" onClick={closeEditor} disabled={isSubmitting}>Cancel</Button>
-              <Button type="button" size="sm" isLoading={isSubmitting || uploadState === 'uploading' || uploadState === 'verifying'} disabled={uploadState === 'uploading' || uploadState === 'verifying' || (mediaInputMode === 'upload' && ((!selectedFile && !editingMedia?.storageKey) || Boolean(uploadError)))} onClick={() => void handleSubmit()}>{editingMedia ? 'Save changes' : 'Add media'}</Button>
-            </div>
+
           </div>
         </FormProvider>
-      )}
+      </Modal>
 
       {visibleMedia.length === 0 ? (
         <div className="rounded-lg border border-dashed border-gray-300"><div className="flex flex-col items-center justify-center px-4 py-10 text-center">
-          <div className="mb-4 text-gray-300"><Image className="h-10 w-10" /></div><h3 className="text-sm font-semibold text-gray-900">No media yet</h3>
+          <div className="mb-4 text-gray-300"><Image className="h-10 w-10" /></div><h3 className="text-sm font-semibold text-gray-900">Chưa có hình ảnh hoặc video</h3>
           <p className="mt-1 max-w-xs text-sm text-gray-500">Add a hosted image or video URL to improve catalog preview and variant display.</p>
-          <Button type="button" size="sm" className="mt-4" onClick={openCreateEditor} disabled={disabled}>Add media</Button>
+          <Button type="button" size="sm" className="mt-4" onClick={openCreateEditor} disabled={disabled}>Thêm hình ảnh hoặc video</Button>
         </div></div>
       ) : <div className="grid gap-3 md:grid-cols-2">{visibleMedia.map((item) => <MediaItemCard key={item.id} media={item} variantLabel={getVariantLabel(variants, item.variantId)} isMutating={updateMedia.isPending || deleteMedia.isPending} onEdit={() => openEditEditor(item)} onSetPrimary={() => void handleSetPrimary(item)} onDelete={() => void handleDelete(item)} />)}</div>}
     </section>
@@ -240,23 +250,23 @@ function MediaItemCard({ media, variantLabel, isMutating, onEdit, onSetPrimary, 
     <article className="rounded-lg border border-gray-200 bg-white p-3">
       <div className="flex gap-3">
         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100">
-          {isImage ? <SafeImage src={media.mediaUrl} alt="Product media" className="h-full w-full object-cover" /> : <ImageOff className="h-5 w-5 text-gray-400" aria-hidden />}
+          {isImage ? <SafeImage src={media.mediaUrl} alt="Hình ảnh và video sản phẩm" className="h-full w-full object-cover" /> : <ImageOff className="h-5 w-5 text-gray-400" aria-hidden />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {media.primary && <Badge variant="primary">Primary</Badge>}
-            <Badge variant={variantLabel ? 'info' : 'default'}>{variantLabel ? `Variant: ${variantLabel}` : 'Product gallery'}</Badge>
+            {media.primary && <Badge variant="primary">Ảnh chính</Badge>}
+            <Badge variant={variantLabel ? 'info' : 'default'}>{variantLabel ? `Variant: ${variantLabel}` : 'Thư viện sản phẩm'}</Badge>
             <Badge>{media.mediaType}</Badge>
           </div>
           <p className="mt-2 truncate text-sm font-medium text-gray-900">{getShortMediaName(media.mediaUrl)}</p>
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-gray-500"><Link className="h-3 w-3 shrink-0" aria-hidden />{media.mediaUrl}</p>
-          <p className="mt-2 text-xs text-gray-500">Sort order <span className="font-medium tabular-nums text-gray-700">{media.sortOrder}</span></p>
+          <p className="mt-2 text-xs text-gray-500">Thứ tự <span className="font-medium tabular-nums text-gray-700">{media.sortOrder}</span></p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-3">
-        <Button type="button" variant="secondary" size="sm" disabled={isMutating || media.primary || !isImage} onClick={onSetPrimary} leftIcon={<Star className="h-4 w-4" />}>Set primary</Button>
-        <Button type="button" variant="secondary" size="sm" disabled={isMutating} onClick={onEdit} leftIcon={<Pencil className="h-4 w-4" />}>Edit</Button>
-        <Button type="button" variant="ghost" size="sm" disabled={isMutating} onClick={onDelete} leftIcon={<Trash2 className="h-4 w-4" />}>Remove</Button>
+        <Button type="button" variant="secondary" size="sm" disabled={isMutating || media.primary || !isImage} onClick={onSetPrimary} leftIcon={<Star className="h-4 w-4" />}>Đặt ảnh chính</Button>
+        <Button type="button" variant="secondary" size="sm" disabled={isMutating} onClick={onEdit} leftIcon={<Pencil className="h-4 w-4" />}>Chỉnh sửa</Button>
+        <Button type="button" variant="ghost" size="sm" disabled={isMutating} onClick={onDelete} leftIcon={<Trash2 className="h-4 w-4" />}>Gỡ</Button>
       </div>
     </article>
   );

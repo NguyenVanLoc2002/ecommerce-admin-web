@@ -109,8 +109,8 @@ describe('ProductEditPage', () => {
 
     const markup = renderProductEdit();
 
-    expect(markup).toContain('Product Not Found');
-    expect(markup).toContain('Product not found or has been deleted.');
+    expect(markup).toContain('Không tìm thấy sản phẩm');
+    expect(markup).toContain('Sản phẩm không tồn tại hoặc đã bị xóa.');
   });
 
   it('renders product media and uses product-level primary media for the preview', () => {
@@ -143,20 +143,20 @@ describe('ProductEditPage', () => {
 
     const markup = renderProductEdit();
 
-    expect(markup).toContain('Product media');
-    expect(markup).toContain('Product gallery');
+    expect(markup).toContain('Hình ảnh và video sản phẩm');
+    expect(markup).toContain('Thư viện sản phẩm');
     expect(markup).toContain('Variant: White / M');
     expect(markup).toContain('Draft preview');
     expect(markup).toContain('Values here update before you save.');
     expect(markup).not.toContain('Current catalog state');
-    expect(markup).toContain('Saved independently');
+    expect(markup).toContain('Lưu riêng');
     expect(markup).toContain('https://cdn.example.com/gallery-main.jpg');
     expect(markup).toContain('Add URL-based gallery media or assign it to an active variant.');
     expect(markup).toContain(
       'Removing media only removes its catalog entry, not the remote asset.',
     );
-    expect(markup).toContain('Set primary');
-    expect(markup).toContain('Edit');
-    expect(markup).toContain('Remove');
+    expect(markup).toContain('Đặt ảnh chính');
+    expect(markup).toContain('Chỉnh sửa');
+    expect(markup).toContain('Gỡ');
   });
 });

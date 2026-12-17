@@ -7,7 +7,7 @@ import { BrandTable } from '../components/BrandTable';
 vi.mock('@/constants/permissions', () => ({ usePermission: () => true }));
 
 vi.mock('@/features/brands/components/BrandRowActions', () => ({
-  BrandRowActions: () => React.createElement('div', null, 'Actions'),
+  BrandRowActions: () => React.createElement('div', null, 'Thao tác'),
 }));
 
 describe('BrandTable', () => {
@@ -61,13 +61,13 @@ describe('BrandTable', () => {
       />,
     );
 
-    expect(markup).toContain('Brand');
-    expect(markup).toContain('Sort Order');
-    expect(markup).toContain('Deleted');
-    expect(markup).toContain('Active');
+    expect(markup).toContain('Thương hiệu');
+    expect(markup).toContain('Thứ tự');
+    expect(markup).toContain('Đã xóa');
+    expect(markup).toContain('Đang hoạt động');
     expect(markup).toContain('Quick edit Alpha');
     expect(markup).not.toContain('Quick edit Beta');
-    expect(markup).not.toContain('Products');
-    expect(markup).not.toContain('Record Status');
+    expect(markup).not.toContain('Sản phẩm');
+    expect(markup).not.toContain('Bản ghi');
   });
 });

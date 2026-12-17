@@ -59,7 +59,7 @@ export function VariantPanel({ productId, productMedia = [] }: VariantPanelProps
       toast.success('Variant updated.');
     } else {
       await createVariant.mutateAsync(payload);
-      toast.success('Variant added.');
+      toast.success('Đã thêm biến thể.');
     }
 
     handleClose();
@@ -76,18 +76,18 @@ export function VariantPanel({ productId, productMedia = [] }: VariantPanelProps
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 rounded-lg border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="text-sm font-medium text-gray-700">
           <span className="tabular-nums">{variants?.length ?? 0}</span>{' '}
           <span className="text-gray-500">
-            variant{(variants?.length ?? 0) !== 1 ? 's' : ''}
+            biến thể
           </span>
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <SoftDeleteFilter value={deletedState} onChange={setDeletedState} className="h-9 w-32 text-sm" />
           <Button size="md" onClick={openAddForm} leftIcon={<Plus className="h-4 w-4" />}>
-            Add variant
+            Thêm biến thể
           </Button>
         </div>
       </div>

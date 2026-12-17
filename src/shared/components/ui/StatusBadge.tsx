@@ -163,7 +163,7 @@ function isAuditAction(status: string): status is AuditAction {
   return Object.prototype.hasOwnProperty.call(auditActionVariantMap, status);
 }
 
-export function StatusBadge(props: StatusBadgeProps) {
+export function StatusBadge(props: StatusBadgeProps & { label?: string }) {
   let resolved: { label: string; variant: BadgeVariant };
 
   switch (props.type) {
@@ -228,5 +228,5 @@ export function StatusBadge(props: StatusBadgeProps) {
     }
   }
 
-  return <Badge variant={resolved.variant} dot>{resolved.label}</Badge>;
+  return <Badge variant={resolved.variant} dot>{props.label ?? resolved.label}</Badge>;
 }

@@ -10,7 +10,7 @@ interface ProductDraftPreviewProps {
   categories: CategoryOption[];
 }
 
-type ProductDraft = Required<Omit<ProductFormValues, 'brandId'>> & {
+type ProductDraft = Required<Omit<ProductFormValues, 'brandId' | 'returnPolicy'>> & {
   brandId: string | null;
 };
 
@@ -27,7 +27,7 @@ export function ProductDraftPreview({ product, brands, categories }: ProductDraf
     featured: values.featured ?? product.featured,
   };
   const changes = getChanges(product, draft);
-  const brandName = brands.find((brand) => brand.id === draft.brandId)?.name ?? 'No brand assigned';
+  const brandName = brands.find((brand) => brand.id === draft.brandId)?.name ?? 'Chưa gán thương hiệu';
   const categoryNames = categories
     .filter((category) => draft.categoryIds.includes(category.id))
     .map((category) => category.name);
@@ -55,17 +55,17 @@ export function ProductDraftPreview({ product, brands, categories }: ProductDraf
         <p className="mt-1 truncate text-sm text-gray-500">{draft.slug || 'slug pending'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <StatusBadge type="product" status={draft.status} />
-          {draft.featured && <Badge variant="warning">Featured</Badge>}
+          {draft.featured && <Badge variant="warning">Nổi bật</Badge>}
         </div>
       </div>
 
       <dl className="mt-5 space-y-3 border-t border-gray-200 pt-4 text-sm">
-        <PreviewRow label="Brand" value={brandName} />
+        <PreviewRow label="Thương hiệu" value={brandName} />
         <PreviewRow
-          label="Categories"
-          value={categoryNames.length > 0 ? categoryNames.join(', ') : 'No categories assigned'}
+          label="Danh mục"
+          value={categoryNames.length > 0 ? categoryNames.join(', ') : 'Chưa gán danh mục'}
         />
-        <PreviewRow label="Variants" value={`${product.activeVariantCount} active of ${product.variantCount}`} />
+        <PreviewRow label="Biến thể" value={`${product.activeVariantCount} active of ${product.variantCount}`} />
       </dl>
 
       {changes.length > 0 && (
@@ -92,13 +92,13 @@ function getChanges(product: Product, draft: ProductDraft): string[] {
   const draftCategories = [...draft.categoryIds].sort().join(',');
 
   return [
-    product.name !== draft.name && 'Name',
+    product.name !== draft.name && 'Tên',
     product.slug !== draft.slug && 'Slug',
-    (product.brand?.id ?? null) !== draft.brandId && 'Brand',
-    previousCategories !== draftCategories && 'Categories',
-    (product.shortDescription ?? '') !== draft.shortDescription && 'Short description',
-    (product.description ?? '') !== draft.description && 'Full description',
-    product.status !== draft.status && 'Status',
-    product.featured !== draft.featured && 'Featured',
+    (product.brand?.id ?? null) !== draft.brandId && 'Thương hiệu',
+    previousCategories !== draftCategories && 'Danh mục',
+    (product.shortDescription ?? '') !== draft.shortDescription && 'Mô tả ngắn',
+    (product.description ?? '') !== draft.description && 'Mô tả chi tiết',
+    product.status !== draft.status && 'Trạng thái',
+    product.featured !== draft.featured && 'Nổi bật',
   ].filter((label): label is string => Boolean(label));
 }

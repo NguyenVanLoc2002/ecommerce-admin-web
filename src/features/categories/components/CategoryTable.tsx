@@ -19,14 +19,14 @@ import type { Category, CategoryListParams } from '../types/category.types';
 import { CategoryRowActions } from './CategoryRowActions';
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'Any' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: '', label: 'Tất cả' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 const RECORD_SCOPE_OPTIONS = [
-  { value: SoftDeleteState.ACTIVE, label: 'Live' },
-  { value: SoftDeleteState.DELETED, label: 'Deleted' },
-  { value: SoftDeleteState.ALL, label: 'All' },
+  { value: SoftDeleteState.ACTIVE, label: 'Chưa xóa' },
+  { value: SoftDeleteState.DELETED, label: 'Đã xóa' },
+  { value: SoftDeleteState.ALL, label: 'Tất cả' },
 ];
 const EMPTY_CATEGORIES: Category[] = [];
 
@@ -234,7 +234,7 @@ export function CategoryTable({
     () => [
       {
         id: 'category',
-        header: 'Category',
+        header: 'Danh mục',
         enableSorting: true,
         sortField: 'name',
         cell: ({ row }) => {
@@ -303,7 +303,7 @@ export function CategoryTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         cell: ({ row }) => {
           const isDeleted = resolveSoftDeleteState(row.original.category, filters.deletedState);
           return (
@@ -327,7 +327,7 @@ export function CategoryTable({
       },
       {
         id: 'sortOrder',
-        header: 'Sort Order',
+        header: 'Thứ tự',
         enableSorting: true,
         headerClassName: 'text-right',
         className: 'text-right',
@@ -343,7 +343,7 @@ export function CategoryTable({
       },
       {
         id: 'createdAt',
-        header: 'Created At',
+        header: 'Ngày tạo',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
@@ -353,7 +353,7 @@ export function CategoryTable({
       },
       {
         id: 'actions',
-        header: 'Actions',
+        header: 'Thao tác',
         className: 'w-16',
         cell: ({ row }) => (
           <CategoryRowActions category={row.original.category} onEdit={onEdit} />
@@ -375,9 +375,9 @@ export function CategoryTable({
   if (isError) return <ErrorCard onRetry={onRetry} />;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[260px] max-w-md flex-1">
+    <div className="min-w-0 rounded-lg border border-line bg-surface">
+      <div className="flex flex-wrap items-end gap-3 p-4">
+        <div className="min-w-0 max-w-md flex-1 basis-52">
           <label
             htmlFor="category-search"
             className="mb-1 block px-1 text-[11px] font-medium uppercase tracking-wide text-gray-500"
@@ -388,7 +388,7 @@ export function CategoryTable({
             id="category-search"
             value={filters.name ?? ''}
             onChange={(e) => onFiltersChange({ name: e.target.value || undefined })}
-            placeholder="Search categories..."
+            placeholder="Tìm danh mục…"
             className="w-full"
           />
         </div>
@@ -398,7 +398,7 @@ export function CategoryTable({
             htmlFor="category-status-filter"
             className="px-1 text-[11px] font-medium uppercase tracking-wide text-gray-500"
           >
-            Status
+            Trạng thái
           </label>
           <Select
             id="category-status-filter"
@@ -429,12 +429,13 @@ export function CategoryTable({
 
         <div className="ml-auto flex items-end">
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
-            Add Category
+            Tạo danh mục
           </Button>
         </div>
       </div>
 
       <DataTable
+        className="rounded-none border-0 border-y"
         data={visibleRows}
         columns={columns}
         getRowId={(row) => String(row.category.id)}
@@ -443,7 +444,7 @@ export function CategoryTable({
         emptyState={
           <EmptyState
             icon={<Tag className="h-10 w-10" />}
-            title="No categories found"
+            title="Không tìm thấy danh mục"
             message={
               filters.deletedState === SoftDeleteState.DELETED
                 ? 'Deleted categories will appear here.'
@@ -451,7 +452,7 @@ export function CategoryTable({
                   ? 'Adjust your filters or add a new category.'
                   : 'Create your first category to organize your catalog.'
             }
-            action={{ label: 'Add Category', onClick: onCreateNew }}
+            action={{ label: 'Tạo danh mục', onClick: onCreateNew }}
           />
         }
       />

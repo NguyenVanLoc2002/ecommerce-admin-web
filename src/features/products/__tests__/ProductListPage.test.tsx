@@ -202,7 +202,7 @@ describe('ProductListPage bulk status', () => {
     await flush(() => button('Trang sau').click());
     await waitFor(() => expect(rowCheckbox('Charlie')).toBeDefined());
     await flush(() => container.querySelector<HTMLInputElement>('thead input')?.click());
-    await flush(() => button('Publish').click());
+    await flush(() => button('Xuất bản').click());
     await waitFor(() => expect(container.textContent).toContain('3 thành công · 0 lỗi'));
     expect(updateStatus.mock.calls).toEqual([
       ['Alpha', 'PUBLISHED'],

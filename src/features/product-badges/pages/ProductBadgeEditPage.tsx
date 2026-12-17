@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { FormFooter } from '@/shared/components/form/FormFooter';
 import { Button } from '@/shared/components/ui/Button';
 import { ProductBadgeAssignments } from '../components/ProductBadgeAssignments';
 import { useProductBadge, useSaveProductBadge } from '../hooks/useProductBadges';
@@ -20,14 +21,13 @@ function BadgeForm({ badge, onSave, pending }: { badge?: ProductBadge; pending: 
   };
   return (
     <form className="rounded-lg border border-gray-200 bg-white p-4 md:p-6" onSubmit={submit}>
-      <fieldset className="space-y-4" disabled={pending}>
+      <fieldset className="grid gap-4 pb-4 sm:grid-cols-2 xl:grid-cols-3" disabled={pending}>
         <label className="block text-sm font-medium">Tên hiển thị<input className={inputClass} maxLength={60} onChange={(event) => change({ label: event.target.value })} required value={draft.label} /></label>
         <label className="block text-sm font-medium">Mã định danh<input className={inputClass} maxLength={40} onChange={(event) => change({ code: event.target.value.toUpperCase() })} pattern="[A-Z][A-Z0-9_]{0,39}" required value={draft.code} /></label>
-        <label className="block text-sm font-medium">Độ ưu tiên<input className={inputClass} max={1000000} min={0} onChange={(event) => change({ priority: Number(event.target.value) })} required type="number" value={draft.priority} /></label>
-        <p className="text-sm text-gray-600">Số nhỏ hơn được hiển thị trước.</p>
+        <label className="block text-sm font-medium">Độ ưu tiên<input className={inputClass} max={1000000} min={0} onChange={(event) => change({ priority: Number(event.target.value) })} required type="number" value={draft.priority} /><span className="mt-1 block text-xs text-muted">Số nhỏ hơn được hiển thị trước.</span></label>
         <label className="flex items-center gap-2 text-sm font-medium"><input checked={draft.active} onChange={(event) => change({ active: event.target.checked })} type="checkbox" /> Đang sử dụng</label>
-        <Button type="submit" isLoading={pending}>Lưu nhãn</Button>
       </fieldset>
+      <FormFooter><Button type="submit" isLoading={pending}>Lưu nhãn</Button></FormFooter>
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RETURN_POLICY_LABELS } from '@/shared/types/returnPolicy';
 import { AlertTriangle, ChevronRight, Film, ImageOff, Layers, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -63,7 +64,7 @@ function MediaThumbnail({ item }: { item: ProductMedia }) {
         ) : (
           <ImageOff className="h-6 w-6" aria-hidden />
         )}
-        <span className="text-xs">{item.mediaType === 'VIDEO' ? 'Video' : 'Image unavailable'}</span>
+        <span className="text-xs">{item.mediaType === 'VIDEO' ? 'Video' : 'Không tải được ảnh'}</span>
       </div>
     );
   }
@@ -99,7 +100,7 @@ export function ProductDetailPage() {
 
   useBreadcrumbLabel(
     productId ? routes.products.detail(productId) : undefined,
-    isNotFound ? 'Not found' : (product?.name ?? 'Loading...'),
+    isNotFound ? 'Không tìm thấy' : (product?.name ?? 'Đang tải…'),
   );
 
   if (isLoading) {
@@ -117,8 +118,8 @@ export function ProductDetailPage() {
       <AdminLayout>
         <div className="p-6">
           <NotFoundState
-            title="Product Not Found"
-            message="Product not found or has been deleted."
+            title="Không tìm thấy sản phẩm"
+            message="Sản phẩm không tồn tại hoặc đã bị xóa."
           />
         </div>
       </AdminLayout>
@@ -156,7 +157,7 @@ export function ProductDetailPage() {
   ).length;
   const readinessIssues = [
     {
-      label: 'No active variants',
+      label: 'Không có biến thể hoạt động',
       show: activeVariantCount === 0,
       onAction: () => navigate(routes.products.variants(product.id)),
     },
@@ -168,22 +169,22 @@ export function ProductDetailPage() {
       onAction: () => navigate(routes.products.edit(product.id)),
     },
     {
-      label: 'Price range unavailable',
+      label: 'Chưa có khoảng giá',
       show: product.minPrice == null && product.maxPrice == null,
       onAction: () => navigate(routes.products.variants(product.id)),
     },
     {
-      label: 'No brand assigned',
+      label: 'Chưa gán thương hiệu',
       show: !product.brand,
       onAction: () => navigate(routes.products.edit(product.id)),
     },
     {
-      label: 'No categories assigned',
+      label: 'Chưa gán danh mục',
       show: product.categories.length === 0,
       onAction: () => navigate(routes.products.edit(product.id)),
     },
     {
-      label: 'No active variants in stock',
+      label: 'Không có biến thể hoạt động còn hàng',
       show: !isInventoryLoading && !isInventoryError && activeVariantCount > 0 && activeVariantsInStock === 0,
       onAction: () =>
         navigate(`${routes.inventory.stock}?stock.productId=${encodeURIComponent(product.id)}`),
@@ -193,7 +194,7 @@ export function ProductDetailPage() {
 
   return (
     <AdminLayout>
-      <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
           title={product.name}
           description="Product setup and sellability."
@@ -205,290 +206,307 @@ export function ProductDetailPage() {
                 leftIcon={<Layers className="h-4 w-4" />}
                 onClick={() => navigate(routes.products.variants(product.id))}
               >
-                Manage variants
+                Quản lý biến thể
               </Button>
               <Button
                 size="sm"
                 leftIcon={<Pencil className="h-4 w-4" />}
                 onClick={() => navigate(routes.products.edit(product.id))}
               >
-                Edit product
+                Chỉnh sửa sản phẩm
               </Button>
             </>
           }
         />
 
-        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-          <div className="grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-            <div className="flex min-h-56 items-center justify-center bg-gray-100">
-              {primaryMedia?.mediaUrl && !hasPrimaryImageError ? (
-                <img
-                  src={primaryMedia.mediaUrl}
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                  onError={() => setHasPrimaryImageError(true)}
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-gray-400">
-                  <ImageOff className="h-8 w-8" aria-hidden />
-                  <span className="text-sm">No preview image</span>
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-5">
+            <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+              <div className="grid sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]">
+                <div className="flex aspect-[4/3] min-w-0 items-center justify-center bg-gray-50 sm:aspect-auto">
+                  {primaryMedia?.mediaUrl && !hasPrimaryImageError ? (
+                    <img
+                      src={primaryMedia.mediaUrl}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                      onError={() => setHasPrimaryImageError(true)}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-gray-400">
+                      <ImageOff className="h-8 w-8" aria-hidden />
+                      <span className="text-sm">Chưa có ảnh đại diện</span>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            <div className="p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="font-mono text-sm text-gray-500">{product.slug}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <StatusBadge type="product" status={product.status} />
-                  {product.featured && <Badge variant="warning">Featured</Badge>}
-                </div>
-              </div>
+                <div className="p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="break-all text-sm text-muted">{product.slug}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <StatusBadge type="product" status={product.status} />
+                      {product.featured && <Badge variant="warning">Nổi bật</Badge>}
+                    </div>
+                  </div>
 
-              {product.shortDescription && (
-                <p className="mt-5 max-w-3xl text-sm leading-6 text-gray-600">
-                  {product.shortDescription}
-                </p>
-              )}
+                  {product.shortDescription && (
+                    <p className="mt-5 max-w-3xl text-sm leading-6 text-gray-600">
+                      {product.shortDescription}
+                    </p>
+                  )}
 
-              <dl className="mt-5 grid gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                    Price range
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold tabular-nums text-gray-900">
-                    {getPriceRange(product)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                    Variants
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-gray-900">
-                    {activeVariantCount} active of {product.variantCount}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                    Media
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-gray-900">
-                    {media.length} item{media.length === 1 ? '' : 's'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                    Sellable stock
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-gray-900">
-                    {isInventoryLoading
-                      ? 'Checking...'
-                      : isInventoryError
-                        ? 'Unavailable'
-                        : `${activeVariantsInStock} of ${activeVariantCount} variants`}
-                  </dd>
-                </div>
-              </dl>
+                  <dl className="mt-5 grid gap-4 border-t border-gray-100 pt-4 grid-cols-2">
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        Price range
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold tabular-nums text-gray-900">
+                        {getPriceRange(product)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        Biến thể
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold text-gray-900">
+                        {activeVariantCount}/{product.variantCount} đang hoạt động
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        Hình ảnh và video
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold text-gray-900">
+                        {media.length} tệp
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        Sellable stock
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold text-gray-900">
+                        {isInventoryLoading
+                          ? 'Checking...'
+                          : isInventoryError
+                            ? 'Unavailable'
+                            : `${activeVariantsInStock} of ${activeVariantCount} variants`}
+                      </dd>
+                    </div>
+                  </dl>
 
-              <div className="mt-5 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                    Brand & categories
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-gray-800">
-                    {product.brand?.name || 'No brand assigned'}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {product.categories.length > 0 ? (
-                      product.categories.map((category) => (
-                        <Badge key={category.id} variant="default">
-                          {category.name}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">No categories assigned</span>
-                    )}
+                  <div className="mt-5 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                        Brand & categories
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-gray-800">
+                        {product.brand?.name || 'Chưa gán thương hiệu'}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {product.categories.length > 0 ? (
+                          product.categories.map((category) => (
+                            <Badge key={category.id} variant="default">
+                              {category.name}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-500">Chưa gán danh mục</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
+                      <span>Internal ID</span>
+                      <CopyValueButton value={product.id} label="Sao chép ID" />
+                    </div>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
-                  <span>Internal ID</span>
-                  <CopyValueButton value={product.id} label="Copy ID" />
-                </div>
               </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        {activeReadinessIssues.length > 0 && (
-          <section
-            className="rounded-xl border border-warning-200 bg-warning-50 p-4"
-            aria-labelledby="catalog-readiness-heading"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" aria-hidden />
-                <div>
-                  <h2 id="catalog-readiness-heading" className="text-sm font-semibold text-gray-900">
-                    Needs attention
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-600">
-                    Resolve these items before relying on this product as sellable.
-                  </p>
+            {activeReadinessIssues.length > 0 && (
+              <section
+                className="rounded-xl border border-warning-200 bg-warning-50 p-4"
+                aria-labelledby="catalog-readiness-heading"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" aria-hidden />
+                    <div>
+                      <h2 id="catalog-readiness-heading" className="text-sm font-semibold text-gray-900">
+                        Needs attention
+                      </h2>
+                      <p className="mt-1 text-sm text-gray-600">
+                        Resolve these items before relying on this product as sellable.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {activeReadinessIssues.map((item) => (
+                      <Button
+                        key={item.label}
+                        variant="secondary"
+                        size="sm"
+                        onClick={item.onAction}
+                        rightIcon={<ChevronRight className="h-4 w-4" aria-hidden />}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {activeReadinessIssues.map((item) => (
-                  <Button
-                    key={item.label}
-                    variant="secondary"
-                    size="sm"
-                    onClick={item.onAction}
-                    rightIcon={<ChevronRight className="h-4 w-4" aria-hidden />}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+              </section>
+            )}
 
-        <ProductInventorySummary
-          variants={variants}
-          inventory={inventory}
-          isLoading={isInventoryLoading}
-          isError={isInventoryError}
-          onRetry={() => void refetchInventory()}
-          onViewInventory={() =>
-            navigate(`${routes.inventory.stock}?stock.productId=${encodeURIComponent(product.id)}`)
-          }
-        />
+            <ProductInventorySummary
+              variants={variants}
+              inventory={inventory}
+              isLoading={isInventoryLoading}
+              isError={isInventoryError}
+              onRetry={() => void refetchInventory()}
+              onViewInventory={() =>
+                navigate(`${routes.inventory.stock}?stock.productId=${encodeURIComponent(product.id)}`)
+              }
+            />
 
-        <div className="space-y-5">
-          <section className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="text-sm font-semibold text-gray-900">Description</h2>
-            <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-gray-600">
-              {product.description || 'No full description has been added.'}
-            </p>
-          </section>
+              <section className="rounded-xl border border-gray-200 bg-white p-5">
+                <h2 className="text-sm font-semibold text-gray-900">Mô tả</h2>
+                <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-gray-600">
+                  {product.description || 'Chưa có mô tả chi tiết.'}
+                </p>
+              </section>
 
-          <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-              <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-gray-900">Variants</h2>
-                  <p className="mt-1 text-sm text-gray-500">
-                    {variants.length > 5
-                      ? `Showing 5 of ${product.variantCount} sellable options and their current pricing.`
-                      : 'Sellable options and their current pricing.'}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigate(routes.products.variants(product.id))}
-                >
-                  View all
-                </Button>
-              </div>
-              {variants.length === 0 ? (
-                <div className="px-6 py-10 text-center">
-                  <Layers className="mx-auto h-7 w-7 text-gray-300" aria-hidden />
-                  <p className="mt-3 text-sm font-medium text-gray-700">No variants yet</p>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Add a variant to make this product purchasable.
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-gray-100">
-                  {variants.slice(0, 5).map((variant) => (
-                    <button
-                      key={variant.id}
-                      type="button"
+              <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                  <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
+                    <div>
+                      <h2 className="text-sm font-semibold text-gray-900">Biến thể</h2>
+                      <p className="mt-1 text-sm text-gray-500">
+                        {variants.length > 5
+                          ? `Hiển thị 5 trong số ${product.variantCount} biến thể và giá hiện hành.`
+                          : 'Biến thể và giá hiện hành.'}
+                      </p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => navigate(routes.products.variants(product.id))}
-                      className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
-                      aria-label={`Manage variant ${variant.variantName}`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-medium text-gray-900">
-                            {variant.variantName}
-                          </p>
-                          <StatusBadge type="variant" status={variant.status} />
-                        </div>
-                        <p className="mt-1 truncate font-mono text-xs text-gray-400">
-                          {variant.sku}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <VariantPrice variant={variant} />
-                        <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-          </section>
-
-          <section className="rounded-xl border border-gray-200 bg-white p-5">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-gray-900">Media</h2>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Showing {Math.min(media.length, 12)} of {media.length} linked images and videos.
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigate(routes.products.edit(product.id))}
-                >
-                  Manage media
-                </Button>
-              </div>
-              {media.length === 0 ? (
-                <p className="mt-5 text-sm text-gray-500">No media has been added.</p>
-              ) : (
-                <>
-                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {media.slice(0, 12).map((item) => (
-                    <a
-                      key={item.id}
-                      href={item.mediaUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Open ${item.mediaType.toLowerCase()} media in a new tab`}
-                      className="relative aspect-square overflow-hidden rounded-lg bg-gray-100"
-                    >
-                      <MediaThumbnail item={item} />
-                      {item.primary && (
-                        <Badge className="absolute left-2 top-2" variant="primary">
-                          Primary
-                        </Badge>
-                      )}
-                    </a>
-                  ))}
-                </div>
-                {media.length > 12 && (
-                  <div className="mt-4 flex justify-end">
-                    <Button variant="link" size="sm" onClick={() => navigate(routes.products.edit(product.id))}>
-                      View all media ({media.length})
+                      Xem tất cả
                     </Button>
                   </div>
+                  {variants.length === 0 ? (
+                    <div className="px-6 py-10 text-center">
+                      <Layers className="mx-auto h-7 w-7 text-gray-300" aria-hidden />
+                      <p className="mt-3 text-sm font-medium text-gray-700">Chưa có biến thể</p>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Thêm biến thể để khách có thể mua sản phẩm.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-gray-100">
+                      {variants.slice(0, 5).map((variant) => (
+                        <button
+                          key={variant.id}
+                          type="button"
+                          onClick={() => navigate(routes.products.variants(product.id))}
+                          className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+                          aria-label={`Manage variant ${variant.variantName}`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-sm font-medium text-gray-900">
+                                {variant.variantName}
+                              </p>
+                              <StatusBadge type="variant" status={variant.status} />
+                            </div>
+                            <p className="mt-1 truncate font-mono text-xs text-gray-400">
+                              {variant.sku}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <VariantPrice variant={variant} />
+                            <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+              </section>
+
+          </div>
+          <aside className="min-w-0 space-y-5">
+            <section className="space-y-3 rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">Chính sách đổi trả</h2>
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="text-muted">Chính sách hiệu lực</dt>
+                  <dd>{product.returnPolicy ? RETURN_POLICY_LABELS[product.returnPolicy] : 'Chưa có dữ liệu'}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Cấu hình riêng và nguồn áp dụng</dt>
+                  <dd>API chưa cung cấp</dd>
+                </div>
+              </dl>
+            </section>
+            <section className="rounded-xl border border-gray-200 bg-white p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-gray-900">Hình ảnh và video</h2>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Showing {Math.min(media.length, 12)} of {media.length} linked images and videos.
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate(routes.products.edit(product.id))}
+                  >
+                    Quản lý hình ảnh và video
+                  </Button>
+                </div>
+                {media.length === 0 ? (
+                  <p className="mt-5 text-sm text-gray-500">Chưa có hình ảnh hoặc video.</p>
+                ) : (
+                  <>
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {media.slice(0, 12).map((item) => (
+                      <a
+                        key={item.id}
+                        href={item.mediaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${item.mediaType.toLowerCase()} media in a new tab`}
+                        className="relative aspect-square overflow-hidden rounded-lg bg-gray-100"
+                      >
+                        <MediaThumbnail item={item} />
+                        {item.primary && (
+                          <Badge className="absolute left-2 top-2" variant="primary">
+                            Ảnh chính
+                          </Badge>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                  {media.length > 12 && (
+                    <div className="mt-4 flex justify-end">
+                      <Button variant="link" size="sm" onClick={() => navigate(routes.products.edit(product.id))}>
+                        View all media ({media.length})
+                      </Button>
+                    </div>
+                  )}
+                  </>
                 )}
-                </>
-              )}
-          </section>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500">
-            <div className="flex gap-1">
-              <dt>Created</dt>
-              <dd className="text-gray-700">{formatDateTime(product.createdAt)}</dd>
-            </div>
-            <div className="flex gap-1">
-              <dt>Last updated</dt>
-              <dd className="text-gray-700">{formatDateTime(product.updatedAt)}</dd>
-            </div>
-          </dl>
+            </section>
+            <dl className="grid gap-2 rounded-lg border border-line bg-surface p-5 text-sm text-muted">
+              <div className="flex gap-1">
+                <dt>Ngày tạo</dt>
+                <dd className="text-gray-700">{formatDateTime(product.createdAt)}</dd>
+              </div>
+              <div className="flex gap-1">
+                <dt>Last updated</dt>
+                <dd className="text-gray-700">{formatDateTime(product.updatedAt)}</dd>
+              </div>
+            </dl>
+          </aside>
         </div>
       </div>
     </AdminLayout>

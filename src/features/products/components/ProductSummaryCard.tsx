@@ -31,7 +31,7 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
             <p className="mt-1 truncate text-sm text-gray-500">{product.slug}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <StatusBadge type="product" status={product.status} />
-              {product.featured && <Badge variant="warning">Featured</Badge>}
+              {product.featured && <Badge variant="warning">Nổi bật</Badge>}
             </div>
           </div>
         </div>
@@ -47,14 +47,14 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
         </h2>
 
         <div className="mt-4 space-y-3">
-          <DetailRow label="Brand" value={product.brand?.name || 'No brand assigned'} />
+          <DetailRow label="Thương hiệu" value={product.brand?.name || 'Chưa gán thương hiệu'} />
           <DetailRow
-            label="Categories"
-            value={categoryNames.length > 0 ? categoryNames.join(', ') : 'No categories assigned'}
+            label="Danh mục"
+            value={categoryNames.length > 0 ? categoryNames.join(', ') : 'Chưa gán danh mục'}
           />
-          <DetailRow label="Variants" value={`${activeVariantCount} active of ${variantCount}`} />
-          <DetailRow label="Media" value={`${mediaCount} item${mediaCount === 1 ? '' : 's'}`} />
-          <DetailRow label="Created" value={formatDateTime(product.createdAt)} />
+          <DetailRow label="Biến thể" value={`${activeVariantCount} active of ${variantCount}`} />
+          <DetailRow label="Hình ảnh và video" value={`${mediaCount} item${mediaCount === 1 ? '' : 's'}`} />
+          <DetailRow label="Ngày tạo" value={formatDateTime(product.createdAt)} />
           <DetailRow label="Updated" value={formatDateTime(product.updatedAt)} />
         </div>
       </div>
@@ -69,7 +69,7 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
               Keep the UUID hidden by default, copy it only when needed for support or tracing.
             </p>
           </div>
-          <CopyValueButton value={product.id} label="Copy ID" />
+          <CopyValueButton value={product.id} label="Sao chép ID" />
         </div>
       </div>
     </aside>

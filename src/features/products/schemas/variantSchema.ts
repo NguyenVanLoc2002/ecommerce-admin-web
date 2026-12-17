@@ -19,7 +19,7 @@ export const variantSchema = z
     variantName: z
       .string()
       .trim()
-      .max(255, 'Name must be 255 characters or less'),
+      .max(255, 'Tên không được quá 255 ký tự'),
     autoGenerateVariantName: z.boolean().default(true),
     basePrice: z.preprocess(
       (value) => (value === '' || value == null ? undefined : Number(value)),

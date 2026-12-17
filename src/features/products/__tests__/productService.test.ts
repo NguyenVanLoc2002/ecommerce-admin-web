@@ -90,6 +90,41 @@ describe('productService', () => {
     expect(response.hasPrevious).toBe(false);
   });
 
+  it('distinguishes missing variant counts from known zero and preserves explicit backend counts', async () => {
+    const params: ProductListRequestParams = { page: 0, size: 20 };
+    getMock.mockResolvedValue({
+      items: [
+        { id: 'unknown' },
+        { id: 'empty', variantCount: 0, activeVariantCount: 0 },
+        { id: 'two-of-three', variantCount: 3, activeVariantCount: 2 },
+      ],
+    });
+    const result = await productService.getList(params);
+    expect(result.items.map(({ id, variantCount, activeVariantCount, hasVariantCounts }) => ({
+      id, variantCount, activeVariantCount, hasVariantCounts,
+    }))).toEqual([
+      { id: 'unknown', variantCount: 0, activeVariantCount: 0, hasVariantCounts: false },
+      { id: 'empty', variantCount: 0, activeVariantCount: 0, hasVariantCounts: true },
+      { id: 'two-of-three', variantCount: 3, activeVariantCount: 2, hasVariantCounts: true },
+    ]);
+  });
+
+  it('reads effective policy and excludes soft-deleted variants from detail counts', async () => {
+    getMock.mockResolvedValue({
+      id: 'product-1',
+      returnPolicy: 'SEALED_ONLY',
+      variants: [
+        { id: 'variant-1', status: 'ACTIVE' },
+        { id: 'variant-2', status: 'INACTIVE' },
+        { id: 'variant-3', status: 'ACTIVE', isDeleted: true },
+      ],
+    });
+    const detail = await productService.getById('product-1');
+    expect(detail).toMatchObject({
+      returnPolicy: 'SEALED_ONLY', variantCount: 2, activeVariantCount: 1,
+    });
+  });
+
   it('calls the admin product search reindex endpoint', async () => {
     postMock.mockResolvedValue({ totalProcessed: 128 });
 

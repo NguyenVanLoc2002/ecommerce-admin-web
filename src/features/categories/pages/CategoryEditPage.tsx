@@ -44,15 +44,15 @@ export function CategoryEditPage() {
 
   useBreadcrumbLabel(
     id ? routes.categories.edit(id) : undefined,
-    isEditMode ? (isNotFound ? 'Not found' : (category?.name ?? 'Loading...')) : undefined,
+    isEditMode ? (isNotFound ? 'Không tìm thấy' : (category?.name ?? 'Đang tải…')) : undefined,
   );
 
   const requestNavigation = async (target: string) => {
     if (isDirty) {
       const confirmed = await confirm({
-        title: 'Discard unsaved changes?',
+        title: 'Hủy thay đổi chưa lưu?',
         description: 'Your category changes have not been saved.',
-        confirmLabel: 'Discard changes',
+        confirmLabel: 'Hủy thay đổi',
         variant: 'destructive',
       });
       if (!confirmed) return;
@@ -62,6 +62,7 @@ export function CategoryEditPage() {
 
   const handleSubmit = async (values: CategoryFormValues) => {
     const payload = {
+      ...(values.returnPolicy ? { returnPolicy: values.returnPolicy } : {}),
       parentId: values.parentId,
       name: values.name,
       slug: values.slug,
@@ -76,30 +77,30 @@ export function CategoryEditPage() {
         id: category.id,
         body: { ...payload, ...(values.status ? { status: values.status } : {}) },
       });
-      toast.success('Category saved.');
+      toast.success('Đã lưu danh mục.');
       return;
     }
 
     const created = await createCategory.mutateAsync(payload);
-    toast.success('Category created.');
+    toast.success('Đã tạo danh mục.');
     navigate(routes.categories.edit(created.id), { replace: true });
   };
 
   return (
     <AdminLayout>
-      <div className="mx-auto w-full max-w-5xl space-y-6 sm:p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title={isEditMode ? 'Edit category' : 'New category'}
+          title={isEditMode ? 'Chỉnh sửa danh mục' : 'Tạo danh mục'}
           description={isEditMode ? 'Update its hierarchy, presentation, and visibility.' : 'Create a place for customers to browse related products.'}
           actions={
             <Button variant="secondary" size="sm" onClick={() => void requestNavigation(routes.categories.list)} leftIcon={<ArrowLeft className="h-4 w-4" />}>
-              Back to categories
+              Về danh mục
             </Button>
           }
         />
 
         {isEditMode && isLoading && <SkeletonForm fields={7} />}
-        {isNotFound && <NotFoundState title="Category Not Found" message="This category does not exist or has been deleted." />}
+        {isNotFound && <NotFoundState title="Không tìm thấy danh mục" message="Danh mục không tồn tại hoặc đã bị xóa." />}
         {isEditMode && isError && !isNotFound && <ErrorCard onRetry={() => void refetch()} />}
         {(!isEditMode || (!isLoading && !isError && category)) && (
           <CategoryForm
@@ -112,9 +113,9 @@ export function CategoryEditPage() {
           />
         )}
         {(!isEditMode || Boolean(category)) && (
-          <FormFooter status={isDirty ? 'Unsaved changes' : isEditMode ? 'All changes saved' : 'Ready to create'}>
-              <Button type="button" variant="secondary" onClick={() => void requestNavigation(routes.categories.list)} disabled={isSubmitting || isUploading}>Cancel</Button>
-              <Button type="submit" form="category-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>{isSubmitting ? 'Saving...' : isUploading ? 'Uploading image…' : isEditMode ? 'Save changes' : 'Create category'}</Button>
+          <FormFooter status={isDirty ? 'Có thay đổi chưa lưu' : isEditMode ? 'Đã lưu' : 'Sẵn sàng tạo'}>
+              <Button type="button" variant="secondary" onClick={() => void requestNavigation(routes.categories.list)} disabled={isSubmitting || isUploading}>Hủy</Button>
+              <Button type="submit" form="category-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>{isSubmitting ? 'Đang lưu…' : isUploading ? 'Đang tải ảnh lên…' : isEditMode ? 'Lưu thay đổi' : 'Tạo danh mục'}</Button>
           </FormFooter>
         )}
       </div>

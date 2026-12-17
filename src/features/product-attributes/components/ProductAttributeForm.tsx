@@ -12,8 +12,8 @@ import { productAttributeSchema, type ProductAttributeFormValues } from '../sche
 import { ProductAttributeType, type ProductAttribute } from '../types/productAttribute.types';
 
 const TYPE_OPTIONS = [
-  { value: ProductAttributeType.VARIANT, label: 'Variant' },
-  { value: ProductAttributeType.DESCRIPTIVE, label: 'Descriptive' },
+  { value: ProductAttributeType.VARIANT, label: 'Biến thể' },
+  { value: ProductAttributeType.DESCRIPTIVE, label: 'Mô tả' },
 ];
 
 interface ProductAttributeFormProps {
@@ -143,14 +143,14 @@ export function ProductAttributeForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 name="name"
-                label="Name"
+                label="Tên"
                 required
                 placeholder="e.g. Color"
                 disabled={isSubmitting}
               />
               <FormField
                 name="code"
-                label="Code"
+                label="Mã"
                 required
                 placeholder="e.g. COLOR"
                 hint="The backend normalizes codes to upper snake-case."
@@ -161,7 +161,7 @@ export function ProductAttributeForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <FormSelect
                 name="type"
-                label="Type"
+                label="Loại"
                 required
                 options={TYPE_OPTIONS}
                 disabled={isSubmitting}
@@ -204,7 +204,7 @@ export function ProductAttributeForm({
                       <th scope="col" className="w-12 px-6 py-3">#</th>
                       <th scope="col" className="px-3 py-3">Value <span className="text-danger-500">*</span></th>
                       <th scope="col" className="px-3 py-3">Display label</th>
-                      <th scope="col" className="w-16 px-3 py-3"><span className="sr-only">Actions</span></th>
+                      <th scope="col" className="w-16 px-3 py-3"><span className="sr-only">Thao tác</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">

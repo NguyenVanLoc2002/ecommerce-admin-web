@@ -25,7 +25,7 @@ export function ProductVariantsPage() {
 
   useBreadcrumbLabel(
     routes.products.detail(productId),
-    isNotFound ? 'Not found' : (product?.name ?? 'Loading...'),
+    isNotFound ? 'Không tìm thấy' : (product?.name ?? 'Đang tải…'),
   );
 
   if (isLoading) {
@@ -43,8 +43,8 @@ export function ProductVariantsPage() {
       <AdminLayout>
         <div className="p-6">
           <NotFoundState
-            title="Product Not Found"
-            message="Product not found or has been deleted."
+            title="Không tìm thấy sản phẩm"
+            message="Sản phẩm không tồn tại hoặc đã bị xóa."
           />
         </div>
       </AdminLayout>
@@ -63,30 +63,26 @@ export function ProductVariantsPage() {
 
   return (
     <AdminLayout>
-      <div className="mx-auto w-full max-w-5xl p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title={product?.name ? `${product.name}: Variants` : 'Variants'}
-          description={product?.brand?.name
-            ? `Manage sellable options for ${product.brand.name}.`
-            : 'Manage sellable options such as size, color, and pricing.'}
+          title="Quản lý biến thể"
+          description={product?.name}
           actions={
             <>
-              <CopyValueButton value={productId} label="Copy ID" />
+              <CopyValueButton value={productId} label="Sao chép ID" />
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => navigate(routes.products.detail(productId))}
                 leftIcon={<ArrowLeft className="h-4 w-4" />}
               >
-                Back to product
+                Về chi tiết sản phẩm
               </Button>
             </>
           }
         />
 
-        <div className="mt-6">
-          <VariantPanel productId={productId} productMedia={product?.media ?? []} />
-        </div>
+        <VariantPanel productId={productId} productMedia={product?.media ?? []} />
       </div>
     </AdminLayout>
   );

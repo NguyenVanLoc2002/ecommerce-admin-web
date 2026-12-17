@@ -16,7 +16,7 @@ export function ProductBulkStatusResults({
 }: ProductBulkStatusResultsProps) {
   const failedCount = result.outcomes.filter((outcome) => !outcome.succeeded).length;
   const succeededCount = result.outcomes.length - failedCount;
-  const actionLabel = result.status === 'ARCHIVED' ? 'Lưu trữ' : 'Publish';
+  const actionLabel = result.status === 'ARCHIVED' ? 'Lưu trữ' : 'Xuất bản';
 
   return (
     <section aria-label="Kết quả cập nhật sản phẩm" className="rounded-lg border border-gray-200">

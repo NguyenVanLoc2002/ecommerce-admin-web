@@ -20,7 +20,7 @@ export const productAttributeSchema = z
     name: z
       .string()
       .trim()
-      .min(1, 'Name is required')
+      .min(1, 'Vui lòng nhập tên')
       .max(100, 'Name must be 100 characters or fewer'),
     code: z
       .string()
