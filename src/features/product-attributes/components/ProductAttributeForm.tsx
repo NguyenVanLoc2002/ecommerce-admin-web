@@ -135,9 +135,9 @@ export function ProductAttributeForm({
 
           <section className="rounded-xl border border-gray-200 bg-white p-6">
             <div className="mb-6 border-b border-gray-100 pb-5">
-              <h2 className="text-base font-semibold text-gray-900">Attribute definition</h2>
+              <h2 className="text-base font-semibold text-gray-900">Thông tin thuộc tính</h2>
               <p className="mt-1 text-sm text-gray-500">
-                Set the reusable attribute name, system code, and where it can be used.
+                Đặt tên, mã hệ thống và loại thuộc tính.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -153,7 +153,7 @@ export function ProductAttributeForm({
                 label="Mã"
                 required
                 placeholder="e.g. COLOR"
-                hint="The backend normalizes codes to upper snake-case."
+                hint="Hệ thống chuẩn hóa mã thành chữ in hoa và dấu gạch dưới."
                 disabled={isSubmitting}
               />
             </div>
@@ -167,17 +167,17 @@ export function ProductAttributeForm({
                 disabled={isSubmitting}
               />
               <p className="self-end pb-1 text-xs leading-5 text-gray-500">
-                Variant attributes create selectable product options. Descriptive attributes provide product details.
+                Thuộc tính biến thể dùng để chọn phiên bản. Thuộc tính mô tả bổ sung thông tin sản phẩm.
               </p>
             </div>
           </section>
 
-          <section className="rounded-xl border border-gray-200 bg-white">
+          <section className="min-w-0 max-w-full overflow-hidden rounded-xl border border-gray-200 bg-white">
             <div className="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Values ({fields.length})</h2>
+                <h2 className="text-base font-semibold text-gray-900">Giá trị ({fields.length})</h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  Add the options admins can select for this attribute.
+                  Thêm giá trị để chọn khi cấu hình sản phẩm.
                 </p>
               </div>
               <Button
@@ -188,22 +188,22 @@ export function ProductAttributeForm({
                 disabled={isSubmitting}
                 leftIcon={<Plus className="h-4 w-4" />}
               >
-                Add value
+                Thêm giá trị
               </Button>
             </div>
 
             {fields.length === 0 ? (
               <div className="px-6 py-10 text-center text-sm text-gray-500">
-                No values yet. Add options such as White, Black, Navy, or XL.
+                Chưa có giá trị. Ví dụ: Trắng, Đen hoặc XL.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative max-w-full overflow-x-auto">
                 <table className="min-w-[42rem] w-full border-collapse text-left">
                   <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <tr>
                       <th scope="col" className="w-12 px-6 py-3">#</th>
-                      <th scope="col" className="px-3 py-3">Value <span className="text-danger-500">*</span></th>
-                      <th scope="col" className="px-3 py-3">Display label</th>
+                      <th scope="col" className="px-3 py-3">Giá trị <span className="text-danger-500">*</span></th>
+                      <th scope="col" className="px-3 py-3">Tên hiển thị</th>
                       <th scope="col" className="w-16 px-3 py-3"><span className="sr-only">Thao tác</span></th>
                     </tr>
                   </thead>
@@ -217,7 +217,7 @@ export function ProductAttributeForm({
                           <td className="px-6 py-4 text-sm tabular-nums text-gray-500">{index + 1}</td>
                           <td className="px-3 py-3">
                           <Input
-                            aria-label={`Value ${index + 1}`}
+                            aria-label={`Giá trị ${index + 1}`}
                             placeholder="e.g. WHITE"
                             disabled={isSubmitting}
                             error={Boolean(valueError)}
@@ -229,7 +229,7 @@ export function ProductAttributeForm({
                           </td>
                           <td className="px-3 py-3">
                           <Input
-                            aria-label={`Display label ${index + 1}`}
+                            aria-label={`Tên hiển thị ${index + 1}`}
                             placeholder="e.g. White"
                             disabled={isSubmitting}
                             error={Boolean(displayValueError)}
@@ -246,7 +246,7 @@ export function ProductAttributeForm({
                             size="icon-sm"
                             onClick={() => remove(index)}
                             disabled={isSubmitting}
-                            aria-label={`Remove value ${index + 1}`}
+                            aria-label={`Xóa giá trị ${index + 1}`}
                             className="text-gray-400 hover:text-danger-600"
                           >
                             <Trash2 className="h-4 w-4" />

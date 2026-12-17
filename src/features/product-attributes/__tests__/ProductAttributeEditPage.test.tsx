@@ -63,8 +63,8 @@ describe('ProductAttributeEditPage', () => {
     const markup = renderEditPage();
 
     expect(markup).toContain('Chỉnh sửa thuộc tính');
-    expect(markup).toContain('Attribute definition');
-    expect(markup).toContain('Values (2)');
+    expect(markup).toContain('Thông tin thuộc tính');
+    expect(markup).toContain('Giá trị (2)');
     expect(markup).toContain('<table');
     expect(markup).toContain('Display label');
     expect(markup).toContain('aria-label="Value 1"');

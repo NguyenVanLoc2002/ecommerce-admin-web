@@ -80,8 +80,8 @@ export function ProductAttributeEditPage() {
           title={isEditMode ? 'Chỉnh sửa thuộc tính' : 'Tạo thuộc tính'}
           description={
             isEditMode
-              ? 'Update the attribute definition and its selectable values.'
-              : 'Create a reusable attribute for your product catalog.'
+              ? 'Chỉnh sửa thông tin và các giá trị có thể chọn.'
+              : 'Thêm thuộc tính dùng chung cho sản phẩm.'
           }
           actions={
             <Button
@@ -90,7 +90,7 @@ export function ProductAttributeEditPage() {
               onClick={() => void requestNavigation(routes.productAttributes.list)}
               leftIcon={<ArrowLeft className="h-4 w-4" />}
             >
-              Back to attributes
+              Về thuộc tính
             </Button>
           }
         />
@@ -123,7 +123,7 @@ export function ProductAttributeEditPage() {
                 Hủy
               </Button>
               <Button type="submit" form="product-attribute-form" isLoading={isSubmitting}>
-                {isSubmitting ? 'Đang lưu…' : isEditMode ? 'Lưu thay đổi' : 'Create attribute'}
+                {isSubmitting ? 'Đang lưu…' : isEditMode ? 'Lưu thay đổi' : 'Tạo thuộc tính'}
               </Button>
           </FormFooter>
         )}
