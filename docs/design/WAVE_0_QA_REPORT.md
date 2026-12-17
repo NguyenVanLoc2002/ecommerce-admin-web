@@ -29,3 +29,5 @@ Browser kiểm tra role, quyền giữ tồn, đăng nhập/deep link, refresh v
 
 - Smoke 390 px với Backend cách ly phát hiện bộ lọc đối tác vận chuyển rộng 504 px khi nằm trong trang 390 px. TableToolbar dùng flex wrap cho nhóm filter và action. Bổ sung ca Playwright để giữ ba Select trong viewport.
 - Job image và UI chạy đạt sau khi thêm DOM types. Job frontend lần hai còn quy tắc import type của axe, đã chuyển sang import type tường minh. Kết quả lần cuối theo commit mới nhất trên PR.
+- Chẩn đoán GitHub reporter xác nhận lỗi còn lại của ca đối tác vận chuyển là selector heading khớp cả tiêu đề trang và heading danh sách rỗng. Đã chọn đúng heading cấp 1 và tiếp tục đợi danh sách ổn định trước khi đo.
+- Preview thực tế đạt smoke 34 route tại 390 px. Kích thước trang của đối tác vận chuyển về 390 px sau sửa. Pilot Dashboard giữ 11 request API ở cả hai bản với cùng fixture.
