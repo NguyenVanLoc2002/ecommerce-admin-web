@@ -13,3 +13,14 @@
 | CI | Admin Web CI chạy frontend, Vitest với Backend, image smoke và UI |
 
 Browser kiểm tra role, quyền giữ tồn, đăng nhập/deep link, refresh và hết phiên, đăng xuất, 403, menu dòng, bàn phím và modal. Tích hợp external provider và đối soát tài chính thật nằm ngoài phạm vi.
+
+## Kết quả kiểm thử tại thời điểm mở PR
+
+- Clean npm ci trên Node và npm đúng phiên bản repo: 383 package được cài.
+- Production build cục bộ hoàn tất. Vite báo bundle ứng dụng chính vượt cảnh báo 500 kB. Cảnh báo đã có ở baseline.
+- Chromium E2E: 11/11, gồm sáu kích thước desktop/mobile và kiểm tra axe trong account menu.
+- Preview dùng API thật và cơ sở dữ liệu synthetic cách ly. Smoke Chromium quan sát login 200, trang Products, refresh bằng HttpOnly cookie sau reload và logout thành công.
+- Vitest cục bộ khi chưa seed: 239 test đạt, 29 API test bỏ qua, một suite auth dừng ở bước kiểm tra fixture. Job tests trên lần CI đầu đã đạt khi dùng Backend ghim và seed đủ fixture.
+- Lần CI đầu frontend, image và ui fail. Test cấu hình Node mới cần DOM types cho callback Playwright phía browser. Đã bổ sung lib và chạy lại pipeline theo commit mới. Trạng thái từng job xem trên PR.
+
+[PR #97](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/pull/97) · [CI lần đầu](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/actions/runs/50041719018)
