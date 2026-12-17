@@ -113,7 +113,7 @@ describe('ProductEditPage', () => {
     expect(markup).toContain('Sản phẩm không tồn tại hoặc đã bị xóa.');
   });
 
-  it('renders product media and uses product-level primary media for the preview', () => {
+  it('renders product media and uses the designated primary image for the preview', () => {
     useProductMock.mockReturnValue({
       data: product({
         media: [
@@ -122,7 +122,7 @@ describe('ProductEditPage', () => {
             mediaUrl: 'https://cdn.example.com/variant-white.jpg',
             mediaType: 'IMAGE',
             sortOrder: 0,
-            primary: true,
+            primary: false,
             variantId: 'variant-1',
           },
           {
