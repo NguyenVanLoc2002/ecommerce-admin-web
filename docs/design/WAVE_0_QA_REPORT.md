@@ -23,3 +23,7 @@ Các khác biệt như nội dung KPI của Dashboard, dữ liệu vận hành, 
 Bản gốc để lại hai lỗi dùng chung cần sửa trước Wave 1. Footer modal không tự xuống dòng và datetime ISO không timezone lấy múi giờ từ trình duyệt. Bản rà soát cũng bổ sung khôi phục focus khi action trong menu mở dialog, và cô lập drawer phía dưới khi Modal còn mở. Ngữ nghĩa UTC đối chiếu Backend DateTimeUtils, Java DTO LocalDateTime và quy ước ISO trong docs/api/api-common.md. Date-only giữ ngày lịch và không hiện giờ. Serialization request giữ hàm riêng.
 
 Issue #94 tiếp tục chờ Foundation bổ sung được review và merge. Admin #65 và Backend #171 đang mở. Quick Edit Product có kiểm soát đồng thời và reset return policy RET-P103 vẫn theo hợp đồng Backend riêng.
+
+## Ổn định suite sau lượt CI đầu
+
+Dùng full Chromium cho ca native zoom để trình duyệt áp dụng cấu hình profile. Chromium headless shell bỏ qua cấu hình này. Ca Customer cập nhật selector theo nhãn xác nhận mới và nạp module route lazy trước khi đếm thời gian chờ kết quả. Hai điều chỉnh nằm trong test và không đổi hành vi nghiệp vụ.

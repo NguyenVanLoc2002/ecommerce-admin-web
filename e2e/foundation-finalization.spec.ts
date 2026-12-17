@@ -139,6 +139,8 @@ test('nested overlays and long footer labels fit native browser zoom 125%', asyn
     partition: { default_zoom_level: { x: Math.log(1.25) / Math.log(1.2) } },
   }));
   const context = await chromium.launchPersistentContext(profile, {
+    // Full Chromium applies profile zoom preferences. Headless shell ignores them.
+    channel: 'chromium',
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
     args: ['--window-size=820,540'],
     viewport: null,

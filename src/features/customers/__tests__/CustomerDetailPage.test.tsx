@@ -226,6 +226,8 @@ describe('Customer routes', () => {
   }
 
   it('returns from a segmented customer to the same server page and report period', async () => {
+    // Load the lazy route module before starting the wait for server results.
+    await import('../pages/CustomerSegmentsPage');
     const metadata = {
       calculatedAt: '2026-11-01T10:00:00+07:00',
       currency: 'VND',
@@ -740,7 +742,7 @@ describe('Customer routes', () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Locked');
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(profileA.email);
     expect(patch).not.toHaveBeenCalled();
-    await click(button('Cancel'));
+    await click(button('Hủy'));
     expect(document.activeElement).toBe(trigger);
     await click(trigger);
     await click(button('Lock'));
