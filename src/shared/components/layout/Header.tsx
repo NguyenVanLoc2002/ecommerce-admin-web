@@ -1,43 +1,78 @@
-import { Menu, LogOut } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronDown, LogOut, Menu } from 'lucide-react';
 import { useLogout } from '@/shared/hooks/useLogout';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { Button } from '@/shared/components/ui/Button';
+import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { Breadcrumb } from './Breadcrumb';
 
+const roleLabels: Record<string, string> = {
+  ADMIN: 'Quản trị viên',
+  SUPER_ADMIN: 'Quản trị cấp cao',
+  STAFF: 'Nhân viên',
+};
+
 export function Header() {
-  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const toggleSidebar = useUiStore((state) => state.toggleSidebar);
+  const sidebarOpen = useUiStore((state) => state.sidebarOpen);
+  const user = useAuthStore((state) => state.user);
+  const role = useAuthStore((state) => state.role);
   const logout = useLogout();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLButtonElement>(null);
+
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim()
+    || user?.email || 'Tài khoản';
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 lg:px-6">
-      <div className="flex items-center gap-3 min-w-0">
-        {/* Sidebar toggle — visible on all sizes */}
-        <button
+    <header className="sticky top-0 z-header flex h-[var(--header-height)] shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-[var(--space-header)]">
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={toggleSidebar}
-          className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
-          aria-label="Toggle sidebar"
+          className="size-11 shrink-0 shell:hidden"
+          aria-label="Điều hướng"
+          aria-expanded={sidebarOpen}
         >
-          <Menu className="h-5 w-5" />
-        </button>
-
-        {/* Breadcrumb */}
+          <Menu className="h-5 w-5" aria-hidden />
+        </Button>
         <Breadcrumb />
       </div>
-
-      {/* Right actions */}
-      <div className="flex items-center gap-1 shrink-0">
+      <Button
+        ref={accountRef}
+        type="button"
+        variant="ghost"
+        onClick={() => setAccountOpen((value) => !value)}
+        className="h-auto min-h-11 min-w-0 shrink-0 px-1.5 py-1"
+        aria-label={`Tài khoản ${name}`}
+        aria-expanded={accountOpen}
+        aria-haspopup="menu"
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-bold text-primary-700">
+          {initials}
+        </span>
+        <span className="hidden min-w-0 text-left sm:block">
+          <span className="block max-w-40 truncate text-xs font-semibold text-ink">{name}</span>
+          {role && <span className="block text-xs text-muted">{roleLabels[role] ?? role}</span>}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+      </Button>
+      <DropdownMenu open={accountOpen} anchorRef={accountRef} onClose={() => setAccountOpen(false)}>
         <Button
+          type="button"
           variant="ghost"
-          size="icon-sm"
+          className="w-full justify-start"
           onClick={() => logout.mutate()}
           isLoading={logout.isPending}
-          aria-label="Log out"
-          title="Log out"
+          leftIcon={<LogOut className="size-4" aria-hidden />}
         >
-          <LogOut className="h-4 w-4" />
+          Đăng xuất
         </Button>
-      </div>
+      </DropdownMenu>
     </header>
   );
 }

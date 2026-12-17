@@ -10,16 +10,17 @@ interface CheckboxProps {
   label?: string;
   className?: string;
   id?: string;
+  'aria-label'?: string;
 }
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ checked = false, indeterminate = false, onChange, disabled, label, className, id }, ref) => {
+  ({ checked = false, indeterminate = false, onChange, disabled, label, className, id, 'aria-label': ariaLabel }, ref) => {
     const isChecked = indeterminate || checked;
 
     return (
       <label
         className={cn(
-          'inline-flex items-center gap-2 cursor-pointer',
+          'inline-flex cursor-pointer items-center gap-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-600',
           disabled && 'cursor-not-allowed opacity-50',
           className,
         )}
@@ -41,6 +42,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         <input
           ref={ref}
           id={id}
+          aria-label={ariaLabel}
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange?.(e.target.checked)}

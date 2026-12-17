@@ -17,9 +17,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           'disabled:cursor-not-allowed disabled:opacity-50',
           error
             ? 'border-danger-500 focus-visible:ring-danger-500'
-            : 'border-gray-300 hover:border-gray-400',
+            : 'border-control hover:border-muted',
           className,
         )}
+        aria-invalid={error || undefined}
         {...props}
       />
     );

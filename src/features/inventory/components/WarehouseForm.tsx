@@ -1,3 +1,4 @@
+import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useEffect, useState } from 'react';
 import { useForm, FormProvider, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -67,10 +68,10 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
 
         <WarehousePickupFields warehouseId={warehouse?.id} disabled={isSubmitting} />
 
-        <div className="sticky bottom-0 flex justify-end gap-3 border-t border-gray-200 bg-gray-50/95 py-4 backdrop-blur">
+        <FormFooter>
           <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
           <Button type="submit" isLoading={isSubmitting}>{isSubmitting ? 'Saving…' : isEditMode ? 'Save changes' : 'Create warehouse'}</Button>
-        </div>
+        </FormFooter>
       </form>
     </FormProvider>
   );

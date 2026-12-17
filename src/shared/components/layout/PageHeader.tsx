@@ -15,9 +15,9 @@ export function PageHeader({ title, description, actions, className }: PageHeade
         className,
       )}
     >
-      <div>
-        <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+      <div className="min-w-0">
+        <h1 className="break-words text-2xl font-bold leading-tight tracking-[-.035em] text-ink sm:text-[28px]">{title}</h1>
+        {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
       </div>
       {actions && (
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0 sm:justify-end">

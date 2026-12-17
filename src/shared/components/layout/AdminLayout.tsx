@@ -1,27 +1,35 @@
-import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { Sidebar } from './Sidebar';
+import { cn } from '@/shared/utils/cn';
+import { useUiStore } from '@/shared/stores/uiStore';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
 export function AdminLayout({ children }: AdminLayoutProps) {
+  const collapsed = useUiStore((state) => state.sidebarCollapsed);
+  const toggleCollapsed = useUiStore((state) => state.toggleSidebarCollapsed);
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={cn('min-h-screen bg-canvas', collapsed
+      ? '[--shell-sidebar:var(--rail-width)]'
+      : '[--shell-sidebar:var(--sidebar-width)]')}>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-gray-900 focus:shadow-md focus:ring-2 focus:ring-primary-500"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-toast focus:m-3 focus:rounded focus:bg-surface focus:px-3 focus:py-2 focus:text-sm"
       >
-        Skip to main content
+        Đến nội dung chính
       </a>
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col lg:ml-64">
+      <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+      <div className="flex min-h-screen min-w-0 flex-col shell:ml-[var(--shell-sidebar)]">
         <Header />
         <main
           id="main-content"
-          className="flex-1 overflow-x-clip px-4 py-6 pb-24 lg:px-6 lg:pb-24"
+          tabIndex={-1}
+          className="mx-auto w-full min-w-0 max-w-[var(--content-width)] flex-1 px-[var(--space-content)] py-5 focus:outline-none shell:py-7"
         >
-          <div className="min-w-0">{children}</div>
+          {children}
         </main>
       </div>
     </div>
