@@ -34,19 +34,31 @@ async function routeUploadIntent(page: Page) {
   const storageKey = 'fixtures/review.png';
   const uploadUrl = 'https://signed.example.test/test-upload';
   await page.route('**/api/v1/admin/catalog-uploads', (route) =>
-    route.fulfill({ json: { success: true, data: {
-      assetId: 'review', storageKey, uploadUrl, requiredContentType: 'image/png',
-    } } }),
+    route.fulfill({
+      json: {
+        success: true,
+        data: {
+          assetId: 'review',
+          storageKey,
+          uploadUrl,
+          requiredContentType: 'image/png',
+        },
+      },
+    }),
   );
   return { uploadUrl, storageKey };
 }
 
-test('pending media upload locks close controls and navigating back prevents creating a record', async ({ page }) => {
+test('pending media upload locks close controls and navigating back prevents creating a record', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const dialog = await openMediaEditor(page);
   const { uploadUrl } = await routeUploadIntent(page);
   let release: () => void = () => undefined;
-  const blockedUpload = new Promise<void>((resolve) => { release = resolve; });
+  const blockedUpload = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let mediaPosts = 0;
   let completions = 0;
   await page.route('**/api/v1/admin/catalog-uploads/complete', async (route) => {
@@ -97,10 +109,16 @@ test('a metadata retry reuses the verified upload', async ({ page }) => {
     mediaPosts++;
     expect(route.request().postDataJSON()).toMatchObject({ storageKey });
     if (mediaPosts === 1) {
-      await route.fulfill({ status: 500, json: {
-        success: false, code: 'INTERNAL_ERROR', message: 'Lỗi lưu bản ghi thử nghiệm.',
-        path: '/media', timestamp: '2026-12-16T10:00:00Z',
-      } });
+      await route.fulfill({
+        status: 500,
+        json: {
+          success: false,
+          code: 'INTERNAL_ERROR',
+          message: 'Lỗi lưu bản ghi thử nghiệm.',
+          path: '/media',
+          timestamp: '2026-12-16T10:00:00Z',
+        },
+      });
       return;
     }
     await route.fulfill({ json: { success: true, data: {} } });
@@ -116,12 +134,31 @@ test('a metadata retry reuses the verified upload', async ({ page }) => {
 test('catalog row keeps the slug and full ID accessible with a floating keyboard menu', async ({ page }) => {
   await fixtureApi(page);
   const slug = 'locen-thiet-ke-indigo-san-pham-mau-ten-dai-va-duong-dan-dai';
-  await page.route('**/api/v1/admin/products?*', (route) => route.fulfill({ json: {
-    success: true, data: {
-      page: 0, size: 20, totalItems: 1, totalPages: 1, hasNext: false, hasPrevious: false,
-      items: [{ ...product, slug, brandName: 'LOCEN Studio', variantCount: 0, activeVariantCount: 0, isDeleted: false }],
-    },
-  } }));
+  await page.route('**/api/v1/admin/products?*', (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: {
+          page: 0,
+          size: 20,
+          totalItems: 1,
+          totalPages: 1,
+          hasNext: false,
+          hasPrevious: false,
+          items: [
+            {
+              ...product,
+              slug,
+              brandName: 'LOCEN Studio',
+              variantCount: 0,
+              activeVariantCount: 0,
+              isDeleted: false,
+            },
+          ],
+        },
+      },
+    }),
+  );
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/products');
   const row = page.getByRole('row', { name: /Áo khoác An/ });

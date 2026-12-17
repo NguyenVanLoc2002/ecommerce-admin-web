@@ -58,7 +58,7 @@ describe('catalog quick edit preview', () => {
     expect(button('Xem lại thay đổi').disabled).toBe(true);
     change<HTMLSelectElement>('select', 'INACTIVE');
     act(() => button('Xem lại thay đổi').click());
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Inactive');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Đang hoạt động → Ngừng hoạt động');
     expect(button('Lưu thay đổi').disabled).toBe(true);
     act(() => button('Đóng').click());
     expect(document.activeElement).toBe(trigger);
@@ -86,10 +86,10 @@ describe('catalog quick edit preview', () => {
     act(() => button('Xem lại thay đổi').click());
     const impact = document.querySelector('[role="dialog"]')?.textContent;
     expect(impact).toContain('Chưa đặt → 0');
-    expect(impact).toContain('child categories');
-    expect(impact).toContain('siblings');
+    expect(impact).toContain('danh mục con');
+    expect(impact).toContain('cùng nhóm cha');
     expect(button('Lưu thay đổi').disabled).toBe(true);
-    act(() => button('Back').click());
+    act(() => button('Quay lại').click());
     expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('0');
   });
 
