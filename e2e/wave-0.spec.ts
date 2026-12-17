@@ -175,3 +175,19 @@ test('Catalog lists respect the Staff session write decision', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
   await expect(page.locator('button[form="category-form"]')).toHaveCount(0);
 });
+
+test('product bulk controls stay inside a 360px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fixtureApi(page);
+  await page.goto('/products');
+  const selected = page.getByRole('row', { name: /Áo khoác An/ });
+  await expect(selected).toBeVisible();
+  await selected.getByRole('checkbox').focus();
+  await page.keyboard.press('Space');
+  const publish = page.getByRole('button', { name: 'Xuất bản', exact: true });
+  await expect(publish).toBeVisible();
+  await noPageOverflow(page);
+  await publish.click();
+  await expect(page.getByRole('dialog', { name: 'Xuất bản 1 sản phẩm?' })).toBeVisible();
+  await noPageOverflow(page);
+});

@@ -294,6 +294,7 @@ export function ProductTable({
       {canSelect && selectedCount > 0 && (
         <div className="px-4 pb-3">
         <BulkActionBar
+          className="min-w-0 flex-wrap [&>div]:flex-wrap"
           selectedCount={selectedCount}
           actions={
             <>

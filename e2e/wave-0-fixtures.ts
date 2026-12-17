@@ -70,6 +70,9 @@ export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restore
     if (endpoint === '/admin/permissions/me') {
       return respond({ active: true, permissions: ['brand.write', 'category.write'].map((code) => ({ code, allowed: catalogWrite })) });
     }
+    if (endpoint === '/admin/products') {
+      return respond(paginated([{ id: '1001', name: 'Áo khoác An', slug: 'ao-khoac-an', status: 'PUBLISHED', featured: false, createdAt: order.createdAt }]));
+    }
     if (endpoint === '/admin/brands') return respond(paginated([row]));
     if (endpoint === '/admin/orders') return respond(paginated([order]));
     if (endpoint === '/admin/payments') return respond(paginated([{ id: '1001', amount: order.totalAmount }]));

@@ -50,7 +50,7 @@ const STATUS_ACTIONS = {
   PUBLISHED: {
     action: 'publish',
     label: 'Xuất bản',
-    description: 'Selected products will be visible to customers.',
+    description: 'Sản phẩm đã chọn sẽ hiển thị cho khách hàng.',
   },
   ARCHIVED: {
     action: 'archive',
@@ -130,10 +130,7 @@ export function ProductListPage() {
     try {
       if (!retryingId) {
         const ok = await confirm({
-          title:
-            status === 'ARCHIVED'
-              ? 'Lưu trữ ' + ids.length + ' sản phẩm?'
-              : `Publish ${ids.length} product${ids.length > 1 ? 's' : ''}?`,
+          title: `${label} ${ids.length} sản phẩm?`,
           description,
           confirmLabel: label,
         });
@@ -175,9 +172,8 @@ export function ProductListPage() {
     bulkLocked.current = true;
     try {
       const ok = await confirm({
-        title:
-          `Delete ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
-        description: 'This action cannot be undone.',
+        title: `Xóa ${selectedIds.length} sản phẩm?`,
+        description: 'Sản phẩm đã chọn sẽ bị xóa khỏi danh sách đang sử dụng.',
         confirmLabel: 'Xóa',
         variant: 'destructive',
       });
