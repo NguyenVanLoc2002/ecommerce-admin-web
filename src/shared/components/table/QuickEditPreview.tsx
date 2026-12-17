@@ -4,7 +4,6 @@ import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Select } from '@/shared/components/ui/Select';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { AppError } from '@/shared/types/api.types';
 import type { EntityStatus } from '@/shared/types/enums';
 
@@ -29,10 +28,11 @@ interface QuickEditPreviewProps {
   onCancelAfterConflict?: () => void;
 }
 
-const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
-];
+const STATUS_LABELS: Record<EntityStatus, string> = {
+  ACTIVE: 'Đang hoạt động',
+  INACTIVE: 'Ngừng hoạt động',
+};
+const STATUS_OPTIONS = Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
 export function QuickEditPreview(props: QuickEditPreviewProps) {
   const { resource, record, onSave, onReadCurrent, onCancelAfterConflict } = props;
@@ -93,10 +93,10 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
       setNeedsRefresh(false);
       setReviewing(false);
       setErrorMessage(
-        'This record changed. Review the current values and confirm your changes again.',
+        'Bản ghi đã thay đổi. Kiểm tra dữ liệu mới nhất rồi xác nhận lại.',
       );
     } catch {
-      setErrorMessage('This record changed. Could not load the latest values.');
+      setErrorMessage('Bản ghi đã thay đổi. Không tải được dữ liệu mới nhất.');
     } finally {
       setRefreshing(false);
     }
@@ -119,7 +119,7 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
         setNeedsRefresh(true);
         await loadCurrent();
       } else {
-        setErrorMessage(error instanceof AppError ? error.message : 'Could not save the changes.');
+        setErrorMessage(error instanceof AppError ? error.message : 'Không lưu được thay đổi.');
       }
     } finally {
       setSaving(false);
@@ -131,8 +131,8 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
       <Button
         size="icon-sm"
         variant="ghost"
-        aria-label={`Quick edit ${record.name}`}
-        title="Quick edit"
+        aria-label={`Sửa nhanh ${record.name}`}
+        title="Sửa nhanh"
         onClick={openPreview}
       >
         <Pencil className="h-4 w-4" aria-hidden />
@@ -140,37 +140,37 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
       <Modal
         open={open}
         onClose={close}
-        title={`Quick edit ${name}`}
+        title={`Sửa nhanh ${name}`}
         description={
           writeVersion
-            ? 'Review changes before saving.'
-            : 'Saving is unavailable until the server supplies a current version.'
+            ? 'Xem lại thay đổi trước khi lưu.'
+            : 'Máy chủ chưa cung cấp phiên bản để lưu.'
         }
         size="sm"
         footer={
           reviewing ? (
             <>
               <Button variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>
-                Back
+                Quay lại
               </Button>
               <Button
                 isLoading={saving}
                 disabled={!writeVersion || needsRefresh || busy}
                 onClick={() => void save()}
               >
-                {saving ? 'Saving…' : 'Save changes'}
+                {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
               </Button>
             </>
           ) : (
             <>
               <Button variant="secondary" disabled={busy} onClick={close}>
-                Cancel
+                Hủy
               </Button>
               <Button
                 disabled={!canReview || busy || needsRefresh}
                 onClick={() => setReviewing(true)}
               >
-                Review changes
+                Xem lại thay đổi
               </Button>
             </>
           )
@@ -186,12 +186,12 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
                 disabled={busy}
                 onClick={() => void loadCurrent()}
               >
-                Reload latest values
+                Tải lại dữ liệu
               </Button>
             ) : (
               <p>
-                Current server status: {formatEnumLabel(status)}.
-                {resource === 'category' && ` Current sort order: ${sortOrder ?? 'Not set'}.`}
+                Trạng thái hiện tại: {STATUS_LABELS[status]}.
+                {resource === 'category' && ` Thứ tự hiện tại: ${sortOrder ?? 'Chưa đặt'}.`}
               </p>
             )}
           </div>
@@ -199,35 +199,33 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
         {reviewing ? (
           <div className="space-y-3 text-sm">
             <h3 ref={reviewHeading} tabIndex={-1} className="font-medium">
-              Proposed changes
+              Thay đổi dự kiến
             </h3>
             {changesStatus && (
               <p>
-                Status: {formatEnumLabel(status)} → {formatEnumLabel(draftStatus)}
+                Trạng thái: {STATUS_LABELS[status]} → {STATUS_LABELS[draftStatus]}
               </p>
             )}
             {changesOrder && (
               <p>
-                Sort order: {sortOrder ?? 'Not set'} → {order}
+                Thứ tự: {sortOrder ?? 'Chưa đặt'} → {order}
               </p>
             )}
             {resource === 'category' && changesStatus && (
               <p>
-                Changing visibility can affect how customers browse this category and reach its
-                child categories.
+                Thay đổi trạng thái có thể ảnh hưởng cách khách hàng tìm đến danh mục con.
               </p>
             )}
             {changesOrder && (
               <p>
-                Changing sort order can move this category among its siblings. Its parent stays the
-                same.
+                Thay đổi thứ tự có thể đổi vị trí của danh mục trong cùng nhóm cha.
               </p>
             )}
           </div>
         ) : (
           <div className="space-y-4 text-sm">
             <label className="block space-y-1">
-              <span>Status</span>
+              <span>Trạng thái</span>
               <Select
                 ref={statusField}
                 options={STATUS_OPTIONS}
@@ -239,22 +237,22 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
             </label>
             {sortOrder !== undefined && (
               <label className="block space-y-1">
-                <span>Sort order</span>
+                <span>Thứ tự</span>
                 <Input
                   type="number"
                   step="1"
                   value={draftOrder}
-                  placeholder={sortOrder == null ? 'Not set' : String(sortOrder)}
+                  placeholder={sortOrder == null ? 'Chưa đặt' : String(sortOrder)}
                   onChange={(event) => setDraftOrder(event.target.value)}
                   aria-invalid={!orderValid}
                 />
                 <span className="text-xs text-gray-500">
-                  Leave blank to keep the current order.
+                  Để trống để giữ thứ tự hiện tại.
                 </span>
               </label>
             )}
             {!orderValid && (
-              <p role="alert">Enter a whole number from −2147483648 to 2147483647.</p>
+              <p role="alert">Nhập số nguyên từ −2147483648 đến 2147483647.</p>
             )}
           </div>
         )}

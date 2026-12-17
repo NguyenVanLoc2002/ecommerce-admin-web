@@ -49,17 +49,17 @@ describe('catalog quick edit preview', () => {
         />,
       ),
     );
-    const trigger = button('Quick edit Alpha');
+    const trigger = button('Sửa nhanh Alpha');
     act(() => {
       trigger.focus();
       trigger.click();
     });
     expect(document.querySelector('input[type="number"]')).toBeNull();
-    expect(button('Review changes').disabled).toBe(true);
+    expect(button('Xem lại thay đổi').disabled).toBe(true);
     change<HTMLSelectElement>('select', 'INACTIVE');
-    act(() => button('Review changes').click());
+    act(() => button('Xem lại thay đổi').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Inactive');
-    expect(button('Save changes').disabled).toBe(true);
+    expect(button('Lưu thay đổi').disabled).toBe(true);
     act(() => button('Đóng').click());
     expect(document.activeElement).toBe(trigger);
   });
@@ -75,20 +75,20 @@ describe('catalog quick edit preview', () => {
         />,
       ),
     );
-    act(() => button('Quick edit Shoes').click());
+    act(() => button('Sửa nhanh Shoes').click());
     change<HTMLSelectElement>('select', 'INACTIVE');
     change<HTMLInputElement>('input[type="number"]', '1.5');
     expect(document.querySelector('[role="alert"]')).toBeTruthy();
-    expect(button('Review changes').disabled).toBe(true);
+    expect(button('Xem lại thay đổi').disabled).toBe(true);
     change<HTMLInputElement>('input[type="number"]', '2147483648');
-    expect(button('Review changes').disabled).toBe(true);
+    expect(button('Xem lại thay đổi').disabled).toBe(true);
     change<HTMLInputElement>('input[type="number"]', '0');
-    act(() => button('Review changes').click());
+    act(() => button('Xem lại thay đổi').click());
     const impact = document.querySelector('[role="dialog"]')?.textContent;
-    expect(impact).toContain('Not set → 0');
+    expect(impact).toContain('Chưa đặt → 0');
     expect(impact).toContain('child categories');
     expect(impact).toContain('siblings');
-    expect(button('Save changes').disabled).toBe(true);
+    expect(button('Lưu thay đổi').disabled).toBe(true);
     act(() => button('Back').click());
     expect(document.querySelector<HTMLInputElement>('input[type="number"]')?.value).toBe('0');
   });
@@ -118,24 +118,24 @@ describe('catalog quick edit preview', () => {
         />,
       ),
     );
-    act(() => button('Quick edit Shoes').click());
+    act(() => button('Sửa nhanh Shoes').click());
     change<HTMLInputElement>('input[type="number"]', '30');
-    act(() => button('Review changes').click());
+    act(() => button('Xem lại thay đổi').click());
     await act(() => {
-      button('Save changes').click();
+      button('Lưu thay đổi').click();
       return Promise.resolve();
     });
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ writeVersion: '7', sortOrder: 30 });
     expect(onReadCurrent).toHaveBeenCalledOnce();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-      'Current server status: Inactive. Current sort order: 12.',
+      'Trạng thái hiện tại: Ngừng hoạt động. Thứ tự hiện tại: 12.',
     );
     expect(document.querySelector<HTMLSelectElement>('select')?.value).toBe('INACTIVE');
 
-    act(() => button('Review changes').click());
+    act(() => button('Xem lại thay đổi').click());
     await act(() => {
-      button('Save changes').click();
+      button('Lưu thay đổi').click();
       return Promise.resolve();
     });
     expect(onSave).toHaveBeenLastCalledWith({ writeVersion: '8', sortOrder: 30 });

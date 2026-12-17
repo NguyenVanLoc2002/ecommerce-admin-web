@@ -65,8 +65,8 @@ describe('BrandTable', () => {
     expect(markup).toContain('Thứ tự');
     expect(markup).toContain('Đã xóa');
     expect(markup).toContain('Đang hoạt động');
-    expect(markup).toContain('Quick edit Alpha');
-    expect(markup).not.toContain('Quick edit Beta');
+    expect(markup).toContain('Sửa nhanh Alpha');
+    expect(markup).not.toContain('Sửa nhanh Beta');
     expect(markup).not.toContain('Sản phẩm');
     expect(markup).not.toContain('Bản ghi');
   });
