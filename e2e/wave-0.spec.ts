@@ -90,7 +90,8 @@ test('login preserves the deep URL, restores the session and signs out', async (
   await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tài khoản Minh Anh' }).click();
   await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  await expect(page.getByRole('heading', { name: 'Brands', exact: true })).toHaveCount(0);
   expect(requests.filter((request) => request === 'POST /auth/logout')).toHaveLength(1);
 });
 
