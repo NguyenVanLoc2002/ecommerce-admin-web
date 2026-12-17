@@ -27,7 +27,7 @@ export function Header() {
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
   return (
-    <header className="sticky top-0 z-header flex h-[var(--header-height)] shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-[var(--space-header)]">
+    <header lang="vi" className="sticky top-0 z-header flex h-[var(--header-height)] shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-[var(--space-header)]">
       <div className="flex min-w-0 items-center gap-2">
         <Button
           type="button"

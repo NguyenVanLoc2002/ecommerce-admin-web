@@ -9,7 +9,7 @@ interface ErrorCardProps {
 }
 
 export function ErrorCard({
-  message = 'Something went wrong. Please try again.',
+  message = 'Có lỗi xảy ra. Vui lòng thử lại.',
   onRetry,
   className,
 }: ErrorCardProps) {
@@ -30,7 +30,7 @@ export function ErrorCard({
           onClick={onRetry}
           leftIcon={<RefreshCw className="h-4 w-4" />}
         >
-          Retry
+          Thử lại
         </Button>
       )}
     </div>

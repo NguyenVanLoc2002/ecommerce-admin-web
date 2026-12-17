@@ -28,8 +28,8 @@ describe('OrderTable states', () => {
 
   it('renders a retryable error state', () => {
     const markup = renderState(false, true);
-    expect(markup).toContain('Something went wrong. Please try again.');
-    expect(markup).toContain('Retry');
+    expect(markup).toContain('Có lỗi xảy ra. Vui lòng thử lại.');
+    expect(markup).toContain('Thử lại');
   });
 
   it('renders the empty result state', () => {

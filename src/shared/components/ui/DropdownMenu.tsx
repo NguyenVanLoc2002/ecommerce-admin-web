@@ -121,6 +121,12 @@ export function DropdownMenu({ open, anchorRef, onClose, width = 176, children }
       className="fixed z-menu overflow-y-auto overscroll-contain rounded-md border border-line bg-surface p-1 shadow-[var(--shadow-overlay)] focus:outline-none"
       style={position ?? { top: 0, left: 0, width, opacity: 0 }}
       onKeyDown={handleKey}
+      onClickCapture={(event) => {
+        // Give a dialog opened by an item a connected element to restore focus to.
+        if (event.target instanceof Element && event.target.closest('[role="menuitem"]')) {
+          anchorRef.current?.focus({ preventScroll: true });
+        }
+      }}
       onClick={(event) => event.stopPropagation()}
     >
       {Children.map(children, (child) =>

@@ -1,6 +1,6 @@
 # LOCEN Studio Admin Indigo · Wave 0
 
-**Trạng thái: đang kiểm tra cổng nghiệm thu.** Foundation đã triển khai trên Admin Web. Review và phê duyệt là điều kiện trước khi merge hoặc bắt đầu Wave 1.
+**Wave 0 gốc đã merge vào dev.** Kiểm tra trên dev phát hiện lỗi formatter LocalDateTime và footer dialog dùng chung. Bản Foundation bổ sung sửa hai lỗi, thêm bảo đảm focus, Việt hóa nhãn mặc định và thêm assertion hình ảnh dựa trên ảnh đã khóa. Wave 1 chờ bản Foundation này được duyệt và merge. [PR #97](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/pull/97)
 
 ## Nguồn
 
@@ -26,3 +26,10 @@ CSS quản lý token dùng với Tailwind. Shell dùng lại profile đã có tr
 | F07–12 | [Backend #168](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/168), [#169](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/169), [#170](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/170), [#171](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/171), [#172](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/172), [#173](https://github.com/NguyenVanLoc2002/ecommerce-backend/issues/173) | Chờ quyết định nghiệp vụ Wave 7 |
 
 Đã thiết lập 11 quan hệ blocked_by qua GitHub API. Tiêu chí, mức ưu tiên, liên kết kiểm thử và điều kiện triển khai nằm trong từng issue. GitHub Projects từ chối truy cập qua integration với lỗi Resource not accessible by integration. Trạng thái được theo dõi trên issue và PR.
+
+## Bản Foundation bổ sung
+
+- Base Admin dev f9cadcf342b3d3507c97712ac85adb4436aee976. Source tham chiếu Backend dev 47c54558cf9e2016f9613aab4038fff004b0ab00 và Customer Web dev 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8.
+- Việt hóa đường dẫn, điều hướng và nhãn mặc định của phân trang, phản hồi lỗi, đóng hộp thoại và xác nhận. Nhãn được module truyền vào vẫn do module quản lý.
+- Footer dialog xuống dòng, giữ cuộn trong nội dung. Menu đưa focus về nút mở trước khi gọi action. Drawer phía dưới hộp thoại lồng được đặt inert trong thời gian Modal mở.
+- Wave 1 Catalog vẫn theo issue #94 và chi tiết thiết kế khóa. Admin #65 và Backend #171 dùng để theo dõi Quick Edit, xung đột ghi và return policy. [QA Wave 0 sau merge](WAVE_0_QA_REPORT.md)

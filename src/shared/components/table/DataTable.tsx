@@ -192,7 +192,7 @@ export function DataTable<T>({
 
       {hasSelectColumn && rowSelection && onRowSelectionChange && (
         <div className="sr-only" aria-live="polite">
-          {Object.values(rowSelection).filter(Boolean).length} rows selected
+          Đã chọn {Object.values(rowSelection).filter(Boolean).length} dòng
         </div>
       )}
     </div>

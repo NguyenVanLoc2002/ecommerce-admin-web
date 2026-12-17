@@ -9,12 +9,12 @@ export function ForbiddenState() {
       <span className="mb-3 grid size-[50px] place-items-center rounded-lg bg-primary-50 text-primary-700" aria-hidden>
         <ShieldOff className="size-6" />
       </span>
-      <h2 className="text-lg font-semibold text-ink">Access Denied</h2>
+      <h2 className="text-lg font-semibold text-ink">Không có quyền truy cập</h2>
       <p className="mt-2 text-sm text-gray-500 max-w-sm">
-        You don't have permission to view this page.
+        Bạn không có quyền xem trang này.
       </p>
       <Button variant="secondary" size="sm" className="mt-6" onClick={() => navigate(-1)}>
-        Go back
+        Quay lại
       </Button>
     </div>
   );

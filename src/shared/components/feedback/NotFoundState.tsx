@@ -8,8 +8,8 @@ interface NotFoundStateProps {
 }
 
 export function NotFoundState({
-  title = 'Not Found',
-  message = "The page or resource you're looking for doesn't exist.",
+  title = 'Không tìm thấy',
+  message = "Trang hoặc tài nguyên bạn tìm không tồn tại.",
 }: NotFoundStateProps) {
   const navigate = useNavigate();
   return (
@@ -20,7 +20,7 @@ export function NotFoundState({
       <h2 className="text-lg font-semibold text-ink">{title}</h2>
       <p className="mt-2 text-sm text-gray-500 max-w-sm">{message}</p>
       <Button variant="secondary" size="sm" className="mt-6" onClick={() => navigate(-1)}>
-        Go back
+        Quay lại
       </Button>
     </div>
   );

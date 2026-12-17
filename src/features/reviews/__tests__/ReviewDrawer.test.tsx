@@ -86,7 +86,7 @@ describe('ReviewDrawer', () => {
 
   it('shows the full comment and only applies shortcuts when the drawer itself has focus', () => {
     const dialog = render();
-    const close = dialog.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
+    const close = dialog.querySelector<HTMLButtonElement>('[aria-label="Đóng"]')!;
     expect(document.activeElement).toBe(dialog);
     expect(dialog.textContent).toContain(pending.comment);
 

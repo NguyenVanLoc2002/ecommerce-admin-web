@@ -10,7 +10,7 @@ const row = {
   description: null,
   sortOrder: 1,
   status: 'ACTIVE',
-  createdAt: '2026-12-16T09:00:00Z',
+  createdAt: '2026-12-16T18:30:00.123456',
   deleted: false,
 };
 

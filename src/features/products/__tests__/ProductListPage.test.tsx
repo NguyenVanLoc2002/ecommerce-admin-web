@@ -160,7 +160,7 @@ describe('ProductListPage bulk status', () => {
     expect(rowCheckbox('Charlie')).toBeUndefined();
     expect(rowCheckbox('Delta')?.checked).toBe(true);
     expect(container.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe(
-      'Page 2',
+      'Trang 2',
     );
     expect(updateStatus.mock.calls).toEqual([
       ['Charlie', 'ARCHIVED'],
@@ -199,7 +199,7 @@ describe('ProductListPage bulk status', () => {
     await render('page=0&size=2');
     await waitFor(() => expect(rowCheckbox('Alpha')).toBeDefined());
     await flush(() => rowCheckbox('Alpha')?.click());
-    await flush(() => button('Next page').click());
+    await flush(() => button('Trang sau').click());
     await waitFor(() => expect(rowCheckbox('Charlie')).toBeDefined());
     await flush(() => container.querySelector<HTMLInputElement>('thead input')?.click());
     await flush(() => button('Publish').click());

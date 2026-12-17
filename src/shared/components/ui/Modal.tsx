@@ -53,6 +53,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal={false}
+        aria-label={title ? undefined : 'Hộp thoại'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
@@ -77,7 +78,7 @@ export function Modal({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
@@ -85,7 +86,7 @@ export function Modal({
           </div>
         )}
         <div className="px-4 py-4 sm:px-6">{children}</div>
-        {footer && <div className="flex justify-end gap-3 border-t px-4 py-4 sm:px-6">{footer}</div>}
+        {footer && <div className="overlay-actions">{footer}</div>}
       </div>
     );
   }
@@ -101,6 +102,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal
+        aria-label={title ? undefined : 'Hộp thoại'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
@@ -126,7 +128,7 @@ export function Modal({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
@@ -134,7 +136,7 @@ export function Modal({
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">{children}</div>
-        {footer && <div className="flex shrink-0 justify-end gap-3 border-t bg-white px-6 py-4">{footer}</div>}
+        {footer && <div className="overlay-actions">{footer}</div>}
       </div>
     </div>,
     document.body,

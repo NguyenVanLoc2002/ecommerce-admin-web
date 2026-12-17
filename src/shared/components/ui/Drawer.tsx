@@ -62,6 +62,7 @@ export function Drawer({
         ref={panelRef}
         role="dialog"
         aria-modal={false}
+        aria-label={title ? undefined : 'Bảng bên'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
@@ -87,7 +88,7 @@ export function Drawer({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
@@ -96,7 +97,7 @@ export function Drawer({
         )}
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-3 border-t px-4 py-4 sm:px-6 shrink-0">{footer}</div>
+          <div className="overlay-actions">{footer}</div>
         )}
       </div>
     );
@@ -113,6 +114,7 @@ export function Drawer({
         ref={panelRef}
         role="dialog"
         aria-modal
+        aria-label={title ? undefined : 'Bảng bên'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
@@ -140,7 +142,7 @@ export function Drawer({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
@@ -151,7 +153,7 @@ export function Drawer({
           {children}
         </div>
         {footer && (
-          <div className="flex justify-end gap-3 border-t px-4 py-4 sm:px-6 shrink-0">{footer}</div>
+          <div className="overlay-actions">{footer}</div>
         )}
       </div>
     </div>,

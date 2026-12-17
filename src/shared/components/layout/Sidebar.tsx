@@ -111,7 +111,7 @@ export function Sidebar({
 
   function navigation(compact: boolean, mobile = false) {
     return (
-      <nav className={cn('min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4', mobile && 'p-0')} aria-label="Điều hướng chính">
+      <nav lang="vi" className={cn('min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4', mobile && 'p-0')} aria-label="Điều hướng chính">
         {renderLink(dashboardNavItem, compact, false, mobile)}
         {visibleGroups.map((group) => {
           const expanded = !compact && Boolean(expandedGroups[group.id]);
