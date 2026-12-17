@@ -90,10 +90,10 @@ export function BrandListPage() {
             ...(values.status ? { status: values.status } : {}),
           },
         });
-        toast.success('Brand saved.');
+        toast.success('Đã lưu thương hiệu.');
       } else {
         await createBrand.mutateAsync(payload);
-        toast.success('Brand created.');
+        toast.success('Đã tạo thương hiệu.');
       }
       closeForm();
     } catch (err) {
@@ -103,10 +103,10 @@ export function BrandListPage() {
         } else if (err.fieldErrors?.length) {
           throw err;
         } else {
-          toast.error(err.message || 'Failed to save brand. Please try again.');
+          toast.error(err.message || 'Không lưu được thương hiệu. Vui lòng thử lại.');
         }
       } else {
-        toast.error('Failed to save brand. Please try again.');
+        toast.error('Không lưu được thương hiệu. Vui lòng thử lại.');
       }
     }
   };

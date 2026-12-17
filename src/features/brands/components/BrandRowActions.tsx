@@ -40,12 +40,12 @@ export function BrandRowActions({ brand, onEdit }: BrandRowActionsProps) {
 
     try {
       await deleteBrand.mutateAsync(brand.id);
-      toast.success('Brand deleted successfully.');
+      toast.success('Đã xóa thương hiệu.');
     } catch (err) {
       if (err instanceof AppError) {
         toast.error(err.message);
       } else {
-        toast.error('Failed to delete brand. Please try again.');
+        toast.error('Không xóa được thương hiệu. Vui lòng thử lại.');
       }
     }
   };

@@ -64,12 +64,12 @@ export function ProductAttributeEditPage() {
 
     if (attribute) {
       await updateAttribute.mutateAsync({ id: attribute.id, body: payload });
-      toast.success('Product attribute updated.');
+      toast.success('Đã cập nhật thuộc tính.');
       return;
     }
 
     const created = await createAttribute.mutateAsync(payload);
-    toast.success('Product attribute created.');
+    toast.success('Đã tạo thuộc tính.');
     navigate(routes.productAttributes.edit(created.id), { replace: true });
   };
 

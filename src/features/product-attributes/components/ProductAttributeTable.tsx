@@ -150,7 +150,7 @@ export function ProductAttributeTable({
         className="p-4"
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined })}
-        searchPlaceholder="Search name or code…"
+        searchPlaceholder="Tìm theo tên hoặc mã…"
         filters={
           <>
             <Select

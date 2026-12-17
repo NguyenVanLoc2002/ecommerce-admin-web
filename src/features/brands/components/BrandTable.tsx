@@ -195,7 +195,7 @@ export function BrandTable({
         className="p-4"
         searchValue={filters.name ?? ''}
         onSearchChange={(name) => onFiltersChange({ name: name || undefined })}
-        searchPlaceholder="Search brands…"
+        searchPlaceholder="Tìm thương hiệu…"
         filters={
           <>
             <Select

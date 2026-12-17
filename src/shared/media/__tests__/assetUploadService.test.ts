@@ -26,7 +26,7 @@ afterEach(() => vi.resetAllMocks());
 describe('assetUploadService', () => {
   it('validates supported image formats and configured size boundary', () => {
     expect(validateImageFile(new File(['data'], 'image.png', { type: 'image/png' }))).toBeNull();
-    expect(validateImageFile(new File(['data'], 'image.svg', { type: 'image/svg+xml' }))).toMatch(/JPEG, PNG, or WebP/);
+    expect(validateImageFile(new File(['data'], 'image.svg', { type: 'image/svg+xml' }))).toMatch(/JPEG, PNG hoặc WebP/);
     expect(validateImageFile(new File([], 'empty.png', { type: 'image/png' }))).toMatch(/10 MiB/);
   });
 
@@ -43,11 +43,11 @@ describe('assetUploadService', () => {
 
     expect(apiClient.post).toHaveBeenNthCalledWith(1, '/admin/catalog-uploads', {
       purpose: 'CATEGORY_IMAGE', originalFilename: 'image.png', contentType: 'image/png', sizeBytes: 4,
-    });
+    }, { signal: undefined });
     expect(axios.put).toHaveBeenCalledWith(presigned.uploadUrl, file, expect.objectContaining({
       headers: { 'Content-Type': 'image/png' },
     }));
-    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/admin/catalog-uploads/complete', { storageKey: presigned.storageKey });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/admin/catalog-uploads/complete', { storageKey: presigned.storageKey }, { signal: undefined });
     expect(onVerifying).toHaveBeenCalledOnce();
     expect(result).toEqual(verified);
   });
@@ -55,7 +55,7 @@ describe('assetUploadService', () => {
   it('rejects invalid files before creating an upload intent', async () => {
     const invalid = new File(['data'], 'image.gif', { type: 'image/gif' });
 
-    await expect(assetUploadService.uploadImage(invalid, 'BRAND_LOGO', vi.fn(), vi.fn())).rejects.toThrow(/JPEG, PNG, or WebP/);
+    await expect(assetUploadService.uploadImage(invalid, 'BRAND_LOGO', vi.fn(), vi.fn())).rejects.toThrow(/JPEG, PNG hoặc WebP/);
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(axios.put).not.toHaveBeenCalled();
   });
@@ -69,4 +69,22 @@ describe('assetUploadService', () => {
     )).rejects.toThrow('R2 unavailable');
     expect(apiClient.post).toHaveBeenCalledOnce();
   });
+  it('does not verify an upload that was canceled while the file was transferring', async () => {
+    const controller = new AbortController();
+    vi.mocked(apiClient.post).mockResolvedValueOnce(presigned as never);
+    vi.mocked(axios.put).mockImplementationOnce(async () => {
+      controller.abort();
+      return {} as never;
+    });
+    const file = new File(['data'], 'image.png', { type: 'image/png' });
+
+    await expect(assetUploadService.uploadImage(
+      file, 'CATALOG_IMAGE', vi.fn(), vi.fn(), controller.signal,
+    )).rejects.toMatchObject({ name: 'AbortError' });
+    expect(axios.put).toHaveBeenCalledWith(presigned.uploadUrl, file, expect.objectContaining({
+      signal: controller.signal,
+    }));
+    expect(apiClient.post).toHaveBeenCalledOnce();
+  });
+
 });

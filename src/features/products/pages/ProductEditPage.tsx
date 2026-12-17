@@ -45,7 +45,7 @@ export function ProductEditPage() {
     if (isFormDirty) {
       const confirmed = await confirm({
         title: 'Hủy thay đổi chưa lưu?',
-        description: 'Your product information changes have not been saved.',
+        description: 'Thông tin sản phẩm chưa được lưu.',
         confirmLabel: 'Hủy thay đổi',
         variant: 'destructive',
       });
@@ -101,7 +101,7 @@ export function ProductEditPage() {
       : (product?.name ?? 'Đang tải…')
     : undefined;
 
-  useBreadcrumbLabel(productId ? routes.products.edit(productId) : undefined, breadcrumbLabel);
+  useBreadcrumbLabel(productId ? routes.products.detail(productId) : undefined, breadcrumbLabel);
 
   if (isEditMode && isLoading) {
     return (
@@ -207,6 +207,7 @@ export function ProductEditPage() {
               <Badge variant="info">Lưu riêng</Badge>
             </div>
             <ProductMediaSection
+              key={product.id}
               productId={product.id}
               media={product.media}
               variants={product.variants}

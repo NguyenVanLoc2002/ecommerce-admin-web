@@ -202,7 +202,7 @@ export function ProductDetailPage() {
       <div className="min-w-0 space-y-5">
         <PageHeader
           title={product.name}
-          description="Product setup and sellability."
+          description="Thông tin sản phẩm và khả năng bán."
           actions={
             <>
               <Button
@@ -227,8 +227,8 @@ export function ProductDetailPage() {
         <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">
             <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-              <div className="grid sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]">
-                <div className="flex aspect-[4/3] min-w-0 items-center justify-center bg-gray-50 sm:aspect-auto">
+              <div className="grid items-start gap-4 p-4 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)] sm:p-5">
+                <div className="flex aspect-[4/3] min-w-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50">
                   {primaryMedia?.mediaUrl && !hasPrimaryImageError ? (
                     <img
                       src={primaryMedia.mediaUrl}
@@ -243,13 +243,13 @@ export function ProductDetailPage() {
                     </div>
                   )}
                 </div>
-                <div className="p-6">
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="break-all text-sm text-muted">{product.slug}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <StatusBadge type="product" status={product.status} />
+                      <StatusBadge type="product" status={product.status} label={{ DRAFT: 'Bản nháp', PUBLISHED: 'Đã xuất bản', ARCHIVED: 'Lưu trữ' }[product.status]} />
                       {product.featured && <Badge variant="warning">Nổi bật</Badge>}
                     </div>
                   </div>
@@ -260,12 +260,12 @@ export function ProductDetailPage() {
                     </p>
                   )}
 
-                  <dl className="mt-5 grid gap-4 border-t border-gray-100 pt-4 grid-cols-2">
+                  <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
                     <div>
                       <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                        Price range
+                        Khoảng giá
                       </dt>
-                      <dd className="mt-1 text-sm font-semibold tabular-nums text-gray-900">
+                      <dd className="mt-1 text-lg font-bold tabular-nums text-ink">
                         {getPriceRange(product)}
                       </dd>
                     </div>
@@ -287,14 +287,14 @@ export function ProductDetailPage() {
                     </div>
                     <div>
                       <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                        Sellable stock
+                        Khả năng bán
                       </dt>
                       <dd className="mt-1 text-sm font-semibold text-gray-900">
                         {isInventoryLoading
-                          ? 'Checking...'
+                          ? 'Đang kiểm tra…'
                           : isInventoryError
-                            ? 'Unavailable'
-                            : `${activeVariantsInStock} of ${activeVariantCount} variants`}
+                            ? 'Chưa có dữ liệu'
+                            : `${activeVariantsInStock}/${activeVariantCount} biến thể còn hàng`}
                       </dd>
                     </div>
                   </dl>
@@ -302,7 +302,7 @@ export function ProductDetailPage() {
                   <div className="mt-5 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                        Brand & categories
+                        Thương hiệu và danh mục
                       </p>
                       <p className="mt-1 text-sm font-medium text-gray-800">
                         {product.brand?.name || 'Chưa gán thương hiệu'}
@@ -320,7 +320,7 @@ export function ProductDetailPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
-                      <span>Internal ID</span>
+                      <span>Mã sản phẩm</span>
                       <CopyValueButton value={product.id} label="Sao chép ID" />
                     </div>
                   </div>
@@ -338,10 +338,10 @@ export function ProductDetailPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" aria-hidden />
                     <div>
                       <h2 id="catalog-readiness-heading" className="text-sm font-semibold text-gray-900">
-                        Needs attention
+                        Cần xử lý
                       </h2>
                       <p className="mt-1 text-sm text-gray-600">
-                        Resolve these items before relying on this product as sellable.
+                        Kiểm tra các mục sau trước khi bán sản phẩm.
                       </p>
                     </div>
                   </div>
@@ -414,7 +414,7 @@ export function ProductDetailPage() {
                           type="button"
                           onClick={() => navigate(routes.products.variants(product.id))}
                           className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
-                          aria-label={`Manage variant ${variant.variantName}`}
+                          aria-label={`Quản lý biến thể ${variant.variantName}`}
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -447,7 +447,9 @@ export function ProductDetailPage() {
                   <dd>{product.returnPolicy ? RETURN_POLICY_LABELS[product.returnPolicy] : 'API Admin chưa cung cấp'}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Cấu hình riêng và nguồn áp dụng</dt>
+                  <dt className="text-muted">Chính sách cấu hình riêng</dt>
+                  <dd>API Admin chưa cung cấp</dd>
+                  <dt className="mt-2 text-muted">Nguồn áp dụng</dt>
                   <dd>API chưa cung cấp</dd>
                 </div>
               </dl>

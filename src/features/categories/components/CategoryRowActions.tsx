@@ -40,12 +40,12 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
 
     try {
       await deleteCategory.mutateAsync(category.id);
-      toast.success('Category deleted successfully.');
+      toast.success('Đã xóa danh mục.');
     } catch (err) {
       if (err instanceof AppError) {
         toast.error(err.message);
       } else {
-        toast.error('Failed to delete category. Please try again.');
+        toast.error('Không xóa được danh mục. Vui lòng thử lại.');
       }
     }
   };

@@ -53,14 +53,14 @@ export function ProductAttributeRowActions({
 
     try {
       await deleteAttribute.mutateAsync(attribute.id);
-      toast.success('Product attribute deleted successfully.');
+      toast.success('Đã xóa thuộc tính.');
     } catch (error) {
       if (error instanceof AppError) {
         toast.error(error.message);
         return;
       }
 
-      toast.error('Failed to delete product attribute. Please try again.');
+      toast.error('Không xóa được thuộc tính. Vui lòng thử lại.');
     }
   };
 

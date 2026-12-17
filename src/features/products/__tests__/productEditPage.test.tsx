@@ -145,16 +145,16 @@ describe('ProductEditPage', () => {
 
     expect(markup).toContain('Hình ảnh và video sản phẩm');
     expect(markup).toContain('Thư viện sản phẩm');
-    expect(markup).toContain('Variant: White / M');
+    expect(markup).toContain('Biến thể: White / M');
     expect(markup).toContain('Xem trước bản nháp');
     expect(markup.match(/aria-label="Xem trước bản nháp"[\s\S]*?<\/section>/)?.[0])
       .toContain('https://cdn.example.com/gallery-main.jpg');
     expect(markup).not.toContain('Current catalog state');
     expect(markup).toContain('Lưu riêng');
     expect(markup).toContain('https://cdn.example.com/gallery-main.jpg');
-    expect(markup).toContain('Add URL-based gallery media or assign it to an active variant.');
+    expect(markup).toContain('Thêm hình ảnh hoặc video cho sản phẩm hoặc biến thể đang hoạt động.');
     expect(markup).toContain(
-      'Removing media only removes its catalog entry, not the remote asset.',
+      'Gỡ liên kết bên ngoài chỉ xóa bản ghi khỏi danh mục. Tệp trên nguồn bên ngoài vẫn được giữ.',
     );
     expect(markup).toContain('Đặt ảnh chính');
     expect(markup).toContain('Chỉnh sửa');

@@ -70,7 +70,7 @@ describe('ProductInventorySummary', () => {
       />,
     );
 
-    expect(markup).toContain('1 of 2 active variants available to sell.');
+    expect(markup).toContain('1/2 biến thể đang hoạt động còn hàng.');
     expect(markup).toContain('>12<');
     expect(markup).toContain('>3<');
     expect(markup).toContain('>9<');
@@ -105,7 +105,7 @@ describe('ProductInventorySummary', () => {
       />,
     );
 
-    expect(markup).toContain('No active variants to stock.');
-    expect(markup).not.toContain('available to sell.');
+    expect(markup).toContain('Chưa có biến thể đang hoạt động.');
+    expect(markup).not.toContain('biến thể đang hoạt động còn hàng.');
   });
 });

@@ -117,7 +117,7 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
               placeholder="Nhập mô tả nếu có…"
               disabled={isSubmitting}
             />
-            <ImageUploadField purpose="BRAND_LOGO" label="Brand logo" url={form.watch('logoUrl')} storageKey={form.watch('logoStorageKey')} disabled={isSubmitting} onUploadingChange={setIsUploading} onChange={(asset) => {
+            <ImageUploadField purpose="BRAND_LOGO" label="Logo thương hiệu" url={form.watch('logoUrl')} storageKey={form.watch('logoStorageKey')} disabled={isSubmitting} onUploadingChange={setIsUploading} onChange={(asset) => {
               form.setValue('logoStorageKey', asset?.storageKey || null, { shouldDirty: true });
               form.setValue('logoUrl', asset ? (asset.storageKey ? null : asset.mediaUrl) : '', { shouldDirty: true });
             }} />

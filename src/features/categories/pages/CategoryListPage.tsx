@@ -58,10 +58,10 @@ export function CategoryListPage() {
   return (
     <AdminLayout>
       <div className="min-w-0 space-y-5">
-        <div ref={listHeading} tabIndex={-1} aria-label="Category list">
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách danh mục">
           <PageHeader
             title="Danh mục"
-            description="Group products so customers can browse and filter."
+            description="Quản lý cây danh mục sản phẩm."
           />
         </div>
         {!access.isLoading && !access.canWrite && (

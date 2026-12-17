@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Layers, Copy, Check } from 'lucide-react';
+import { useMemo } from 'react';
+import { Layers } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
+import { Badge } from '@/shared/components/ui/Badge';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatMoney } from '@/shared/utils/formatMoney';
@@ -21,35 +23,6 @@ interface VariantTableProps {
   onAddNew: () => void;
 }
 
-function SkuCell({ sku }: { sku: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    void navigator.clipboard.writeText(sku).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  };
-
-  return (
-    <div className="group inline-flex items-center gap-1.5">
-      <span className="font-mono text-xs text-gray-700">{sku}</span>
-      <button
-        type="button"
-        onClick={handleCopy}
-        aria-label={copied ? 'Copied' : 'Copy SKU'}
-        className="inline-flex h-5 w-5 items-center justify-center rounded text-gray-300 opacity-0 transition-all hover:bg-gray-100 hover:text-gray-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 group-hover:opacity-100"
-      >
-        {copied ? (
-          <Check className="h-3 w-3 text-success-600" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
-      </button>
-    </div>
-  );
-}
-
 export function VariantTable({
   productId,
   variants,
@@ -63,7 +36,12 @@ export function VariantTable({
       {
         id: 'sku',
         header: 'SKU',
-        cell: ({ row }) => <SkuCell sku={row.original.sku} />,
+        cell: ({ row }) => (
+          <div className="flex items-center gap-1 whitespace-nowrap">
+            <span className="font-mono text-xs">{row.original.sku}</span>
+            <CopyValueButton value={row.original.sku} label="Sao chép SKU" copiedLabel="Đã sao chép SKU" className="[&>span]:sr-only" />
+          </div>
+        ),
       },
       {
         id: 'name',
@@ -87,11 +65,16 @@ export function VariantTable({
       {
         id: 'price',
         header: 'Giá',
+        className: 'text-right tabular-nums whitespace-nowrap',
+        headerClassName: 'text-right [&>span]:justify-end [&>span]:w-full',
         cell: ({ row }) => (
           <div>
-            <p className="text-sm font-semibold text-gray-900 tabular-nums">{formatMoney(row.original.basePrice)}</p>
+            <p className="text-sm font-semibold text-gray-900 tabular-nums">Giá gốc · {formatMoney(row.original.basePrice)}</p>
             {row.original.salePrice != null && (
-              <p className="text-xs text-success-600 tabular-nums">{formatMoney(row.original.salePrice)}</p>
+              <p className="text-xs text-success-600 tabular-nums">Giá bán · {formatMoney(row.original.salePrice)}</p>
+            )}
+            {row.original.compareAtPrice != null && (
+              <p className="text-xs text-muted">Giá so sánh · {formatMoney(row.original.compareAtPrice)}</p>
             )}
           </div>
         ),
@@ -106,18 +89,17 @@ export function VariantTable({
       {
         id: 'recordStatus',
         header: 'Bản ghi',
-        cell: ({ row }) => (
-          <StatusBadge
-            type="soft-delete"
-            status={resolveSoftDeleteState(row.original, deletedState)}
-          />
-        ),
+        cell: ({ row }) => {
+          const deleted = resolveSoftDeleteState(row.original, deletedState);
+          if (deleted === undefined) return <span aria-label="Chưa có dữ liệu">—</span>;
+          return <Badge variant={deleted ? 'danger' : 'default'} dot>{deleted ? 'Đã xóa' : 'Chưa xóa'}</Badge>;
+        },
       },
       {
         id: 'status',
         header: 'Trạng thái',
         cell: ({ row }) => (
-          <StatusBadge type="variant" status={row.original.status} />
+          <StatusBadge type="variant" status={row.original.status} label={row.original.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'} />
         ),
       },
       {

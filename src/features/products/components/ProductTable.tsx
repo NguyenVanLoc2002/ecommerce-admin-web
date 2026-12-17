@@ -6,6 +6,8 @@ import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { BulkActionBar } from '@/shared/components/table/BulkActionBar';
 import { FilterChips, type FilterChip } from '@/shared/components/table/FilterChips';
 import { Pagination } from '@/shared/components/table/Pagination';
+import { Badge } from '@/shared/components/ui/Badge';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { SafeImage } from '@/shared/components/ui/SafeImage';
 import { Button } from '@/shared/components/ui/Button';
@@ -83,8 +85,9 @@ export function ProductTable({
       ...(canSelect ? [{ id: 'select' }] : []),
       {
         id: 'name',
-        className: 'min-w-52',
+        className: 'w-[30%] min-w-[13rem] max-w-[19rem]',
         header: 'Sản phẩm',
+        headerClassName: 'w-[30%]',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
@@ -97,15 +100,22 @@ export function ProductTable({
                 </div>
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => navigate(routes.products.detail(row.original.id))}
-                className="max-w-full break-words text-left text-sm font-semibold text-primary-700 hover:underline"
+                className="block max-w-full truncate text-left text-sm font-semibold text-primary-700 hover:underline"
+                title={row.original.name}
               >
                 {row.original.name}
               </button>
-              <p className="max-w-60 truncate text-xs text-muted" title={`#${row.original.id} · ${row.original.slug}`}>#{row.original.id} · {row.original.slug}</p>
+              <p className="truncate text-xs text-muted" title={row.original.slug}>{row.original.slug}</p>
+              <div className="flex items-center gap-1 text-xs text-muted">
+                <span title={row.original.id}>
+                  #{row.original.id.length > 16 ? row.original.id.slice(-12) : row.original.id}
+                </span>
+                <CopyValueButton value={row.original.id} label="Sao chép ID" copiedLabel="Đã sao chép ID" className="px-1 py-0 [&>span]:sr-only" />
+              </div>
             </div>
           </div>
         ),
@@ -113,23 +123,27 @@ export function ProductTable({
       {
         id: 'brand',
         header: 'Thương hiệu',
+        className: 'max-w-40',
+        headerClassName: 'w-[15%] whitespace-nowrap',
         cell: ({ row }) => (
-          <span className="text-gray-600">{row.original.brandName || '-'}</span>
+          <span className="block truncate text-gray-600" title={row.original.brandName ?? undefined}>{row.original.brandName || '-'}</span>
         ),
       },
       {
         id: 'recordStatus',
         header: 'Bản ghi',
+        className: 'whitespace-nowrap',
         cell: ({ row }) => {
           const deleted = resolveSoftDeleteState(row.original, filters.deletedState);
           return deleted === undefined
             ? <span title="API chưa cung cấp trạng thái bản ghi">—</span>
-            : <StatusBadge type="soft-delete" status={deleted} label={deleted ? 'Đã xóa' : 'Chưa xóa'} />;
+            : <Badge variant={deleted ? 'danger' : 'default'} dot>{deleted ? 'Đã xóa' : 'Chưa xóa'}</Badge>;
         },
       },
       {
         id: 'status',
         header: 'Vòng đời',
+        className: 'whitespace-nowrap',
         cell: ({ row }) => (
           <StatusBadge type="product" status={row.original.status} label={PRODUCT_STATUS_LABELS[row.original.status]} />
         ),
@@ -137,6 +151,7 @@ export function ProductTable({
       {
         id: 'variants',
         header: 'Biến thể',
+        headerClassName: 'whitespace-nowrap',
         cell: ({ row }) => (
           <span className="text-gray-600">
             {row.original.hasVariantCounts === false
@@ -148,6 +163,8 @@ export function ProductTable({
       {
         id: 'createdAt',
         header: 'Ngày tạo',
+        headerClassName: 'whitespace-nowrap',
+        className: 'whitespace-nowrap',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="text-xs text-gray-500">{formatDate(row.original.createdAt)}</span>
@@ -156,7 +173,8 @@ export function ProductTable({
       {
         id: 'actions',
         header: 'Thao tác',
-        className: 'w-12',
+        headerClassName: 'w-24 whitespace-nowrap',
+        className: 'w-24',
         cell: ({ row }) => <ProductRowActions product={row.original} />,
       },
     ],
@@ -346,7 +364,7 @@ export function ProductTable({
       )}
 
       <DataTable
-        className="rounded-none border-0 border-y"
+        className="rounded-none border-0 border-y [&_table]:min-w-[52rem] [&_table]:table-fixed"
         data={products}
         columns={columns}
         getRowId={(row) => row.id}
