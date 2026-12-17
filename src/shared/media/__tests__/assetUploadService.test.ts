@@ -72,9 +72,9 @@ describe('assetUploadService', () => {
   it('does not verify an upload that was canceled while the file was transferring', async () => {
     const controller = new AbortController();
     vi.mocked(apiClient.post).mockResolvedValueOnce(presigned as never);
-    vi.mocked(axios.put).mockImplementationOnce(async () => {
+    vi.mocked(axios.put).mockImplementationOnce(() => {
       controller.abort();
-      return {} as never;
+      return Promise.resolve({} as never);
     });
     const file = new File(['data'], 'image.png', { type: 'image/png' });
 
