@@ -8,6 +8,7 @@ export default defineConfig({
   outputDir: 'test-results/playwright',
   workers: 2,
   timeout: 60_000,
+  reporter: process.env.CI ? [['dot'], ['github']] : 'list',
   use: {
     baseURL,
     browserName: 'chromium',

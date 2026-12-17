@@ -6,9 +6,10 @@ import { fixtureApi } from './wave-0-fixtures';
 const require = createRequire(import.meta.url);
 
 async function noPageOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    await page.evaluate(() => document.documentElement.clientWidth),
-  );
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.documentElement;
+    return Math.max(0, root.scrollWidth - root.clientWidth);
+  })).toBe(0);
 }
 
 for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768], [768, 900], [390, 844]]) {
@@ -155,6 +156,8 @@ test('shipping provider filters wrap inside the viewport at 390px', async ({ pag
   await fixtureApi(page);
   await page.goto('/integrations/shipping-providers');
   await expect(page.getByRole('heading', { name: 'Shipping Provider Integrations' })).toBeVisible();
-  await expect(page.getByRole('combobox').filter({ hasText: 'All providers' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No shipping provider integrations found.' })).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await noPageOverflow(page);
 });
