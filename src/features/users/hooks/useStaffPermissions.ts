@@ -19,11 +19,14 @@ export function useStaffPermissions(id: string) {
 }
 
 export function useStaffSessionPermissions() {
-  const actorId = useAuthStore((state) => state.user?.id);
+  const actorKey = useAuthStore(({ user }) => {
+    if (user?.id != null) return user.id;
+    return user?.email ? `email:${user.email}` : undefined;
+  });
   return useQuery({
-    queryKey: queryKeys.users.sessionPermissions(actorId ?? ''),
+    queryKey: queryKeys.users.sessionPermissions(actorKey ?? ''),
     queryFn: ({ signal }) => staffPermissionService.getOwn(signal),
-    enabled: actorId != null,
+    enabled: actorKey != null,
     staleTime: 0,
     retry: false,
   });

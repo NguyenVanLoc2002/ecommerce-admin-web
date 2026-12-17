@@ -164,7 +164,7 @@ test('shipping provider filters wrap inside the viewport at 390px', async ({ pag
 });
 
 test('Catalog lists respect the Staff session write decision', async ({ page }) => {
-  await fixtureApi(page, 'STAFF', true, false);
+  await fixtureApi(page, 'STAFF', true, false, true);
   await page.goto('/brands');
   await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Bạn chỉ có quyền xem.');
