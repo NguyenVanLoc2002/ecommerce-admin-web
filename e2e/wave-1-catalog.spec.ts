@@ -131,7 +131,9 @@ test('a metadata retry reuses the verified upload', async ({ page }) => {
   expect(mediaPosts).toBe(2);
 });
 
-test('catalog row keeps the slug and full ID accessible with a floating keyboard menu', async ({ page }) => {
+test('catalog row keeps the slug and full ID accessible with a floating keyboard menu', async ({
+  page,
+}) => {
   await fixtureApi(page);
   const slug = 'locen-thiet-ke-indigo-san-pham-mau-ten-dai-va-duong-dan-dai';
   await page.route('**/api/v1/admin/products?*', (route) =>

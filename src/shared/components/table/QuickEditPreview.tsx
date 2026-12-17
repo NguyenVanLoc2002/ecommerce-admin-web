@@ -92,9 +92,7 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
       if (!changesOrder) setDraftOrder(current.sortOrder?.toString() ?? '');
       setNeedsRefresh(false);
       setReviewing(false);
-      setErrorMessage(
-        'Bản ghi đã thay đổi. Kiểm tra dữ liệu mới nhất rồi xác nhận lại.',
-      );
+      setErrorMessage('Bản ghi đã thay đổi. Kiểm tra dữ liệu mới nhất rồi xác nhận lại.');
     } catch {
       setErrorMessage('Bản ghi đã thay đổi. Không tải được dữ liệu mới nhất.');
     } finally {
@@ -212,14 +210,10 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
               </p>
             )}
             {resource === 'category' && changesStatus && (
-              <p>
-                Thay đổi trạng thái có thể ảnh hưởng cách khách hàng tìm đến danh mục con.
-              </p>
+              <p>Thay đổi trạng thái có thể ảnh hưởng cách khách hàng tìm đến danh mục con.</p>
             )}
             {changesOrder && (
-              <p>
-                Thay đổi thứ tự có thể đổi vị trí của danh mục trong cùng nhóm cha.
-              </p>
+              <p>Thay đổi thứ tự có thể đổi vị trí của danh mục trong cùng nhóm cha.</p>
             )}
           </div>
         ) : (
@@ -246,14 +240,10 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
                   onChange={(event) => setDraftOrder(event.target.value)}
                   aria-invalid={!orderValid}
                 />
-                <span className="text-xs text-gray-500">
-                  Để trống để giữ thứ tự hiện tại.
-                </span>
+                <span className="text-xs text-gray-500">Để trống để giữ thứ tự hiện tại.</span>
               </label>
             )}
-            {!orderValid && (
-              <p role="alert">Nhập số nguyên từ −2147483648 đến 2147483647.</p>
-            )}
+            {!orderValid && <p role="alert">Nhập số nguyên từ −2147483648 đến 2147483647.</p>}
           </div>
         )}
       </Modal>

@@ -58,7 +58,9 @@ describe('catalog quick edit preview', () => {
     expect(button('Xem lại thay đổi').disabled).toBe(true);
     change<HTMLSelectElement>('select', 'INACTIVE');
     act(() => button('Xem lại thay đổi').click());
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Đang hoạt động → Ngừng hoạt động');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Đang hoạt động → Ngừng hoạt động',
+    );
     expect(button('Lưu thay đổi').disabled).toBe(true);
     act(() => button('Đóng').click());
     expect(document.activeElement).toBe(trigger);
