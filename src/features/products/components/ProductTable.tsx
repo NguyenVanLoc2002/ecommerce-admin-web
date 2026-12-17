@@ -264,14 +264,14 @@ export function ProductTable({
   return (
     <div className="min-w-0 rounded-lg border border-line bg-surface">
       <TableToolbar
-        className="p-4"
+        className="p-4 [&>div:first-child]:max-w-none"
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword, page: 0 })}
         searchPlaceholder="Tìm theo tên hoặc slug…"
         isSearching={isSearching}
         filters={
           <Button variant="secondary" size="sm" onClick={onOpenFilters} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>
-            Filters
+            Bộ lọc
             {filterChips.length > 0 && (
               <span className="ml-1 rounded-full bg-primary-600 px-1.5 py-0.5 text-xs text-white">
                 {filterChips.length}

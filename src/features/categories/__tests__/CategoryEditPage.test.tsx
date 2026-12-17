@@ -39,7 +39,7 @@ describe('CategoryEditPage', () => {
 
     expect(markup).toContain('Chỉnh sửa danh mục');
     expect(markup).toContain('Thông tin danh mục');
-    expect(markup).toContain('Cấu trúc danh mục');
+    expect(markup).toContain('Danh mục cha');
     expect(markup).toContain('Nội dung hiển thị');
     expect(markup).toContain('Lưu thay đổi');
     expect(markup).not.toContain('role="dialog"');

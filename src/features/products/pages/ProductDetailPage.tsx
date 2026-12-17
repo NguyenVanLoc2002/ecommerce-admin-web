@@ -376,7 +376,7 @@ export function ProductDetailPage() {
               </section>
 
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-                  <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
                     <div>
                       <h2 className="text-sm font-semibold text-gray-900">Biến thể</h2>
                       <p className="mt-1 text-sm text-gray-500">
@@ -439,7 +439,7 @@ export function ProductDetailPage() {
               <dl className="space-y-2 text-sm">
                 <div>
                   <dt className="text-muted">Chính sách hiệu lực</dt>
-                  <dd>{product.returnPolicy ? RETURN_POLICY_LABELS[product.returnPolicy] : 'Chưa có dữ liệu'}</dd>
+                  <dd>{product.returnPolicy ? RETURN_POLICY_LABELS[product.returnPolicy] : 'API Admin chưa cung cấp'}</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Cấu hình riêng và nguồn áp dụng</dt>
@@ -448,11 +448,11 @@ export function ProductDetailPage() {
               </dl>
             </section>
             <section className="rounded-xl border border-gray-200 bg-white p-5">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-sm font-semibold text-gray-900">Hình ảnh và video</h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      Showing {Math.min(media.length, 12)} of {media.length} linked images and videos.
+                      Hiển thị {Math.min(media.length, 12)}/{media.length} tệp.
                     </p>
                   </div>
                   <Button
