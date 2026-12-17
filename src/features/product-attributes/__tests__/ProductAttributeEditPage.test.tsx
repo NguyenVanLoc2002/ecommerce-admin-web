@@ -66,9 +66,9 @@ describe('ProductAttributeEditPage', () => {
     expect(markup).toContain('Thông tin thuộc tính');
     expect(markup).toContain('Giá trị (2)');
     expect(markup).toContain('<table');
-    expect(markup).toContain('Display label');
-    expect(markup).toContain('aria-label="Value 1"');
-    expect(markup).toContain('aria-label="Value 2"');
+    expect(markup).toContain('Tên hiển thị');
+    expect(markup).toContain('aria-label="Giá trị 1"');
+    expect(markup).toContain('aria-label="Giá trị 2"');
     expect(markup).toContain('Lưu thay đổi');
     expect(markup).not.toContain('Edit Product Attribute');
   });

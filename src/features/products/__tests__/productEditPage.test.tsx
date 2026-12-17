@@ -146,8 +146,9 @@ describe('ProductEditPage', () => {
     expect(markup).toContain('Hình ảnh và video sản phẩm');
     expect(markup).toContain('Thư viện sản phẩm');
     expect(markup).toContain('Variant: White / M');
-    expect(markup).toContain('Draft preview');
-    expect(markup).toContain('Values here update before you save.');
+    expect(markup).toContain('Xem trước bản nháp');
+    expect(markup.match(/aria-label="Xem trước bản nháp"[\s\S]*?<\/section>/)?.[0])
+      .toContain('https://cdn.example.com/gallery-main.jpg');
     expect(markup).not.toContain('Current catalog state');
     expect(markup).toContain('Lưu riêng');
     expect(markup).toContain('https://cdn.example.com/gallery-main.jpg');
