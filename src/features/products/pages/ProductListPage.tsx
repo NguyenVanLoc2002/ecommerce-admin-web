@@ -12,7 +12,7 @@ import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from '@/shared/stores/uiStore';
 import { hasPermission, usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
-import { SoftDeleteState } from '@/shared/types/api.types';
+import { AppError, SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState, RowSelectionState } from '@/shared/components/table/types';
 import type { MultiSelectOption } from '@/shared/components/ui/MultiSelectDropdown';
