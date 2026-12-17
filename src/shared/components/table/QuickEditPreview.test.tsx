@@ -60,7 +60,7 @@ describe('catalog quick edit preview', () => {
     act(() => button('Review changes').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Inactive');
     expect(button('Save changes').disabled).toBe(true);
-    act(() => button('Close').click());
+    act(() => button('Đóng').click());
     expect(document.activeElement).toBe(trigger);
   });
 

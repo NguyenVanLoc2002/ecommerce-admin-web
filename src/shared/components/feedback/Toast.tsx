@@ -74,7 +74,7 @@ function ToastItem({ toast }: { toast: ToastType }) {
       <button
         type="button"
         onClick={() => removeToast(toast.id)}
-        aria-label="Dismiss"
+        aria-label="Đóng thông báo"
         className="shrink-0 text-gray-400 hover:text-gray-600"
       >
         <X className="h-4 w-4" />
@@ -89,7 +89,7 @@ export function ToastContainer() {
 
   return (
     <div
-      aria-label="Notifications"
+      aria-label="Thông báo"
       className="fixed bottom-4 right-4 max-w-[calc(100vw-2rem)] z-toast flex flex-col gap-2"
     >
       {visible.map((t) => (

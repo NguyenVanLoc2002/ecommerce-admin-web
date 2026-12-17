@@ -360,7 +360,7 @@ describe('Customer routes', () => {
       ),
     );
     expect(container.querySelector('[aria-label="Segment filters"]')).toBeNull();
-    expect(button('Retry')).toBeUndefined();
+    expect(button('Thử lại')).toBeUndefined();
   });
 
   it('keeps the legacy points balance when the membership ledger is unavailable', async () => {
@@ -474,8 +474,8 @@ describe('Customer routes', () => {
         }),
       ),
     );
-    await check(() => expect(container.querySelector('[aria-label="Next page"]')).toBeTruthy());
-    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await check(() => expect(container.querySelector('[aria-label="Trang sau"]')).toBeTruthy());
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
     await check(() => expect(container.textContent).toContain('After 80'));
     expect(container.textContent).toContain('Before 0');
     expect(getCalls.mock.calls.some(([path]) => path.startsWith('/admin/loyalty/'))).toBe(false);
@@ -483,7 +483,7 @@ describe('Customer routes', () => {
     await check(() =>
       expect(document.querySelector('[role=dialog]')?.textContent).toContain('Sample reward'),
     );
-    await click(document.querySelector<HTMLButtonElement>('[role=dialog] [aria-label=Close]'));
+    await click(document.querySelector<HTMLButtonElement>('[role=dialog] [aria-label=Đóng]'));
     expect(window.location.search).toContain('ledger.documentRef=GIFT-71');
   });
 
@@ -542,7 +542,7 @@ describe('Customer routes', () => {
 
     await click(link('Orders'));
     await check(() => expect(container.textContent).toContain('Partially Refunded'));
-    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
     await check(() =>
       expect(getCalls).toHaveBeenLastCalledWith('/admin/orders', {
         params: { customerId: A, page: 1, size: 20, sort: 'createdAt,desc' },
@@ -583,7 +583,7 @@ describe('Customer routes', () => {
     await open(routes.customers.detail(A) + '?tab=addresses');
     await check(() => expect(container.textContent).toContain('Could not load saved addresses.'));
     getCalls.mockImplementation(get);
-    await click(button('Retry'));
+    await click(button('Thử lại'));
     await check(() => expect(container.textContent).toContain(savedAddress.fullAddress));
     expect(container.textContent).toContain('Default');
     expect(container.textContent).toContain('shipping address used at checkout');
@@ -628,7 +628,7 @@ describe('Customer routes', () => {
       ),
     );
     expect(addressSignal?.aborted).toBe(true);
-    expect(button('Retry')).toBeUndefined();
+    expect(button('Thử lại')).toBeUndefined();
   });
 
   it('renders zero totals and no last purchase for a clear summary', async () => {
@@ -684,7 +684,7 @@ describe('Customer routes', () => {
       expect(link('#ALPHA')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A)),
     );
     expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(1);
-    await click(container.querySelector<HTMLButtonElement>('[aria-label="Next page"]'));
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
     await check(() =>
       expect(getCalls.mock.lastCall).toEqual([
         '/admin/orders',
@@ -872,7 +872,7 @@ describe('Customer routes', () => {
         ? (Promise.resolve(pageOf([])) as ReturnType<typeof apiClient.get>)
         : get(path, config),
     );
-    await click(button('Retry'));
+    await click(button('Thử lại'));
     await check(() => expect(container.textContent).toContain('No orders yet'));
   });
 

@@ -442,14 +442,14 @@ describe('Staff detail routes', () => {
     await vi.waitFor(() => expect(container).toHaveTextContent(message));
     expect(container).not.toHaveTextContent(account.email);
     expect(container).not.toHaveTextContent('Edit profile');
-    expect(container).not.toHaveTextContent('Retry');
+    expect(container).not.toHaveTextContent('Thử lại');
   });
 
   it('retries a transient detail failure', async () => {
     get.mockRejectedValueOnce(new Error('Connection failed'));
     await render(detailUrl);
     await vi.waitFor(() => expect(container).toHaveTextContent('Unable to load staff details.'));
-    await actUi(() => button('Retry').click());
+    await actUi(() => button('Thử lại').click());
     await onceLoaded();
     expect(get).toHaveBeenCalledTimes(2);
   });

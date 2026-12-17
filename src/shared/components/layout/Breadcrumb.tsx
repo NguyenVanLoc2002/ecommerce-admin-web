@@ -13,7 +13,7 @@ export function Breadcrumb({ className }: BreadcrumbProps) {
   const labels = useBreadcrumbLabels();
   const crumbs = buildCrumbs(pathname, labels);
 
-  if (crumbs.length <= 1) return <span className="truncate text-sm font-semibold text-ink">Trang quản trị</span>;
+  if (crumbs.length <= 1) return <span className="truncate text-sm font-semibold text-ink">{crumbs[0]?.label}</span>;
 
   return (
     <nav aria-label="Đường dẫn" className={cn('flex min-w-0 items-center', className)}>
@@ -28,14 +28,14 @@ export function Breadcrumb({ className }: BreadcrumbProps) {
                 className="text-sm font-medium text-gray-700 truncate max-w-[180px]"
                 aria-current={crumb.isCurrent ? 'page' : undefined}
               >
-                {index === 0 ? 'Trang quản trị' : crumb.label}
+                {crumb.label}
               </span>
             ) : (
               <Link
                 to={crumb.path}
                 className="text-sm text-gray-500 hover:text-gray-700 truncate max-w-[180px]"
               >
-                {index === 0 ? 'Trang quản trị' : crumb.label}
+                {crumb.label}
               </Link>
             )}
           </li>

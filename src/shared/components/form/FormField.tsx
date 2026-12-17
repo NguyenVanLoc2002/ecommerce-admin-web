@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
 import { cn } from '@/shared/utils/cn';
 import { Input } from '@/shared/components/ui/Input';
@@ -41,6 +42,7 @@ export function FormField({
     formState: { errors },
   } = useFormContext();
 
+  const descriptionId = useId();
   const error = errors[name];
   const errorMessage = error?.message as string | undefined;
 
@@ -63,6 +65,8 @@ export function FormField({
             return (
               <Textarea
                 id={name}
+                aria-required={required || undefined}
+                aria-describedby={hint || errorMessage ? descriptionId : undefined}
                 rows={rows}
                 placeholder={placeholder}
                 disabled={disabled}
@@ -75,6 +79,8 @@ export function FormField({
           return (
             <Input
               id={name}
+              aria-required={required || undefined}
+              aria-describedby={hint || errorMessage ? descriptionId : undefined}
               type={type}
               placeholder={placeholder}
               disabled={disabled}
@@ -88,8 +94,8 @@ export function FormField({
           );
         }}
       />
-      {hint && !errorMessage && <p className="text-xs text-gray-500">{hint}</p>}
-      {errorMessage && <p className="text-xs text-danger-600">{errorMessage}</p>}
+      {hint && !errorMessage && <p id={descriptionId} className="text-xs text-gray-500">{hint}</p>}
+      {errorMessage && <p id={descriptionId} className="text-xs text-danger-700">{errorMessage}</p>}
     </div>
   );
 }

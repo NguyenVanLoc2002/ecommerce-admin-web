@@ -11,8 +11,8 @@ interface FormActionsProps {
 
 export function FormActions({
   isSubmitting,
-  submitLabel = 'Save',
-  cancelLabel = 'Cancel',
+  submitLabel = 'Lưu',
+  cancelLabel = 'Hủy',
   onCancel,
   className,
 }: FormActionsProps) {
@@ -24,7 +24,7 @@ export function FormActions({
         </Button>
       )}
       <Button type="submit" isLoading={isSubmitting}>
-        {isSubmitting ? 'Saving…' : submitLabel}
+        {isSubmitting ? 'Đang lưu…' : submitLabel}
       </Button>
     </div>
   );

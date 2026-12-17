@@ -21,7 +21,7 @@ export function MultiSelectDropdown({
   options,
   value,
   onChange,
-  placeholder = 'Select…',
+  placeholder = 'Chọn…',
   disabled,
   error,
   className,
@@ -85,7 +85,7 @@ export function MultiSelectDropdown({
                   type="button"
                   onClick={(e) => removeItem(e, opt.value)}
                   className="rounded hover:text-primary-900"
-                  aria-label={`Remove ${opt.label}`}
+                  aria-label={`Bỏ chọn ${opt.label}`}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -106,7 +106,7 @@ export function MultiSelectDropdown({
         <div className="absolute z-50 mt-1 w-full rounded-md border border-gray-200 bg-white shadow-md">
           <ul className="max-h-60 overflow-y-auto py-1" role="listbox" aria-multiselectable>
             {options.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-gray-400">No options available</li>
+              <li className="px-3 py-2 text-sm text-gray-400">Không có lựa chọn</li>
             ) : (
               options.map((opt) => {
                 const selected = value.includes(opt.value);

@@ -1,33 +1,25 @@
-# Wave 0 · QA
+# Wave 0 · QA sau merge
 
-Ứng dụng kiểm thử dùng Node 24.22.3, npm 11.19.1, Vitest và Chromium. Playwright chỉ bắt request trong browser test. Backend CI chạy riêng theo ci/backend-ref với MariaDB, Redis và fixture trong ci/.
+PR #97 đã merge vào dev tại f9cadcf342b3d3507c97712ac85adb4436aee976. Bản kiểm tra bổ sung chạy trên branch Foundation tách từ commit đó. Kết quả mới nhất gắn với commit của PR bổ sung.
 
-| Cổng | Cách chạy |
+| Cổng | Phạm vi và bằng chứng |
 | --- | --- |
-| Lint / typecheck | npm run lint và npm run typecheck |
-| Unit / component | npm test. Thêm ca timezone, null, VND, số lượng, phần trăm và ID |
-| Integration | bash ci/test-with-backend.sh và checkout Backend 1bcf01fd45346a6b3875047b31fc65790e5674ea |
-| Production build | npm run build với VITE_API_BASE_URL=/api/v1 cho browser test |
-| Chromium / axe | npx playwright install chromium, sau đó npm run test:e2e |
-| Visual | [Báo cáo hình ảnh](WAVE_0_VISUAL_REGRESSION_REPORT.md) |
-| CI | Admin Web CI chạy frontend, Vitest với Backend, image smoke và UI |
+| Lint, typecheck, production build | npm run lint, npm run typecheck, npm run build. CI kiểm tra bản cài sạch theo lockfile. |
+| Vitest | Suite hiện có, thêm UTC, offset dương/âm, LocalDateTime có phần thập phân và LocalDate. Chạy thêm với TZ=America/Los_Angeles để tránh false pass do trùng UTC. |
+| Chromium và axe | Ca cũ và regression cho Sidebar, DataTable, Drawer, Modal, ConfirmDialog, form Thương hiệu. Kiểm menu mở lên trên, click/Enter, Escape, Tab và Shift+Tab, trả focus ở mỗi lớp. |
+| Footer dài | Fixture dùng Modal và Drawer thật, 3 nút tiếng Việt tại 390×844, 844×390 và native Chromium zoom 125% (DPR 1,25). Đo cả overflow ngang/dọc và cuộn nội dung độc lập. Fixture chỉ phục vụ E2E. |
+| Visual regression | So pixel trực tiếp ảnh app với hai vùng crop từ DASH-001 nguyên gốc ở 1440×900. Chỉ đo các vùng nền tảng có thể đối chiếu khớp nội dung và dữ liệu. |
+| Backend và liên repo | CI dùng Backend theo ci/backend-ref với dữ liệu tổng hợp. Commerce integration giữ luồng thật và gate missing fixture. |
+| Preview | Bản build Admin Web cùng nội dung source PR, nối Backend cách ly và tài khoản test. Quyền cổng preview theo chủ sở hữu Cloud. |
 
-Browser kiểm tra role, quyền giữ tồn, đăng nhập/deep link, refresh và hết phiên, đăng xuất, 403, menu dòng, bàn phím và modal. Tích hợp external provider và đối soát tài chính thật nằm ngoài phạm vi.
+## Nguồn ảnh
 
-## Kết quả kiểm thử tại thời điểm mở PR
+HTML và ZIP Indigo 1.0.0 khớp SHA-256. Hai PNG trong e2e/references lấy từ locen-indigo-batch-06/evidence/frame-reference/001-DASH-001.webp trong ZIP. Crop brandbar từ x=0, y=0, 224×66 và divider từ x=0, y=65, 1400×2. CI dùng ngưỡng 380 pixel cho brandbar để dung nạp raster font và logo, và 0 pixel cho divider. Ảnh mới, ảnh chuẩn và diff được lưu để chủ dự án đối chiếu. Ảnh ứng dụng không được dùng để tái tạo ảnh chuẩn.
 
-- Clean npm ci trên Node và npm đúng phiên bản repo: 383 package được cài.
-- Production build cục bộ hoàn tất. Vite báo bundle ứng dụng chính vượt cảnh báo 500 kB. Cảnh báo đã có ở baseline.
-- Chromium E2E: 11/11, gồm sáu kích thước desktop/mobile và kiểm tra axe trong account menu.
-- Preview dùng API thật và cơ sở dữ liệu synthetic cách ly. Smoke Chromium quan sát login 200, trang Products, refresh bằng HttpOnly cookie sau reload và logout thành công.
-- Vitest cục bộ khi chưa seed: 239 test đạt, 29 API test bỏ qua, một suite auth dừng ở bước kiểm tra fixture. Job tests trên lần CI đầu đã đạt khi dùng Backend ghim và seed đủ fixture.
-- Lần CI đầu frontend, image và ui fail. Test cấu hình Node mới cần DOM types cho callback Playwright phía browser. Đã bổ sung lib và chạy lại pipeline theo commit mới. Trạng thái từng job xem trên PR.
+Các khác biệt như nội dung KPI của Dashboard, dữ liệu vận hành, nhóm được phép và thứ tự nội dung của từng module nằm ngoài cổng hai vùng Foundation. Chưa ghi nhận chấp thuận mới cho những sai biệt đó. Visual theo từng frame Catalog ở tất cả viewport là cổng riêng của Wave 1.
 
-[PR #97](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/pull/97) · [CI lần đầu](https://github.com/NguyenVanLoc2002/ecommerce-admin-web/actions/runs/50041719018)
+## Mốc chuyển wave
 
-## Sửa lỗi từ kiểm thử
+Bản gốc để lại hai lỗi dùng chung cần sửa trước Wave 1. Footer modal không tự xuống dòng và datetime ISO không timezone lấy múi giờ từ trình duyệt. Bản rà soát cũng bổ sung khôi phục focus khi action trong menu mở dialog, và cô lập drawer phía dưới khi Modal còn mở. Ngữ nghĩa UTC đối chiếu Backend DateTimeUtils, Java DTO LocalDateTime và quy ước ISO trong docs/api/api-common.md. Date-only giữ ngày lịch và không hiện giờ. Serialization request giữ hàm riêng.
 
-- Smoke 390 px với Backend cách ly phát hiện bộ lọc đối tác vận chuyển rộng 504 px khi nằm trong trang 390 px. TableToolbar dùng flex wrap cho nhóm filter và action. Bổ sung ca Playwright để giữ ba Select trong viewport.
-- Job image và UI chạy đạt sau khi thêm DOM types. Job frontend lần hai còn quy tắc import type của axe, đã chuyển sang import type tường minh. Kết quả lần cuối theo commit mới nhất trên PR.
-- Chẩn đoán GitHub reporter xác nhận lỗi còn lại của ca đối tác vận chuyển là selector heading khớp cả tiêu đề trang và heading danh sách rỗng. Đã chọn đúng heading cấp 1 và tiếp tục đợi danh sách ổn định trước khi đo.
-- Preview thực tế đạt smoke 34 route tại 390 px. Kích thước trang của đối tác vận chuyển về 390 px sau sửa. Pilot Dashboard giữ 11 request API ở cả hai bản với cùng fixture.
+Issue #94 tiếp tục chờ Foundation bổ sung được review và merge. Admin #65 và Backend #171 đang mở. Quick Edit Product có kiểm soát đồng thời và reset return policy RET-P103 vẫn theo hợp đồng Backend riêng.

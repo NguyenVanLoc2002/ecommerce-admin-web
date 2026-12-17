@@ -37,13 +37,13 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
         footer={
           <>
             <Button variant="secondary" onClick={() => handleClose(false)}>
-              {state.cancelLabel ?? 'Cancel'}
+              {state.cancelLabel ?? 'Hủy'}
             </Button>
             <Button
               variant={state.variant === 'destructive' ? 'danger' : 'primary'}
               onClick={() => handleClose(true)}
             >
-              {state.confirmLabel ?? 'Confirm'}
+              {state.confirmLabel ?? 'Xác nhận'}
             </Button>
           </>
         }

@@ -11,6 +11,20 @@ describe('Indigo display format', () => {
     expect(toISODateString(instant)).toBe('2026-12-16');
   });
 
+  it.each([
+    '2026-12-16T18:30:00Z',
+    '2026-12-17T01:30:00+07:00',
+    '2026-12-16T13:30:00-05:00',
+    '2026-12-16T18:30:00.123456',
+  ])('renders the same Vietnam time for %s', (input) => {
+    expect(formatDateTime(input)).toMatch(/01:30.*17\/12\/2026/);
+  });
+
+  it('preserves a calendar-only date without inventing a time', () => {
+    expect(formatDateTime('2026-12-16')).toBe('16/12/2026');
+    expect(formatDate('2026-02-31')).toBe('—');
+  });
+
   it('formats numeric values without replacing missing data with zero', () => {
     expect(formatQuantity(1200.5)).toBe('1.200,5');
     expect(formatPercentagePoints(12.5)).toBe('12,5%');

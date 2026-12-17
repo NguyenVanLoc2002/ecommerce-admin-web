@@ -6,10 +6,10 @@ describe('buildCrumbs', () => {
     const crumbs = buildCrumbs('/products/011396e7-600c-5952-90ed-123456789abc');
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
-      'Dashboard',
-      'Catalog',
-      'Products',
-      'Loading...',
+      'Trang quản trị',
+      'Danh mục hàng',
+      'Sản phẩm',
+      'Đang tải…',
     ]);
   });
 
@@ -19,9 +19,9 @@ describe('buildCrumbs', () => {
     });
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
-      'Dashboard',
-      'Catalog',
-      'Products',
+      'Trang quản trị',
+      'Danh mục hàng',
+      'Sản phẩm',
       'Routine Running Shorts 116',
     ]);
   });
@@ -32,11 +32,11 @@ describe('buildCrumbs', () => {
     });
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
-      'Dashboard',
-      'Marketing',
-      'Vouchers',
+      'Trang quản trị',
+      'Tiếp thị',
+      'Voucher',
       'SPRING20',
-      'Usages',
+      'Lịch sử sử dụng',
     ]);
   });
 
@@ -46,9 +46,9 @@ describe('buildCrumbs', () => {
     });
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
-      'Dashboard',
-      'Sales',
-      'Payments',
+      'Trang quản trị',
+      'Bán hàng',
+      'Thanh toán',
       'PAY20260520001',
     ]);
   });
@@ -57,9 +57,9 @@ describe('buildCrumbs', () => {
     const crumbs = buildCrumbs('/integrations/payment-providers/paypal');
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
-      'Dashboard',
-      'Integrations',
-      'Payment Providers',
+      'Trang quản trị',
+      'Tích hợp',
+      'Đối tác thanh toán',
       'PayPal',
     ]);
   });

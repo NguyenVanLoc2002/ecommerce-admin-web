@@ -32,8 +32,10 @@ export function useDialogFocus(
       previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
     }
+    const parent = dialogStack.at(-1);
+    if (parent) parent.inert = true;
     dialogStack.push(panel);
-    panel.focus();
+    panel.focus({ preventScroll: true });
 
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || dialogStack.at(-1) !== panel) return;
@@ -63,6 +65,7 @@ export function useDialogFocus(
       if (!next) document.body.style.overflow = previousOverflow;
 
       if (wasTop) {
+        if (next) next.inert = false;
         if (trigger?.isConnected && (!next || next.contains(trigger))) {
           trigger.focus({ preventScroll: true });
         } else {

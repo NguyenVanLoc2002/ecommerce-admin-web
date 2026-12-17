@@ -68,7 +68,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Edit Brand' });
     await expect(dialog).toBeVisible();
-    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    const close = dialog.getByRole('button', { name: 'Đóng', exact: true });
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
     await page.keyboard.press('Shift+Tab');
@@ -77,6 +77,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768
     await page.screenshot({ path: info.outputPath('dialog.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 }
 
@@ -105,7 +106,7 @@ test('STAFF hides admin and unauthorized reservation links, route guard returns 
   await expect(navigation.getByRole('link', { name: 'Giữ tồn' })).toHaveCount(0);
   await page.goto('/tax-configuration');
   await expect(page).toHaveURL(/\/403$/);
-  await expect(page.getByRole('heading', { name: 'Access Denied' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();
 });
 
 test('401 with expired refresh session redirects with the current route and search', async ({ page }) => {

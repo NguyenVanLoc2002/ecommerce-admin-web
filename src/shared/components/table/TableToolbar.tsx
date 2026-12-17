@@ -16,7 +16,7 @@ interface TableToolbarProps {
 export function TableToolbar({
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Search…',
+  searchPlaceholder = 'Tìm kiếm…',
   isSearching,
   filters,
   actions,
