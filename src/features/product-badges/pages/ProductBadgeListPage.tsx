@@ -1,34 +1,76 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { DataTable } from '@/shared/components/table/DataTable';
+import type { ColumnDef } from '@/shared/components/table/types';
+import { EmptyState } from '@/shared/components/feedback/EmptyState';
+import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
+import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
+import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { useProductBadges } from '../hooks/useProductBadges';
+import type { ProductBadge } from '../services/productBadgeService';
+
+const columns: ColumnDef<ProductBadge>[] = [
+  {
+    id: 'name',
+    header: 'Nhãn',
+    className: 'min-w-36',
+    cell: ({ row }) => (
+      <Link className="break-words font-semibold text-primary-700 hover:underline" to={routes.productBadges.edit(row.original.id)}>
+        {row.original.label}
+      </Link>
+    ),
+  },
+  { id: 'code', header: 'Mã', cell: ({ row }) => row.original.code },
+  { id: 'priority', header: 'Ưu tiên', cell: ({ row }) => row.original.priority },
+  {
+    id: 'active',
+    header: 'Trạng thái',
+    cell: ({ row }) => (
+      <Badge variant={row.original.active ? 'success' : 'default'}>
+        {row.original.active ? 'Đang sử dụng' : 'Ngừng sử dụng'}
+      </Badge>
+    ),
+  },
+];
 
 export function ProductBadgeListPage() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
-  const badges = useProductBadges(page);
+  const records = useProductBadges(page);
+
   return (
     <AdminLayout>
-      <div className="space-y-5">
-        <PageHeader title="Nhãn sản phẩm" actions={<Link className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white" to={routes.productBadges.create}>Tạo nhãn</Link>} />
-        {badges.isPending ? <p role="status">Đang tải…</p> : null}
-        {badges.isError ? <Button onClick={() => void badges.refetch()} variant="secondary">Tải lại nhãn</Button> : null}
-        {badges.data?.items.length === 0 ? <p>Chưa có nhãn sản phẩm.</p> : null}
-        {badges.data?.items.length ? (
-          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-            {badges.data.items.map((badge) => (
-              <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" key={badge.id}>
-                <div><Link className="font-medium text-primary-700 hover:underline" to={routes.productBadges.edit(badge.id)}>{badge.label}</Link><p className="break-all text-xs text-gray-600">{badge.code}</p></div>
-                <span className="text-sm text-gray-600">Ưu tiên {badge.priority} · {badge.active ? 'Đang sử dụng' : 'Ngừng sử dụng'}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <div className="flex gap-2">
-          <Button disabled={page === 0} onClick={() => setPage((current) => current - 1)} variant="secondary">Trang trước</Button>
-          <Button disabled={!badges.data?.hasNext} onClick={() => setPage((current) => current + 1)} variant="secondary">Trang sau</Button>
+      <div className="min-w-0 space-y-5">
+        <PageHeader
+          title="Nhãn sản phẩm"
+          actions={<Button onClick={() => navigate(routes.productBadges.create)} leftIcon={<Plus className="size-4" aria-hidden />}>Tạo nhãn</Button>}
+        />
+        <div className="min-w-0 rounded-lg border border-line bg-surface">
+          {records.isPending && <div className="p-4"><SkeletonTable /></div>}
+          {records.isError && <div className="p-4"><ErrorCard onRetry={() => void records.refetch()} /></div>}
+          {records.data && (
+            <>
+              <DataTable
+                className="rounded-none border-0"
+                data={records.data.items}
+                columns={columns}
+                getRowId={(record) => record.id}
+                emptyState={<EmptyState title="Chưa có nhãn" />}
+              />
+              <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+                <p className="text-sm text-muted">{records.data.totalItems} kết quả</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</Button>
+                  <Button size="sm" variant="secondary" disabled={!records.data.hasNext} onClick={() => setPage(page + 1)}>Trang sau</Button>
+                </div>
+              </nav>
+            </>
+          )}
         </div>
       </div>
     </AdminLayout>

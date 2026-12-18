@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useForm, FormProvider, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
@@ -22,7 +23,7 @@ import {
 
 const STATUS_OPTIONS = Object.values(VariantStatus).map((status) => ({
   value: status,
-  label: status.charAt(0) + status.slice(1).toLowerCase(),
+  label: status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động',
 }));
 
 const WEIGHT_PRESETS = [180, 250, 350, 500, 700];
@@ -64,6 +65,7 @@ export function VariantForm({
   onSubmit,
 }: VariantFormProps) {
   const navigate = useNavigate();
+  const { confirm } = useConfirmDialog();
   const isEditMode = variant !== undefined;
 
   const form = useForm<VariantFormValues>({
@@ -86,7 +88,7 @@ export function VariantForm({
 
   const {
     clearErrors,
-    formState: { errors },
+    formState: { errors, isDirty },
     setError,
     setValue,
     watch,
@@ -183,7 +185,7 @@ export function VariantForm({
 
     if (values.autoGenerateVariantName && !generatedVariantName.trim()) {
       setError('variantName', {
-        message: 'Select attribute values or turn off auto-generate variant name.',
+        message: 'Chọn giá trị thuộc tính hoặc tắt tạo tên biến thể tự động.',
       });
       return;
     }
@@ -193,18 +195,18 @@ export function VariantForm({
     } catch (error) {
       if (error instanceof AppError) {
         if (error.code === 'SKU_ALREADY_EXISTS') {
-          setError('sku', { message: 'This SKU already exists.' });
+          setError('sku', { message: 'SKU này đã tồn tại.' });
           return;
         }
 
         if (error.code === 'BARCODE_ALREADY_EXISTS') {
-          setError('barcode', { message: 'This barcode already exists.' });
+          setError('barcode', { message: 'Mã vạch này đã tồn tại.' });
           return;
         }
 
         if (error.code === 'VARIANT_COMBINATION_DUPLICATE') {
           setError('attributeValueIds', {
-            message: 'This attribute combination already exists for the product.',
+            message: 'Tổ hợp thuộc tính này đã có trong sản phẩm.',
           });
           return;
         }
@@ -220,32 +222,44 @@ export function VariantForm({
         return;
       }
 
-      setError('root.server', { message: 'Failed to save variant. Please try again.' });
+      setError('root.server', { message: 'Không lưu được biến thể. Vui lòng thử lại.' });
     }
   });
+
+  const requestClose = async () => {
+    if (isSubmitting) return;
+    if (isDirty && !await confirm({
+      title: 'Hủy thay đổi biến thể?',
+      description: 'Các thay đổi chưa lưu sẽ bị mất.',
+      confirmLabel: 'Hủy thay đổi',
+      variant: 'destructive',
+    })) return;
+    onClose();
+  };
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
-      title={isEditMode ? 'Edit Variant' : 'Add Variant'}
-      description="Configure variant identity, reusable attribute values, and commercial details."
-      size="full"
+      onClose={() => void requestClose()}
+      closeDisabled={isSubmitting}
+      title={isEditMode ? 'Chỉnh sửa biến thể' : 'Thêm biến thể'}
+      description="Thiết lập thông tin định danh, thuộc tính và giá."
+      className="max-w-[56rem]"
       closeOnBackdropClick={false}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+          <Button variant="secondary" onClick={() => void requestClose()} disabled={isSubmitting}>
+            Hủy
           </Button>
           <Button type="submit" form="variant-form" isLoading={isSubmitting}>
-            {isSubmitting ? 'Saving…' : isEditMode ? 'Save changes' : 'Add variant'}
+            {isSubmitting ? 'Đang lưu…' : isEditMode ? 'Lưu thay đổi' : 'Thêm biến thể'}
           </Button>
         </>
       }
     >
       <FormProvider {...form}>
         <form id="variant-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <div className="max-h-[72vh] space-y-6 overflow-y-auto pr-1">
+          <div className="space-y-4">
             {rootError && (
               <div className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
                 {rootError}
@@ -254,88 +268,26 @@ export function VariantForm({
 
             <section className="space-y-4">
               <SectionHeading
-                title="Basic information"
-                description="Choose how the system should generate the variant identity fields."
-              />
-
-              <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-3 rounded-lg border border-gray-200 p-4">
-                  <FormToggle
-                    name="autoGenerateSku"
-                    label="Auto-generate SKU"
-                    hint="SKU will be generated by the system."
-                    disabled={isSubmitting}
-                  />
-                  <FormField
-                    name="sku"
-                    label="SKU"
-                    required={!autoGenerateSku}
-                    placeholder="e.g. SHIRT-WHT-M"
-                    disabled={isSubmitting || autoGenerateSku}
-                  />
-                </div>
-
-                <div className="space-y-3 rounded-lg border border-gray-200 p-4">
-                  <FormToggle
-                    name="autoGenerateBarcode"
-                    label="Auto-generate barcode"
-                    hint="Leave this enabled if the backend should create a barcode."
-                    disabled={isSubmitting}
-                  />
-                  <FormField
-                    name="barcode"
-                    label="Barcode"
-                    placeholder="Optional barcode"
-                    disabled={isSubmitting || autoGenerateBarcode}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-200 p-4">
-                <FormToggle
-                  name="autoGenerateVariantName"
-                  label="Auto-generate variant name"
-                  hint={
-                    generatedVariantName
-                      ? `Preview: ${generatedVariantName}`
-                      : 'Select attribute values to build the preview automatically.'
-                  }
-                  disabled={isSubmitting}
-                />
-                <div className="mt-3">
-                  <FormField
-                    name="variantName"
-                    label="Variant name"
-                    required={!autoGenerateVariantName}
-                    placeholder="e.g. White / M"
-                    disabled={isSubmitting || autoGenerateVariantName}
-                  />
-                </div>
-              </div>
-            </section>
-
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading
-                title="Attributes"
-                description="Choose at most one value from each reusable variant attribute."
+                title="Thuộc tính"
+                description="Mỗi thuộc tính biến thể chỉ được chọn tối đa một giá trị."
               />
 
               {isAttributesLoading ? (
                 <div className="rounded-lg border border-gray-200 px-4 py-6 text-sm text-gray-500">
-                  Loading variant attributes…
+                  Đang tải thuộc tính biến thể…
                 </div>
               ) : isAttributesError ? (
                 <ErrorCard
                   className="rounded-lg border border-gray-200 py-8"
-                  message="Failed to load variant attributes."
+                  message="Không tải được thuộc tính biến thể."
                   onRetry={onRetryAttributes}
                 />
               ) : attributes.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-gray-300">
                   <EmptyState
-                    title="No active variant attributes found. Create or restore attributes first."
+                    title="Chưa có thuộc tính biến thể hoạt động. Hãy tạo hoặc khôi phục thuộc tính trước."
                     action={{
-                      label: 'Manage attributes',
+                      label: 'Quản lý thuộc tính',
                       onClick: () => {
                         onClose();
                         navigate(routes.productAttributes.list);
@@ -345,18 +297,17 @@ export function VariantForm({
                   />
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {activeAttributes.map((attribute) => {
                     const selectedValueId = selectedAttributeValueIds.find((id) =>
                       attribute.values.some((value) => value.id === id),
                     );
 
                     return (
-                      <div key={attribute.id} className="rounded-lg border border-gray-200 p-4">
-                        <div className="mb-3">
-                          <p className="text-sm font-medium text-gray-900">{attribute.name}</p>
-                          <p className="text-xs font-mono text-gray-400">{attribute.code}</p>
-                        </div>
+                      <fieldset key={attribute.id} className="min-w-0">
+                        <legend className="mb-1.5 text-sm font-medium text-gray-900" title={attribute.code}>
+                          {attribute.name}
+                        </legend>
                         <div className="flex flex-wrap gap-2">
                           {attribute.values.map((value) => {
                             const isSelected = selectedValueId === value.id;
@@ -367,6 +318,7 @@ export function VariantForm({
                                 type="button"
                                 onClick={() => handleAttributeSelection(attribute, value.id)}
                                 disabled={isSubmitting}
+                                aria-pressed={isSelected}
                                 className={[
                                   'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
                                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
@@ -381,7 +333,7 @@ export function VariantForm({
                             );
                           })}
                         </div>
-                      </div>
+                      </fieldset>
                     );
                   })}
                 </div>
@@ -390,12 +342,71 @@ export function VariantForm({
               {attributeError && <p className="text-xs text-danger-600">{attributeError}</p>}
             </section>
 
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading title="Pricing" />
-              <div className="grid grid-cols-3 gap-4">
+            <section className="space-y-3 border-t border-gray-200 pt-3">
+              <SectionHeading
+                title="Thông tin cơ bản"
+                description="Tạo tự động hoặc nhập thông tin định danh biến thể."
+              />
+
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="min-w-0 space-y-2">
+                  <FormToggle
+                    name="autoGenerateSku"
+                    label="Tự tạo SKU"
+                    hint="SKU chính xác được Backend cấp khi lưu."
+                    disabled={isSubmitting}
+                  />
+                  <FormField
+                    name="sku"
+                    label="SKU"
+                    required={!autoGenerateSku}
+                    placeholder="Ví dụ: AO-TRANG-M"
+                    disabled={isSubmitting || autoGenerateSku}
+                  />
+                </div>
+
+                <div className="min-w-0 space-y-2">
+                  <FormToggle
+                    name="autoGenerateBarcode"
+                    label="Tự tạo mã vạch"
+                    hint="Bật tùy chọn để hệ thống tạo mã vạch khi lưu."
+                    disabled={isSubmitting}
+                  />
+                  <FormField
+                    name="barcode"
+                    label="Mã vạch"
+                    placeholder="Mã vạch (không bắt buộc)"
+                    disabled={isSubmitting || autoGenerateBarcode}
+                  />
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <FormToggle
+                    name="autoGenerateVariantName"
+                    label="Tự tạo tên biến thể"
+                    hint={
+                      generatedVariantName
+                        ? `Tên dự kiến: ${generatedVariantName}`
+                        : 'Chọn giá trị thuộc tính để xem tên dự kiến.'
+                    }
+                    disabled={isSubmitting}
+                  />
+                  <FormField
+                    name="variantName"
+                    label="Tên biến thể"
+                    required={!autoGenerateVariantName}
+                    placeholder="Ví dụ: Trắng / M"
+                    disabled={isSubmitting || autoGenerateVariantName}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-3 border-t border-gray-200 pt-3">
+              <SectionHeading title="Giá bán" />
+              <div className="grid gap-3 sm:grid-cols-3">
                 <FormField
                   name="basePrice"
-                  label="Base price"
+                  label="Giá gốc"
                   required
                   type="number"
                   placeholder="0"
@@ -403,91 +414,84 @@ export function VariantForm({
                 />
                 <FormField
                   name="salePrice"
-                  label="Sale price"
+                  label="Giá bán"
                   type="number"
-                  placeholder="Optional"
+                  placeholder="Không bắt buộc"
                   disabled={isSubmitting}
                 />
                 <FormField
                   name="compareAtPrice"
-                  label="Compare at price"
+                  label="Giá so sánh"
                   type="number"
-                  placeholder="Optional"
+                  placeholder="Không bắt buộc"
                   disabled={isSubmitting}
                 />
               </div>
             </section>
 
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading
-                title="Shipping"
-                description="Use a common preset or switch to a custom weight."
-              />
-              <div className="space-y-3 rounded-lg border border-gray-200 p-4">
-                <div className="flex flex-wrap gap-2">
-                  {WEIGHT_PRESETS.map((preset) => {
-                    const isSelected = selectedWeight === preset;
-
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() =>
-                          setValue('weightGram', preset, { shouldDirty: true, shouldValidate: true })
-                        }
-                        disabled={isSubmitting}
-                        className={[
-                          'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-                          isSelected
-                            ? 'border-primary-300 bg-primary-50 text-primary-700'
-                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
-                          isSubmitting ? 'cursor-not-allowed opacity-60' : '',
-                        ].join(' ')}
-                      >
-                        {preset}g
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setValue('weightGram', null, { shouldDirty: true, shouldValidate: false })
-                    }
+            <section className="space-y-3 border-t border-gray-200 pt-3">
+              <div className="grid items-start gap-3 sm:grid-cols-[2fr_1fr]">
+                <div className="min-w-0 space-y-2">
+                  <FormField
+                    name="weightGram"
+                    label="Khối lượng (g)"
+                    type="number"
+                    placeholder="Không bắt buộc"
                     disabled={isSubmitting}
-                    className={[
-                      'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-                      selectedWeight != null && !WEIGHT_PRESETS.includes(selectedWeight)
-                        ? 'border-primary-300 bg-primary-50 text-primary-700'
-                        : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
-                      isSubmitting ? 'cursor-not-allowed opacity-60' : '',
-                    ].join(' ')}
-                  >
-                    Custom
-                  </button>
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {WEIGHT_PRESETS.map((preset) => {
+                      const isSelected = selectedWeight === preset;
+
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setValue('weightGram', preset, { shouldDirty: true, shouldValidate: true })
+                          }
+                          disabled={isSubmitting}
+                          className={[
+                            'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
+                            isSelected
+                              ? 'border-primary-300 bg-primary-50 text-primary-700'
+                              : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
+                            isSubmitting ? 'cursor-not-allowed opacity-60' : '',
+                          ].join(' ')}
+                        >
+                          {preset}g
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setValue('weightGram', null, { shouldDirty: true, shouldValidate: false })
+                      }
+                      disabled={isSubmitting}
+                      className={[
+                        'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
+                        selectedWeight != null && !WEIGHT_PRESETS.includes(selectedWeight)
+                          ? 'border-primary-300 bg-primary-50 text-primary-700'
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
+                        isSubmitting ? 'cursor-not-allowed opacity-60' : '',
+                      ].join(' ')}
+                    >
+                      Tùy chỉnh
+                    </button>
+                  </div>
                 </div>
-                <FormField
-                  name="weightGram"
-                  label="Weight (gram)"
-                  type="number"
-                  placeholder="Optional"
+                <FormSelect
+                  name="status"
+                  label="Trạng thái"
+                  required
+                  options={STATUS_OPTIONS}
                   disabled={isSubmitting}
                 />
               </div>
             </section>
-
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading title="Status" />
-              <FormSelect
-                name="status"
-                label="Status"
-                required
-                options={STATUS_OPTIONS}
-                disabled={isSubmitting}
-              />
-            </section>
-
           </div>
         </form>
       </FormProvider>

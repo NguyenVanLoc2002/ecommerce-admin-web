@@ -15,6 +15,7 @@ interface ModalProps {
   footer?: React.ReactNode;
   className?: string;
   closeOnBackdropClick?: boolean;
+  closeDisabled?: boolean;
   inline?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function Modal({
   footer,
   className,
   closeOnBackdropClick = true,
+  closeDisabled = false,
   inline = false,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,8 @@ export function Modal({
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
 
-  useDialogFocus(panelRef, open && !inline, onClose);
+  const requestClose = () => { if (!closeDisabled) onClose(); };
+  useDialogFocus(panelRef, open && !inline, requestClose);
 
   if (!open) return null;
 
@@ -77,7 +80,8 @@ export function Modal({
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={onClose}
+              onClick={requestClose}
+              disabled={closeDisabled}
               aria-label="Đóng"
               className="ml-4 shrink-0"
             >
@@ -96,7 +100,7 @@ export function Modal({
       <div
         className="absolute inset-0 bg-black/50 animate-fade-in motion-reduce:animate-none"
         aria-hidden
-        onClick={closeOnBackdropClick ? onClose : undefined}
+        onClick={closeOnBackdropClick ? requestClose : undefined}
       />
       <div
         ref={panelRef}
@@ -127,7 +131,8 @@ export function Modal({
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={onClose}
+              onClick={requestClose}
+              disabled={closeDisabled}
               aria-label="Đóng"
               className="ml-4 shrink-0"
             >

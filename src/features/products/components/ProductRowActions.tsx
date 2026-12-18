@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, MoreHorizontal, Pencil, Layers, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -21,33 +21,24 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
-
   const handleDelete = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Delete product?',
-      description: `"${product.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      title: 'Xóa sản phẩm?',
+      description: `“${product.name}” sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang sử dụng.`,
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
     if (!ok) return;
 
     try {
       await deleteProduct.mutateAsync(product.id);
-      toast.success('Product deleted successfully.');
+      toast.success('Đã xóa sản phẩm.');
     } catch (err) {
       if (err instanceof AppError) {
         toast.error(err.message);
       } else {
-        toast.error('Failed to delete product. Please try again.');
+        toast.error('Không xóa được sản phẩm. Vui lòng thử lại.');
       }
     }
   };
@@ -59,7 +50,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((v) => !v)}
-        aria-label="Row actions"
+        aria-label="Thao tác"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
@@ -76,7 +67,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           }}
         >
           <Eye className="h-4 w-4 text-gray-400" />
-          Detail
+          Chi tiết
         </button>
         <button
           type="button"
@@ -87,7 +78,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <button
           type="button"
@@ -98,7 +89,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           }}
         >
           <Layers className="h-4 w-4 text-gray-400" />
-          Manage Variants
+          Quản lý biến thể
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -107,7 +98,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

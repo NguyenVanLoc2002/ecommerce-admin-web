@@ -1,3 +1,4 @@
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { queryKeys } from '@/constants/queryKeys';
@@ -27,6 +28,7 @@ const DEFAULT_FILTERS: CategoryListParams = {
 };
 
 export function CategoryListPage() {
+  const access = useCatalogWriteAccess('category');
   const navigate = useNavigate();
   const [filters, setFilters] = useTableFilters<CategoryListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
@@ -35,7 +37,7 @@ export function CategoryListPage() {
   const { data, isLoading, isError, refetch } = useCategories(queryParams);
   const updateCategory = useUpdateCategory();
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
-    resource: 'Category',
+    resource: 'Danh mục',
     queryKey: queryKeys.categories.list(queryParams),
     displayedPage: data,
     isError,
@@ -55,14 +57,17 @@ export function CategoryListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <div ref={listHeading} tabIndex={-1} aria-label="Category list">
-          <PageHeader
-            title="Categories"
-            description="Group products so customers can browse and filter."
-          />
+      <div className="min-w-0 space-y-5">
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách danh mục">
+          <PageHeader title="Danh mục" description="Quản lý cây danh mục sản phẩm." />
         </div>
+        {!access.isLoading && !access.canWrite && (
+          <p role="status" className="text-sm text-muted">
+            {access.isError ? 'Chưa xác minh được quyền chỉnh sửa.' : 'Bạn chỉ có quyền xem.'}
+          </p>
+        )}
         <CategoryTable
+          canWrite={access.canWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}

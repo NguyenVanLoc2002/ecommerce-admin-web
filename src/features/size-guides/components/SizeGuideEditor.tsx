@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { FormFooter } from '@/shared/components/form/FormFooter';
 import { Button } from '@/shared/components/ui/Button';
 import type { Column, Guide, GuideContent, GuideInput, Unit } from '../services/sizeGuideService';
 
@@ -55,7 +56,7 @@ export function SizeGuideEditor({ guide, pending, onSave }: {
     <form className="space-y-6" onSubmit={submit}>
       <fieldset className="space-y-5 rounded-lg border border-gray-200 bg-white p-4 md:p-6" disabled={pending}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium">Tên bảng size<input className={fieldClass} maxLength={120} onChange={(event) => setName(event.target.value)} required value={name} /></label>
+          <label className="text-sm font-medium">Tên bảng kích cỡ<input className={fieldClass} maxLength={120} onChange={(event) => setName(event.target.value)} required value={name} /></label>
           <label className="text-sm font-medium">Loại số đo
             <select className={fieldClass} onChange={(event) => setMeasurement(event.target.value === 'GARMENT' ? 'GARMENT' : 'BODY')} value={measurement}>
               <option value="BODY">Số đo cơ thể</option><option value="GARMENT">Số đo thành phẩm</option>
@@ -82,7 +83,7 @@ export function SizeGuideEditor({ guide, pending, onSave }: {
           {rows.map((row, index) => (
             <div className="space-y-2 border-t border-gray-200 pt-3" key={row.id}>
               <div className="flex items-end justify-between gap-3">
-                <label className="w-40 text-sm">Size {index + 1}<input className={fieldClass} maxLength={24} onChange={(event) => updateRow(row.id, (current) => ({ ...current, size: event.target.value }))} required value={row.size} /></label>
+                <label className="w-40 text-sm">Kích cỡ {index + 1}<input className={fieldClass} maxLength={24} onChange={(event) => updateRow(row.id, (current) => ({ ...current, size: event.target.value }))} required value={row.size} /></label>
                 <Button aria-label={'Xóa hàng ' + (index + 1)} disabled={rows.length === 1} onClick={() => setRows((items) => items.filter((item) => item.id !== row.id))} type="button" variant="secondary">Xóa hàng</Button>
               </div>
               <div className="grid gap-2 md:grid-cols-2">
@@ -111,16 +112,16 @@ export function SizeGuideEditor({ guide, pending, onSave }: {
               </div>
             </div>
           ))}
-          <Button disabled={rows.length >= 40} onClick={() => setRows((items) => [...items, { id: makeKey(), size: '', values: {} }])} type="button" variant="secondary">Thêm size</Button>
+          <Button disabled={rows.length >= 40} onClick={() => setRows((items) => [...items, { id: makeKey(), size: '', values: {} }])} type="button" variant="secondary">Thêm hàng kích cỡ</Button>
         </section>
         <label className="block text-sm font-medium">URL ảnh hướng dẫn đo
           <input className={fieldClass} maxLength={500} onChange={(event) => setImage(event.target.value)} placeholder="https://…" type="url" value={image} />
         </label>
-        <label className="block text-sm font-medium">Ghi chú chọn size
+        <label className="block text-sm font-medium">Ghi chú chọn kích cỡ
           <textarea className={fieldClass} maxLength={1200} onChange={(event) => setNotes(event.target.value)} rows={3} value={notes} />
         </label>
-        <Button type="submit" isLoading={pending}>Lưu bảng size</Button>
       </fieldset>
+      <FormFooter><Button type="submit" isLoading={pending}>Lưu bảng kích cỡ</Button></FormFooter>
     </form>
   );
 }

@@ -4,10 +4,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { CategoryEditPage } from '../pages/CategoryEditPage';
 
-const { useCategoryMock } = vi.hoisted(() => ({ useCategoryMock: vi.fn() }));
+vi.mock('@/features/products/hooks/useCatalogWriteAccess', () => ({ useCatalogWriteAccess: () => ({ canWrite: true }) }));
+
+const { useCategoryMock, useCategoriesMock } = vi.hoisted(() => ({
+  useCategoryMock: vi.fn(),
+  useCategoriesMock: vi.fn(() => ({ data: { items: [] as unknown[] } })),
+}));
 
 vi.mock('../hooks/useCategory', () => ({ useCategory: useCategoryMock }));
-vi.mock('../hooks/useCategories', () => ({ useCategories: () => ({ data: { items: [] } }) }));
+vi.mock('../hooks/useCategories', () => ({ useCategories: useCategoriesMock }));
 vi.mock('../hooks/useCreateCategory', () => ({ useCreateCategory: () => ({ isPending: false, mutateAsync: vi.fn() }) }));
 vi.mock('../hooks/useUpdateCategory', () => ({ useUpdateCategory: () => ({ isPending: false, mutateAsync: vi.fn() }) }));
 vi.mock('@/shared/hooks/useConfirmDialog', () => ({ useConfirmDialog: () => ({ confirm: vi.fn() }) }));
@@ -37,11 +42,29 @@ describe('CategoryEditPage', () => {
 
     const markup = renderEditPage();
 
-    expect(markup).toContain('Edit category');
-    expect(markup).toContain('Category information');
-    expect(markup).toContain('Catalog structure');
-    expect(markup).toContain('Customer-facing content');
-    expect(markup).toContain('Save changes');
+    expect(markup).toContain('Chỉnh sửa danh mục');
+    expect(markup).toContain('Thông tin danh mục');
+    expect(markup).toContain('Danh mục cha');
+    expect(markup).toContain('Nội dung hiển thị');
+    expect(markup).toContain('Lưu thay đổi');
     expect(markup).not.toContain('role="dialog"');
+  });
+
+  it('excludes the current category and all loaded descendants from its parent options', () => {
+    useCategoryMock.mockReturnValue({ data: { id: 'women', parentId: null, name: 'Women' } });
+    useCategoriesMock.mockReturnValueOnce({
+      data: { items: [
+        { id: 'women', parentId: null, name: 'Women' },
+        { id: 'coats', parentId: 'women', name: 'Coats' },
+        { id: 'raincoats', parentId: 'coats', name: 'Raincoats' },
+        { id: 'accessories', parentId: null, name: 'Accessories' },
+      ] },
+    });
+
+    const markup = renderEditPage();
+    expect(markup).toContain('value="accessories"');
+    expect(markup).not.toContain('value="women"');
+    expect(markup).not.toContain('value="coats"');
+    expect(markup).not.toContain('value="raincoats"');
   });
 });

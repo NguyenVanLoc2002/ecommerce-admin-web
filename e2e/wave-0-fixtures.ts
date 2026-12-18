@@ -29,11 +29,11 @@ function paginated(items: unknown[]) {
   return { items, page: 0, size: 20, totalItems: items.length, totalPages: 1, hasNext: false, hasPrevious: false };
 }
 
-export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restored = true) {
+export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restored = true, catalogWrite = true, omitRefreshProfile = false) {
   let loggedIn = restored;
   let expire = false;
   const requests: string[] = [];
-  const accessToken = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ roles: [profile] })).toString('base64url')}.fixture`;
+  const accessToken = `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ roles: [profile], sub: 'review@example.test' })).toString('base64url')}.fixture`;
   const session = {
     accessToken,
     user: { id: '1', email: 'review@example.test', firstName: 'Minh', lastName: 'Anh', roles: [profile] },
@@ -58,12 +58,20 @@ export async function fixtureApi(page: Page, profile: Profile = 'ADMIN', restore
       return respond(null);
     }
     if (endpoint === '/auth/refresh-token') {
-      return loggedIn && !expire ? respond(session) : reject(401, 'UNAUTHORIZED');
+      return loggedIn && !expire
+        ? respond(omitRefreshProfile ? { accessToken } : session)
+        : reject(401, 'UNAUTHORIZED');
     }
     if (expire) return reject(401, 'UNAUTHORIZED');
 
     if (endpoint.endsWith('/reservation-warehouses')) {
       return profile === 'STAFF' ? reject(403, 'FORBIDDEN') : respond({ global: true, warehouseIds: [] });
+    }
+    if (endpoint === '/admin/permissions/me') {
+      return respond({ active: true, permissions: ['brand.write', 'category.write'].map((code) => ({ code, allowed: catalogWrite })) });
+    }
+    if (endpoint === '/admin/products') {
+      return respond(paginated([{ id: '1001', name: 'Áo khoác An', slug: 'ao-khoac-an', status: 'PUBLISHED', featured: false, createdAt: order.createdAt }]));
     }
     if (endpoint === '/admin/brands') return respond(paginated([row]));
     if (endpoint === '/admin/orders') return respond(paginated([order]));

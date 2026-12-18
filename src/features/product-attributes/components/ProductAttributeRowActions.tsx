@@ -43,7 +43,7 @@ export function ProductAttributeRowActions({
     const ok = await confirm({
       title: 'Delete product attribute?',
       description: `"${attribute.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
 
@@ -53,14 +53,14 @@ export function ProductAttributeRowActions({
 
     try {
       await deleteAttribute.mutateAsync(attribute.id);
-      toast.success('Product attribute deleted successfully.');
+      toast.success('Đã xóa thuộc tính.');
     } catch (error) {
       if (error instanceof AppError) {
         toast.error(error.message);
         return;
       }
 
-      toast.error('Failed to delete product attribute. Please try again.');
+      toast.error('Không xóa được thuộc tính. Vui lòng thử lại.');
     }
   };
 
@@ -71,7 +71,7 @@ export function ProductAttributeRowActions({
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((open) => !open)}
-        aria-label="Attribute actions"
+        aria-label="Thao tác thuộc tính"
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>
@@ -86,7 +86,7 @@ export function ProductAttributeRowActions({
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -95,7 +95,7 @@ export function ProductAttributeRowActions({
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

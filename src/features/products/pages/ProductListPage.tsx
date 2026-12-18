@@ -1,6 +1,7 @@
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
@@ -11,7 +12,7 @@ import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from '@/shared/stores/uiStore';
 import { hasPermission, usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
-import { SoftDeleteState } from '@/shared/types/api.types';
+import { AppError, SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState, RowSelectionState } from '@/shared/components/table/types';
 import type { MultiSelectOption } from '@/shared/components/ui/MultiSelectDropdown';
@@ -48,8 +49,8 @@ type BulkAction = 'publish' | 'archive' | 'delete';
 const STATUS_ACTIONS = {
   PUBLISHED: {
     action: 'publish',
-    label: 'Publish',
-    description: 'Selected products will be visible to customers.',
+    label: 'Xuất bản',
+    description: 'Sản phẩm đã chọn sẽ hiển thị cho khách hàng.',
   },
   ARCHIVED: {
     action: 'archive',
@@ -88,7 +89,7 @@ export function ProductListPage() {
   const trimmedKeyword = rawKeyword.trim();
   const isKeywordDebouncing = trimmedKeyword !== (resolvedQuery.keyword ?? '');
 
-  const { data, isLoading, isFetching, isError, refetch } = useProducts(resolvedQuery.request);
+  const { data, isLoading, isFetching, isError, error, refetch } = useProducts(resolvedQuery.request);
   const bulkUpdateStatus = useBulkUpdateProductStatus();
   const bulkDelete = useBulkDeleteProducts();
   const reindexProductSearch = useReindexProductSearch();
@@ -129,10 +130,7 @@ export function ProductListPage() {
     try {
       if (!retryingId) {
         const ok = await confirm({
-          title:
-            status === 'ARCHIVED'
-              ? 'Lưu trữ ' + ids.length + ' sản phẩm?'
-              : `Publish ${ids.length} product${ids.length > 1 ? 's' : ''}?`,
+          title: `${label} ${ids.length} sản phẩm?`,
           description,
           confirmLabel: label,
         });
@@ -174,10 +172,9 @@ export function ProductListPage() {
     bulkLocked.current = true;
     try {
       const ok = await confirm({
-        title:
-          `Delete ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
-        description: 'This action cannot be undone.',
-        confirmLabel: 'Delete',
+        title: `Xóa ${selectedIds.length} sản phẩm?`,
+        description: 'Sản phẩm đã chọn sẽ bị xóa khỏi danh sách đang sử dụng.',
+        confirmLabel: 'Xóa',
         variant: 'destructive',
       });
       if (!ok || !hasPermission('products', 'delete')) return;
@@ -190,7 +187,7 @@ export function ProductListPage() {
       } else {
         toast.success(
           result.succeeded === 1
-            ? 'Product deleted successfully.'
+            ? 'Đã xóa sản phẩm.'
             : 'Products deleted successfully.',
         );
       }
@@ -221,12 +218,15 @@ export function ProductListPage() {
     }
   };
 
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
+  }
+
   return (
     <AdminLayout>
-      <div className="min-w-0 space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title="Products"
-          description="Manage your product catalog."
+          title="Sản phẩm"
           actions={
             <>
               {canReindex ? (
@@ -236,21 +236,24 @@ export function ProductListPage() {
                   leftIcon={<RefreshCw className="h-4 w-4" />}
                   isLoading={reindexProductSearch.isPending}
                 >
-                  Reindex Search
+                  Lập lại chỉ mục
                 </Button>
               ) : (
-                <Tooltip content="Requires Admin role">
+                <Tooltip content="Cần quyền quản trị">
                   <span>
                     <Button
                       variant="secondary"
                       disabled
                       leftIcon={<RefreshCw className="h-4 w-4" />}
                     >
-                      Reindex Search
+                      Lập lại chỉ mục
                     </Button>
                   </span>
                 </Tooltip>
               )}
+              <Button onClick={() => navigate(routes.products.create)} leftIcon={<Plus className="size-4" aria-hidden />}>
+                Tạo sản phẩm
+              </Button>
             </>
           }
         />

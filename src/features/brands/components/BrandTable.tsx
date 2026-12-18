@@ -1,4 +1,3 @@
-import { usePermission } from '@/constants/permissions';
 import { QuickEditPreview, type QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { useMemo, useState } from 'react';
 import { Plus, Briefcase } from 'lucide-react';
@@ -21,9 +20,9 @@ import type { Brand, BrandListParams } from '../types/brand.types';
 import { BrandRowActions } from './BrandRowActions';
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 const AVATAR_PALETTE = [
@@ -87,6 +86,7 @@ interface BrandTableProps {
   onFiltersChange: (updates: Partial<BrandListParams>) => void;
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
+  canWrite: boolean;
   onEdit: (brand: Brand) => void;
   onQuickSave: (id: string, change: QuickEditChange) => Promise<void>;
   onQuickRead: (id: string) => Promise<Brand>;
@@ -103,18 +103,18 @@ export function BrandTable({
   onFiltersChange,
   sort,
   onSortChange,
+  canWrite,
   onEdit,
   onQuickSave,
   onQuickRead,
   onQuickConflictDismiss,
   onCreateNew,
 }: BrandTableProps) {
-  const canWrite = usePermission('brands', 'write');
   const columns = useMemo<ColumnDef<Brand>[]>(
     () => [
       {
         id: 'name',
-        header: 'Brand',
+        header: 'Thương hiệu',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ export function BrandTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         cell: ({ row }) => {
           const isDeleted = resolveSoftDeleteState(row.original, filters.deletedState);
           return (
@@ -152,7 +152,7 @@ export function BrandTable({
       },
       {
         id: 'sortOrder',
-        header: 'Sort Order',
+        header: 'Thứ tự',
         enableSorting: true,
         headerClassName: 'text-right',
         className: 'text-right',
@@ -168,20 +168,20 @@ export function BrandTable({
       },
       {
         id: 'createdAt',
-        header: 'Created At',
+        header: 'Ngày tạo',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">{formatDate(row.original.createdAt)}</span>
         ),
       },
-      {
+      ...(canWrite ? [{
         id: 'actions',
-        header: 'Actions',
+        header: 'Thao tác',
         className: 'w-16',
         cell: ({ row }) => (
           <BrandRowActions brand={row.original} onEdit={onEdit} />
         ),
-      },
+      }] satisfies ColumnDef<Brand>[] : []),
     ],
     [canWrite, filters.deletedState, onEdit, onQuickSave, onQuickRead, onQuickConflictDismiss],
   );
@@ -190,11 +190,12 @@ export function BrandTable({
   if (isError) return <ErrorCard onRetry={onRetry} />;
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 rounded-lg border border-line bg-surface">
       <TableToolbar
+        className="p-4"
         searchValue={filters.name ?? ''}
         onSearchChange={(name) => onFiltersChange({ name: name || undefined })}
-        searchPlaceholder="Search brands…"
+        searchPlaceholder="Tìm thương hiệu…"
         filters={
           <>
             <Select
@@ -210,14 +211,15 @@ export function BrandTable({
             />
           </>
         }
-        actions={
+        actions={canWrite ? (
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
-            Add Brand
+            Tạo thương hiệu
           </Button>
-        }
+        ) : undefined}
       />
 
       <DataTable
+        className="rounded-none border-0 border-y"
         data={data?.items ?? []}
         columns={columns}
         getRowId={(row) => String(row.id)}
@@ -226,7 +228,7 @@ export function BrandTable({
         emptyState={
           <EmptyState
             icon={<Briefcase className="h-10 w-10" />}
-            title="No brands found"
+            title="Không tìm thấy thương hiệu"
             message={
               filters.deletedState === SoftDeleteState.DELETED
                 ? 'Deleted brands will appear here.'
@@ -234,7 +236,7 @@ export function BrandTable({
                   ? 'Adjust your filters or add a new brand.'
                   : 'Add brands to associate them with your products.'
             }
-            action={{ label: 'Add Brand', onClick: onCreateNew }}
+            action={canWrite ? { label: 'Tạo thương hiệu', onClick: onCreateNew } : undefined}
           />
         }
       />

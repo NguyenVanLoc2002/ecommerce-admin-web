@@ -1,3 +1,4 @@
+import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type {
   PaginationParams,
   EntityId,
@@ -116,9 +117,11 @@ export interface ProductListItemResponse extends SoftDeletableRecord {
 export interface ProductListItem extends ProductListItemResponse {
   variantCount: number;
   activeVariantCount: number;
+  hasVariantCounts?: boolean;
 }
 
 export interface ProductDetailResponse extends ProductListItemResponse {
+  returnPolicy?: ReturnPolicy | null;
   description: string | null;
   brand: ProductBrand | null;
   categories: ProductCategory[];
@@ -160,6 +163,7 @@ export interface ReindexResult {
 export interface VariantListParams extends SoftDeleteFilterParams {}
 
 export interface CreateProductRequest {
+  returnPolicy?: ReturnPolicy;
   name: string;
   slug: string;
   brandId: EntityId | null;

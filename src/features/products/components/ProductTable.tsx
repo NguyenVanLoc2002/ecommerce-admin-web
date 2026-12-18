@@ -1,25 +1,35 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Plus } from 'lucide-react';
+import { Package, SlidersHorizontal } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { BulkActionBar } from '@/shared/components/table/BulkActionBar';
 import { FilterChips, type FilterChip } from '@/shared/components/table/FilterChips';
 import { Pagination } from '@/shared/components/table/Pagination';
+import { Badge } from '@/shared/components/ui/Badge';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { SafeImage } from '@/shared/components/ui/SafeImage';
 import { Button } from '@/shared/components/ui/Button';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDate } from '@/shared/utils/formatDate';
 import { resolveSoftDeleteState } from '@/shared/utils/softDelete';
 import { routes } from '@/constants/routes';
 import type { ColumnDef, SortState, RowSelectionState } from '@/shared/components/table/types';
 import { SoftDeleteState, type PaginatedResponse } from '@/shared/types/api.types';
 import type { ProductListItem, ProductListParams } from '../types/product.types';
+import type { ProductStatus } from '@/shared/types/enums';
 import type { MultiSelectOption } from '@/shared/components/ui/MultiSelectDropdown';
 import { ProductRowActions } from './ProductRowActions';
+
+const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
+  DRAFT: 'Bản nháp',
+  PUBLISHED: 'Đã xuất bản',
+  ARCHIVED: 'Lưu trữ',
+};
 
 interface ProductTableProps {
   data: PaginatedResponse<ProductListItem> | undefined;
@@ -75,7 +85,9 @@ export function ProductTable({
       ...(canSelect ? [{ id: 'select' }] : []),
       {
         id: 'name',
-        header: 'Product',
+        className: 'w-[30%] min-w-[13rem] max-w-[19rem]',
+        header: 'Sản phẩm',
+        headerClassName: 'w-[30%]',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
@@ -88,55 +100,71 @@ export function ProductTable({
                 </div>
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-full">
               <button
                 type="button"
                 onClick={() => navigate(routes.products.detail(row.original.id))}
-                className="truncate text-left text-sm font-semibold text-gray-900 hover:text-primary-700 hover:underline"
+                className="block max-w-full truncate text-left text-sm font-semibold text-primary-700 hover:underline"
+                title={row.original.name}
               >
                 {row.original.name}
               </button>
-              <p className="truncate font-mono text-xs text-gray-400">{row.original.slug}</p>
+              <p className="truncate text-xs text-muted" title={row.original.slug}>{row.original.slug}</p>
+              <div className="flex items-center gap-1 text-xs text-muted">
+                <span title={row.original.id}>
+                  #{row.original.id.length > 16 ? row.original.id.slice(-12) : row.original.id}
+                </span>
+                <CopyValueButton value={row.original.id} label="Sao chép ID" copiedLabel="Đã sao chép ID" className="px-1 py-0 [&>span]:sr-only" />
+              </div>
             </div>
           </div>
         ),
       },
       {
         id: 'brand',
-        header: 'Brand',
+        header: 'Thương hiệu',
+        className: 'max-w-40',
+        headerClassName: 'w-[15%] whitespace-nowrap',
         cell: ({ row }) => (
-          <span className="text-gray-600">{row.original.brandName || '-'}</span>
+          <span className="block truncate text-gray-600" title={row.original.brandName ?? undefined}>{row.original.brandName || '-'}</span>
         ),
       },
       {
         id: 'recordStatus',
-        header: 'Record Status',
-        cell: ({ row }) => (
-          <StatusBadge
-            type="soft-delete"
-            status={resolveSoftDeleteState(row.original, filters.deletedState)}
-          />
-        ),
+        header: 'Bản ghi',
+        className: 'whitespace-nowrap',
+        cell: ({ row }) => {
+          const deleted = resolveSoftDeleteState(row.original, filters.deletedState);
+          return deleted === undefined
+            ? <span title="API chưa cung cấp trạng thái bản ghi">—</span>
+            : <Badge variant={deleted ? 'danger' : 'default'} dot>{deleted ? 'Đã xóa' : 'Chưa xóa'}</Badge>;
+        },
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Vòng đời',
+        className: 'whitespace-nowrap',
         cell: ({ row }) => (
-          <StatusBadge type="product" status={row.original.status} />
+          <StatusBadge type="product" status={row.original.status} label={PRODUCT_STATUS_LABELS[row.original.status]} />
         ),
       },
       {
         id: 'variants',
-        header: 'Variants',
+        header: 'Biến thể',
+        headerClassName: 'whitespace-nowrap',
         cell: ({ row }) => (
           <span className="text-gray-600">
-            {row.original.variantCount ?? row.original.activeVariantCount ?? 0}
+            {row.original.hasVariantCounts === false
+              ? <span title="API danh sách chưa cung cấp số lượng biến thể">—</span>
+              : `${row.original.activeVariantCount}/${row.original.variantCount}`}
           </span>
         ),
       },
       {
         id: 'createdAt',
-        header: 'Created',
+        header: 'Ngày tạo',
+        headerClassName: 'whitespace-nowrap',
+        className: 'whitespace-nowrap',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="text-xs text-gray-500">{formatDate(row.original.createdAt)}</span>
@@ -144,8 +172,9 @@ export function ProductTable({
       },
       {
         id: 'actions',
-        header: '',
-        className: 'w-12',
+        header: 'Thao tác',
+        headerClassName: 'w-24 whitespace-nowrap',
+        className: 'w-24',
         cell: ({ row }) => <ProductRowActions product={row.original} />,
       },
     ],
@@ -168,7 +197,7 @@ export function ProductTable({
     if (filters.categoryId) {
       chips.push({
         key: 'categoryId',
-        label: 'Category',
+        label: 'Danh mục',
         value: categoryLabelById.get(String(filters.categoryId)) ?? String(filters.categoryId),
       });
     }
@@ -176,15 +205,15 @@ export function ProductTable({
     if (filters.status) {
       chips.push({
         key: 'status',
-        label: 'Status',
-        value: filters.status === 'ARCHIVED' ? 'Lưu trữ' : filters.status,
+        label: 'Trạng thái',
+        value: PRODUCT_STATUS_LABELS[filters.status],
       });
     }
 
     if (filters.brandId) {
       chips.push({
         key: 'brandId',
-        label: 'Brand',
+        label: 'Thương hiệu',
         value: brandLabelById.get(String(filters.brandId)) ?? String(filters.brandId),
       });
     }
@@ -192,32 +221,32 @@ export function ProductTable({
     if (typeof filters.featured === 'boolean') {
       chips.push({
         key: 'featured',
-        label: 'Featured',
-        value: filters.featured ? 'Yes' : 'No',
+        label: 'Nổi bật',
+        value: filters.featured ? 'Có' : 'Không',
       });
     }
 
     if (typeof filters.minPrice === 'number') {
       chips.push({
         key: 'minPrice',
-        label: 'Min price',
-        value: String(filters.minPrice),
+        label: 'Giá tối thiểu',
+        value: formatMoney(filters.minPrice),
       });
     }
 
     if (typeof filters.maxPrice === 'number') {
       chips.push({
         key: 'maxPrice',
-        label: 'Max price',
-        value: String(filters.maxPrice),
+        label: 'Giá tối đa',
+        value: formatMoney(filters.maxPrice),
       });
     }
 
     if (filters.deletedState && filters.deletedState !== SoftDeleteState.ACTIVE) {
       chips.push({
         key: 'deletedState',
-        label: 'Record',
-        value: filters.deletedState === SoftDeleteState.DELETED ? 'Deleted' : 'All',
+        label: 'Bản ghi',
+        value: filters.deletedState === SoftDeleteState.DELETED ? 'Đã xóa' : 'Tất cả',
       });
     }
 
@@ -227,7 +256,7 @@ export function ProductTable({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <TableToolbar searchPlaceholder="Search products..." />
+        <TableToolbar searchPlaceholder="Tìm theo tên hoặc slug…" />
         <SkeletonTable />
       </div>
     );
@@ -251,15 +280,16 @@ export function ProductTable({
   };
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 rounded-lg border border-line bg-surface">
       <TableToolbar
+        className="p-4 [&>div:first-child]:max-w-none"
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword, page: 0 })}
-        searchPlaceholder="Search products..."
+        searchPlaceholder="Tìm theo tên hoặc slug…"
         isSearching={isSearching}
         filters={
-          <Button variant="secondary" size="sm" onClick={onOpenFilters}>
-            Filters
+          <Button variant="secondary" size="sm" onClick={onOpenFilters} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>
+            Bộ lọc
             {filterChips.length > 0 && (
               <span className="ml-1 rounded-full bg-primary-600 px-1.5 py-0.5 text-xs text-white">
                 {filterChips.length}
@@ -267,23 +297,22 @@ export function ProductTable({
             )}
           </Button>
         }
-        actions={
-          <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
-            New Product
-          </Button>
-        }
       />
 
       {filterChips.length > 0 && (
+        <div className="px-4 pb-3">
         <FilterChips
           chips={filterChips}
           onRemove={(key) => onFiltersChange({ [key]: undefined, page: 0 })}
           onReset={onReset}
         />
+        </div>
       )}
 
       {canSelect && selectedCount > 0 && (
+        <div className="px-4 pb-3">
         <BulkActionBar
+          className="min-w-0 flex-wrap [&>div]:flex-wrap"
           selectedCount={selectedCount}
           actions={
             <>
@@ -295,7 +324,7 @@ export function ProductTable({
                   isLoading={pendingBulk === 'publish'}
                   disabled={isBulkPending}
                 >
-                  Publish
+                  Xuất bản
                 </Button>
               )}
               {onBulkArchive && (
@@ -317,7 +346,7 @@ export function ProductTable({
                   isLoading={pendingBulk === 'delete'}
                   disabled={isBulkPending}
                 >
-                  Delete
+                  Xóa
                 </Button>
               )}
               <Button
@@ -326,14 +355,16 @@ export function ProductTable({
                 onClick={() => onRowSelectionChange({})}
                 disabled={isBulkPending}
               >
-                Deselect all
+                Bỏ chọn tất cả
               </Button>
             </>
           }
         />
+        </div>
       )}
 
       <DataTable
+        className="rounded-none border-0 border-y [&_table]:min-w-[52rem] [&_table]:table-fixed"
         data={products}
         columns={columns}
         getRowId={(row) => row.id}
@@ -345,18 +376,18 @@ export function ProductTable({
         emptyState={
           <EmptyState
             icon={<Package className="h-12 w-12" />}
-            title={filterChips.length > 0 ? 'No products match your filters' : 'No products yet'}
+            title={(filterChips.length > 0 || filters.keyword?.trim()) ? 'Không tìm thấy sản phẩm phù hợp' : 'Chưa có sản phẩm'}
             message={
-              filterChips.length > 0
-                ? 'Try adjusting or resetting your filters.'
+              (filterChips.length > 0 || filters.keyword?.trim())
+                ? 'Điều chỉnh hoặc xóa bộ lọc.'
                 : filters.deletedState === SoftDeleteState.DELETED
-                  ? 'Deleted products will appear here.'
-                  : 'Create your first product to get started.'
+                  ? 'Sản phẩm đã xóa sẽ xuất hiện ở đây.'
+                  : 'Tạo sản phẩm đầu tiên để bắt đầu.'
             }
             action={
-              filterChips.length > 0
-                ? { label: 'Clear filters', onClick: onReset }
-                : { label: 'New Product', onClick: onCreateNew }
+              (filterChips.length > 0 || filters.keyword?.trim())
+                ? { label: 'Xóa bộ lọc', onClick: onReset }
+                : { label: 'Tạo sản phẩm', onClick: onCreateNew }
             }
           />
         }

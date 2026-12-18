@@ -13,11 +13,11 @@ export function VariantMediaPreview({ media }: VariantMediaPreviewProps) {
   return (
     <div className="flex items-center gap-3">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gray-100">
-        {firstMedia?.mediaType === 'IMAGE' ? <SafeImage src={firstMedia.mediaUrl} alt="Variant media" className="h-full w-full object-cover" iconClassName="h-4 w-4" /> : <div className="flex h-full w-full items-center justify-center"><ImageOff className="h-4 w-4 text-gray-400" aria-hidden /></div>}
+        {firstMedia?.mediaType === 'IMAGE' ? <SafeImage src={firstMedia.mediaUrl} alt="Hình ảnh và video biến thể" className="h-full w-full object-cover" iconClassName="h-4 w-4" /> : <div className="flex h-full w-full items-center justify-center"><ImageOff className="h-4 w-4 text-gray-400" aria-hidden /></div>}
       </div>
       <div className="min-w-0">
         <p className="text-sm font-medium text-gray-900">
-          {media.length > 0 ? `${media.length} media` : 'No media'}
+          {media.length > 0 ? `${media.length} tệp` : 'Chưa có ảnh'}
         </p>
         {firstMedia && (
           <p className="max-w-[11rem] truncate text-xs text-gray-500">

@@ -34,15 +34,15 @@ export function ProductAttributeEditPage() {
 
   useBreadcrumbLabel(
     id ? routes.productAttributes.edit(id) : undefined,
-    isEditMode ? (isNotFound ? 'Not found' : (attribute?.name ?? 'Loading...')) : undefined,
+    isEditMode ? (isNotFound ? 'Không tìm thấy' : (attribute?.name ?? 'Đang tải…')) : undefined,
   );
 
   const requestNavigation = async (target: string) => {
     if (isDirty) {
       const confirmed = await confirm({
-        title: 'Discard unsaved changes?',
+        title: 'Hủy thay đổi chưa lưu?',
         description: 'Your product attribute changes have not been saved.',
-        confirmLabel: 'Discard changes',
+        confirmLabel: 'Hủy thay đổi',
         variant: 'destructive',
       });
       if (!confirmed) return;
@@ -64,24 +64,24 @@ export function ProductAttributeEditPage() {
 
     if (attribute) {
       await updateAttribute.mutateAsync({ id: attribute.id, body: payload });
-      toast.success('Product attribute updated.');
+      toast.success('Đã cập nhật thuộc tính.');
       return;
     }
 
     const created = await createAttribute.mutateAsync(payload);
-    toast.success('Product attribute created.');
+    toast.success('Đã tạo thuộc tính.');
     navigate(routes.productAttributes.edit(created.id), { replace: true });
   };
 
   return (
     <AdminLayout>
-      <div className="mx-auto w-full max-w-7xl space-y-6 sm:p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title={isEditMode ? 'Edit attribute' : 'New attribute'}
+          title={isEditMode ? 'Chỉnh sửa thuộc tính' : 'Tạo thuộc tính'}
           description={
             isEditMode
-              ? 'Update the attribute definition and its selectable values.'
-              : 'Create a reusable attribute for your product catalog.'
+              ? 'Chỉnh sửa thông tin và các giá trị có thể chọn.'
+              : 'Thêm thuộc tính dùng chung cho sản phẩm.'
           }
           actions={
             <Button
@@ -90,7 +90,7 @@ export function ProductAttributeEditPage() {
               onClick={() => void requestNavigation(routes.productAttributes.list)}
               leftIcon={<ArrowLeft className="h-4 w-4" />}
             >
-              Back to attributes
+              Về thuộc tính
             </Button>
           }
         />
@@ -98,8 +98,8 @@ export function ProductAttributeEditPage() {
         {isEditMode && isLoading && <SkeletonForm fields={7} />}
         {isNotFound && (
           <NotFoundState
-            title="Product Attribute Not Found"
-            message="This product attribute does not exist or has been deleted."
+            title="Không tìm thấy thuộc tính"
+            message="Thuộc tính không tồn tại hoặc đã bị xóa."
           />
         )}
         {isEditMode && isError && !isNotFound && <ErrorCard onRetry={() => void refetch()} />}
@@ -113,17 +113,17 @@ export function ProductAttributeEditPage() {
           />
         )}
         {(!isEditMode || Boolean(attribute)) && (
-          <FormFooter status={isDirty ? 'Unsaved changes' : isEditMode ? 'All changes saved' : 'Ready to create'}>
+          <FormFooter status={isDirty ? 'Có thay đổi chưa lưu' : isEditMode ? 'Đã lưu' : 'Sẵn sàng tạo'}>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={() => void requestNavigation(routes.productAttributes.list)}
                 disabled={isSubmitting}
               >
-                Cancel
+                Hủy
               </Button>
               <Button type="submit" form="product-attribute-form" isLoading={isSubmitting}>
-                {isSubmitting ? 'Saving...' : isEditMode ? 'Save changes' : 'Create attribute'}
+                {isSubmitting ? 'Đang lưu…' : isEditMode ? 'Lưu thay đổi' : 'Tạo thuộc tính'}
               </Button>
           </FormFooter>
         )}

@@ -1,3 +1,4 @@
+import { isReturnPolicy } from '@/shared/types/returnPolicy';
 import { apiClient } from '@/shared/lib/axios';
 import type { PaginatedResponse, EntityId } from '@/shared/types/api.types';
 import type {
@@ -62,7 +63,7 @@ function normalizeProductListItem(input: unknown): ProductListItem {
   const record = toRecord(input);
   const variants = Array.isArray(record.variants)
     ? record.variants.map((variant) => normalizeVariant(variant, String(record.id ?? '')))
-    : [];
+    : null;
 
   const categoryNames = arrayOfStrings(record.categoryNames)
     ?? (Array.isArray(record.categories)
@@ -71,10 +72,11 @@ function normalizeProductListItem(input: unknown): ProductListItem {
 
   const brand = record.brand ? normalizeBrand(record.brand) : null;
   const variantCount = asNumber(record.variantCount)
-    ?? variants.length
-    ?? 0;
+    ?? variants?.filter((variant) => !variant.isDeleted).length
+    ?? null;
   const activeVariantCount = asNumber(record.activeVariantCount)
-    ?? variants.filter((variant) => variant.status === 'ACTIVE').length;
+    ?? variants?.filter((variant) => !variant.isDeleted && variant.status === 'ACTIVE').length
+    ?? null;
 
   return {
     id: String(record.id ?? ''),
@@ -90,8 +92,9 @@ function normalizeProductListItem(input: unknown): ProductListItem {
     brandName: asNullableString(record.brandName) ?? brand?.name ?? null,
     categoryNames,
     createdAt: asString(record.createdAt),
-    variantCount,
-    activeVariantCount,
+    variantCount: variantCount ?? 0,
+    activeVariantCount: activeVariantCount ?? 0,
+    hasVariantCounts: variantCount !== null && activeVariantCount !== null,
     isDeleted: asBoolean(record.isDeleted),
   };
 }
@@ -102,6 +105,7 @@ function normalizeProduct(input: unknown): Product {
 
   return {
     ...listItem,
+    returnPolicy: isReturnPolicy(record.returnPolicy) ? record.returnPolicy : null,
     description: asNullableString(record.description),
     brand: record.brand ? normalizeBrand(record.brand) : null,
     categories: Array.isArray(record.categories)

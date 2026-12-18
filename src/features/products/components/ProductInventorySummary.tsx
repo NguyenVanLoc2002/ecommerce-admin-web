@@ -48,77 +48,77 @@ export function ProductInventorySummary({
 
   let status: React.ReactNode;
   if (isLoading) {
-    status = <span className="text-sm text-gray-500">Checking current stock…</span>;
+    status = <span className="text-sm text-gray-500">Đang kiểm tra tồn kho…</span>;
   } else if (isError) {
     status = (
       <div className="flex flex-wrap items-center gap-2 text-sm text-danger-700">
         <AlertTriangle className="h-4 w-4" aria-hidden />
-        <span>Inventory could not be loaded.</span>
+        <span>Không tải được tồn kho.</span>
         <Button variant="link" size="sm" onClick={onRetry} leftIcon={<RefreshCw className="h-3.5 w-3.5" />}>
-          Retry
+          Thử lại
         </Button>
       </div>
     );
   } else if (activeVariants.length === 0) {
-    status = <span className="text-sm text-gray-500">No active variants to stock.</span>;
+    status = <span className="text-sm text-gray-500">Chưa có biến thể đang hoạt động.</span>;
   } else if (noStockRecords) {
-    status = <span className="text-sm text-warning-700">No stock records have been created yet.</span>;
+    status = <span className="text-sm text-warning-700">Chưa có bản ghi tồn kho.</span>;
   } else if (activeVariantsInStock === 0) {
     status = (
       <span className="flex items-center gap-2 text-sm font-medium text-danger-700">
         <AlertTriangle className="h-4 w-4" aria-hidden />
-        All active variants are out of stock.
+        Các biến thể đang hoạt động đều hết hàng.
       </span>
     );
   } else {
     status = (
       <span className="flex items-center gap-2 text-sm font-medium text-success-700">
         <CheckCircle2 className="h-4 w-4" aria-hidden />
-        {activeVariantsInStock} of {activeVariants.length} active variants available to sell.
+        {activeVariantsInStock}/{activeVariants.length} biến thể đang hoạt động còn hàng.
       </span>
     );
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6" aria-labelledby="inventory-summary-heading">
+    <section className="rounded-lg border border-line bg-surface p-4" aria-labelledby="inventory-summary-heading">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <PackageSearch className="h-4 w-4 text-gray-500" aria-hidden />
             <h2 id="inventory-summary-heading" className="text-sm font-semibold text-gray-900">
-              Inventory availability
+              Tóm tắt tồn kho
             </h2>
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            Current sellable stock across warehouses. Adjustments are managed in Inventory.
+            Tồn kho tổng hợp theo các kho.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={onViewInventory}>
-          View inventory
+          Xem tồn kho
         </Button>
       </div>
 
-      <div className="mt-5 border-y border-gray-100 py-4">{status}</div>
+      <div className="mt-3 border-t border-line pt-3">{status}</div>
 
       {!isLoading && !isError && (
         <>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-3">
+          <dl className="mt-3 grid grid-cols-3 gap-2">
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">On hand</dt>
+              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">Tồn thực tế</dt>
               <dd className="mt-1 text-lg font-semibold tabular-nums text-gray-900">{formatQuantity(onHand)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">Reserved</dt>
+              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">Đang giữ</dt>
               <dd className="mt-1 text-lg font-semibold tabular-nums text-gray-900">{formatQuantity(reserved)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">Available</dt>
+              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">Khả dụng</dt>
               <dd className="mt-1 text-lg font-semibold tabular-nums text-gray-900">{formatQuantity(available)}</dd>
             </div>
           </dl>
           {partialInventory && (
             <p className="mt-4 text-xs text-warning-700">
-              More than 100 stock records exist; open Inventory for the complete location-level view.
+              Đang hiển thị tối đa 100 bản ghi. Mở Tồn kho để xem số liệu đầy đủ.
             </p>
           )}
         </>

@@ -41,10 +41,10 @@ export function ProductAttributeListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title="Product Attributes"
-          description="Manage reusable product attributes such as Color, Size, Material."
+          title="Thuộc tính sản phẩm"
+          description="Quản lý thuộc tính dùng chung như màu sắc, kích cỡ và chất liệu."
         />
 
         <ProductAttributeTable

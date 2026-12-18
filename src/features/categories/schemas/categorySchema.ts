@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RETURN_POLICIES } from '@/shared/types/returnPolicy';
 
 const nullableTrimmedString = z.preprocess((value) => {
   if (typeof value !== 'string') return value;
@@ -14,19 +15,20 @@ const nullableInteger = z.preprocess((value) => {
   }
   return value;
 }, z
-  .number({ invalid_type_error: 'Sort order must be a number' })
-  .int('Sort order must be a whole number')
+  .number({ invalid_type_error: 'Thứ tự hiển thị phải là số' })
+  .int('Thứ tự hiển thị phải là số nguyên')
   .nullable());
 
 export const categorySchema = z.object({
+  returnPolicy: z.union([z.enum(RETURN_POLICIES), z.literal('')]).optional(),
   parentId: nullableTrimmedString.default(null),
-  name: z.string().trim().min(1, 'Name is required').max(100),
+  name: z.string().trim().min(1, 'Vui lòng nhập tên').max(100),
   slug: z
     .string()
     .trim()
-    .min(1, 'Slug is required')
+    .min(1, 'Vui lòng nhập slug')
     .max(255)
-    .regex(/^[a-z0-9-]+$/, 'Only lowercase letters, numbers, and hyphens'),
+    .regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường, số và dấu gạch ngang'),
   description: z.string().trim().default(''),
   imageUrl: nullableTrimmedString.default(null),
   imageStorageKey: nullableTrimmedString.default(null),
