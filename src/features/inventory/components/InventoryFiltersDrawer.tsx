@@ -119,7 +119,7 @@ export function InventoryFiltersDrawer({
     ? 'Không thể tải sản phẩm. Hãy thử từ khóa khác.'
     : debouncedProductSearch && !productsLoading && productOptions.length === 0
       ? 'Không có sản phẩm khớp từ khóa.'
-      : 'Search products first, then narrow down to a variant if needed.';
+      : 'Tìm sản phẩm trước, sau đó chọn biến thể nếu cần.';
 
   const variantHelpText = !localProductId
     ? 'Chọn sản phẩm trước khi chọn biến thể.'
@@ -129,7 +129,7 @@ export function InventoryFiltersDrawer({
         ? 'Đang tải biến thể…'
         : variantOptions.length === 0
           ? 'Sản phẩm này chưa có biến thể.'
-          : 'Optional, use this to narrow results to one variant.';
+          : 'Không bắt buộc. Chọn để lọc theo một biến thể.';
 
   const handleProductChange = (nextProductId: string) => {
     setLocalProductId(nextProductId);
@@ -177,7 +177,7 @@ export function InventoryFiltersDrawer({
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
+            Đặt lại
           </Button>
           <Button size="sm" onClick={handleApply}>
             Áp dụng
@@ -255,13 +255,13 @@ export function InventoryFiltersDrawer({
               {
                 value: '',
                 label: !localProductId
-                  ? 'Select a product first'
+                  ? 'Chọn sản phẩm trước'
                   : variantsLoading
                     ? 'Đang tải biến thể…'
                     : variantsError
-                      ? 'Could not load variants'
+                      ? 'Không thể tải biến thể'
                       : variantOptions.length === 0
-                        ? 'No variants available'
+                        ? 'Không có biến thể'
                         : 'Tất cả biến thể',
               },
               ...variantOptions,
@@ -287,7 +287,7 @@ export function InventoryFiltersDrawer({
 
           <div className="space-y-1.5">
             <label htmlFor="inventory-filter-threshold" className="text-sm font-medium text-gray-700">
-              Low stock threshold
+              Ngưỡng tồn thấp
             </label>
             <Input
               id="inventory-filter-threshold"

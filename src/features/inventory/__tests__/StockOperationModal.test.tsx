@@ -71,6 +71,22 @@ afterEach(async () => {
 });
 
 describe('stock adjustment confirmation', () => {
+  it('shows unknown projections as dashes until both warehouse and SKU are selected', async () => {
+    getStockDetail.mockClear();
+    await act(() => Promise.resolve().then(() => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <StockOperationModal key="no-context" mode="adjust" actor="fixture" warehouses={[]} onClose={onClose} onSubmit={onSubmit} />
+        </QueryClientProvider>,
+      );
+    }));
+    const table = document.querySelector('table');
+    expect(table?.textContent).toContain('Tồn thực tế———');
+    expect(table?.textContent).toContain('Đang giữ———');
+    expect(table?.textContent).toContain('Khả dụng———');
+    expect(getStockDetail).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
   it('displays the projected balances, reviews first, and sends the version read from the server', async () => {
     await type('quantity', '-6');
     await type('note', 'kiểm kê');

@@ -50,15 +50,15 @@ function StockProjection({
   balances,
   delta,
 }: {
-  balances: { onHand: number; reserved: number; available: number };
+  balances?: { onHand: number; reserved: number; available: number };
   delta?: number;
 }) {
-  const projected = delta === undefined ? undefined : balances.onHand + delta;
-  const invalid = projected !== undefined && (projected < balances.reserved || projected > STOCK_MAX);
+  const projected = delta === undefined || !balances ? undefined : balances.onHand + delta;
+  const invalid = balances !== undefined && projected !== undefined && (projected < balances.reserved || projected > STOCK_MAX);
   const metrics = [
-    { name: 'Tồn thực tế', value: balances.onHand, change: delta },
-    { name: 'Đang giữ', value: balances.reserved, change: delta === undefined ? undefined : 0 },
-    { name: 'Khả dụng', value: balances.available, change: delta },
+    { name: 'Tồn thực tế', value: balances?.onHand, change: balances ? delta : undefined },
+    { name: 'Đang giữ', value: balances?.reserved, change: !balances || delta === undefined ? undefined : 0 },
+    { name: 'Khả dụng', value: balances?.available, change: balances ? delta : undefined },
   ];
   return (
     <div className={cn('rounded-md border bg-gray-50 p-3 sm:p-4', invalid && 'border-danger-300')}>
@@ -76,11 +76,11 @@ function StockProjection({
           {metrics.map(({ name, value, change }) => (
             <tr key={name} className="border-t border-line">
               <th scope="row" className="py-1.5 text-left font-medium">{name}</th>
-              <td className="text-right">{number.format(value)}</td>
+              <td className="text-right">{value === undefined ? '—' : number.format(value)}</td>
               <td className={cn('text-right', change && (change > 0 ? 'text-success-700' : 'text-danger-600'))}>
                 {change === undefined ? '—' : `${change > 0 ? '+' : ''}${number.format(change)}`}
               </td>
-              <td className="text-right font-semibold">{change === undefined ? '—' : number.format(value + change)}</td>
+              <td className="text-right font-semibold">{change === undefined || value === undefined ? '—' : number.format(value + change)}</td>
             </tr>
           ))}
         </tbody>
@@ -359,7 +359,7 @@ export function StockOperationModal({
               )}
             </div>
           )}
-          {balances && !stock.isError && !uncertain && !review?.replay && (
+          {!stock.isError && !uncertain && !review?.replay && (
             <StockProjection balances={balances} delta={delta} />
           )}
         </form>
