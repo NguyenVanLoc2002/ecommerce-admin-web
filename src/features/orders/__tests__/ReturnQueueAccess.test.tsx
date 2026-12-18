@@ -196,7 +196,7 @@ describe('Return drawer permissions and historical source', () => {
     await click('Xem hồ sơ');
     await vi.waitFor(() => expect(document.querySelector('textarea')).toBeTruthy());
     const input = document.querySelector('textarea')!;
-    await act(() => {
+    act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(input, 'Kiểm tra phiên khác');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
