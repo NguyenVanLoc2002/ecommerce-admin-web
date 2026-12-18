@@ -51,19 +51,43 @@ describe('StockMovementsTable', () => {
   it('shows a positive EXPORT quantity as a reduction in on-hand stock', () => {
     const markup = renderMovement(movement);
     expect(markup).toContain('>-1</span>');
-    expect(markup).not.toContain('Balance conflicts with recorded change');
+    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 
   it('keeps backend balances visible and flags inconsistent historical data', () => {
     const markup = renderMovement({ ...movement, afterOnHand: 10, afterAvailable: 6 });
     expect(markup).toContain('>-1</span>');
-    expect(markup).toContain('10 → 10');
-    expect(markup).toContain('Balance conflicts with recorded change');
+    const cells = new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('tbody td');
+    expect(cells[4].textContent).toBe('10');
+    expect(cells[5].textContent).toContain('-1');
+    expect(cells[6].textContent).toContain('10');
+    expect(markup).toContain('Snapshot không khớp số lượng đã ghi nhận');
+  });
+
+  it('orders saved on-hand snapshots around the movement delta and distinguishes reserved deltas', () => {
+    const markup = renderMovement({
+      ...movement,
+      movementType: 'RESERVE',
+      quantity: 2,
+      beforeOnHand: 10,
+      afterOnHand: 10,
+      beforeReserved: 4,
+      afterReserved: 6,
+      beforeAvailable: 6,
+      afterAvailable: 4,
+    });
+    const dom = new DOMParser().parseFromString(markup, 'text/html');
+    const headers = [...dom.querySelectorAll('thead th')].map((cell) => cell.textContent);
+    expect(headers.slice(4, 7)).toEqual(['Tồn trước', 'Chênh lệch', 'Tồn sau']);
+    const cells = [...dom.querySelectorAll('tbody td')].map((cell) => cell.textContent);
+    expect(cells.slice(4, 7)).toEqual(['10', 'Giữ tồn+2', '10']);
+    expect(cells[7]).toContain('Khả dụng 6 → 4');
+    expect(cells[0]).toContain('19:00');
   });
 
   it('uses a placeholder for a missing quantity instead of showing zero', () => {
     const markup = renderMovement({ ...movement, quantity: null });
     expect(markup).toContain('font-semibold">—</span>');
-    expect(markup).not.toContain('Balance conflicts with recorded change');
+    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 });

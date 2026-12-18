@@ -14,6 +14,7 @@ import { useInventoryProductOptions } from '../hooks/useInventoryProductOptions'
 interface InventoryVariantSelectorProps {
   open: boolean;
   disabled?: boolean;
+  onProductChange?: (productName?: string) => void;
 }
 
 interface InventoryVariantFormValues {
@@ -29,6 +30,7 @@ interface SelectedProductState {
 export function InventoryVariantSelector({
   open,
   disabled,
+  onProductChange,
 }: InventoryVariantSelectorProps) {
   const {
     control,
@@ -86,45 +88,45 @@ export function InventoryVariantSelector({
     : undefined;
 
   const productHelpText = productsError
-    ? 'Could not load products. Try another search term.'
+    ? 'Không thể tải sản phẩm. Hãy thử từ khóa khác.'
     : debouncedProductSearch && !productsLoading && fetchedProductOptions.length === 0
-      ? 'No products match this search.'
-      : 'Search products first, then choose a variant.';
+      ? 'Không có sản phẩm khớp từ khóa.'
+      : 'Tìm sản phẩm rồi chọn biến thể.';
 
   const variantHelpText = !selectedProduct
-    ? 'Select a product before choosing a variant.'
+    ? 'Chọn sản phẩm trước khi chọn biến thể.'
     : variantsError
-      ? 'Could not load variants for the selected product.'
+      ? 'Không thể tải biến thể của sản phẩm đã chọn.'
       : variantsLoading
-        ? 'Loading variants...'
+        ? 'Đang tải biến thể…'
         : variantOptions.length === 0
-          ? 'This product has no variants available.'
-          : 'Only the selected variant ID will be submitted.';
+          ? 'Sản phẩm này chưa có biến thể.'
+          : '';
 
   const variantPlaceholder = !selectedProduct
-    ? 'Select a product first'
+    ? 'Chọn sản phẩm trước'
     : variantsLoading
-      ? 'Loading variants...'
+      ? 'Đang tải biến thể…'
       : variantsError
-        ? 'Could not load variants'
+        ? 'Không thể tải biến thể'
         : variantOptions.length === 0
-          ? 'No variants available'
-          : 'Select variant...';
+          ? 'Không có biến thể'
+          : 'Chọn biến thể…';
 
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
         <label htmlFor="inventory-product-search" className="text-sm font-medium text-gray-700">
-          Find product
+          Tìm sản phẩm
         </label>
         <Input
           id="inventory-product-search"
           value={productSearch}
           onChange={(event) => setProductSearch(event.target.value)}
-          placeholder="Search products by name..."
+          placeholder="Tìm theo tên sản phẩm…"
           disabled={disabled}
           leftIcon={<Search className="h-4 w-4" />}
-          rightIcon={productsLoading ? <Spinner size="sm" label="Loading products..." /> : undefined}
+          rightIcon={productsLoading ? <Spinner size="sm" label="Đang tải sản phẩm…" /> : undefined}
         />
         <p className={cn('text-xs', productsError ? 'text-danger-600' : 'text-gray-500')}>
           {productHelpText}
@@ -134,7 +136,7 @@ export function InventoryVariantSelector({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="inventory-product-select" className="text-sm font-medium text-gray-700">
-            Product
+            Sản phẩm
           </label>
           <Select
             id="inventory-product-select"
@@ -153,10 +155,11 @@ export function InventoryVariantSelector({
                     }
                   : null,
               );
+              onProductChange?.(nextProduct?.name);
               setValue('variantId', '', { shouldDirty: true, shouldValidate: true });
             }}
             options={[
-              { value: '', label: 'Select product...' },
+              { value: '', label: 'Chọn sản phẩm…' },
               ...productOptions,
             ]}
           />
@@ -164,7 +167,7 @@ export function InventoryVariantSelector({
 
         <div className="space-y-1.5">
           <label htmlFor="variantId" className="text-sm font-medium text-gray-700">
-            Variant
+            Biến thể / SKU
             <span className="ml-0.5 text-danger-500">*</span>
           </label>
           <Controller
@@ -211,7 +214,7 @@ function toProductOption(product: ProductListItem): SelectOption {
 }
 
 function formatProductLabel(product: ProductListItem): string {
-  return `${product.name} (${product.activeVariantCount} active variants)`;
+  return `${product.name} (${product.activeVariantCount} biến thể hoạt động)`;
 }
 
 function toVariantOption(variant: ProductVariant, productName?: string): SelectOption {

@@ -49,7 +49,7 @@ export function InventoryExportModal({
       if (isInventoryExcelForbidden(error)) {
         setForbidden(true);
         onForbidden();
-        toast.error('You no longer have permission to export inventory.');
+        toast.error('Bạn không còn quyền xuất tồn kho.');
       }
     } finally {
       inFlight.current = false;
@@ -73,8 +73,8 @@ export function InventoryExportModal({
     <Modal
       open
       onClose={close}
-      title="Inventory Excel export"
-      description="Download a blank count template or export stock records to XLSX."
+      title="Xuất workbook tồn kho"
+      description="Tải tệp mẫu hoặc chọn dữ liệu tồn kho để kiểm kê. Kết quả lấy từ hệ thống, không giới hạn ở trang đang xem."
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -82,7 +82,7 @@ export function InventoryExportModal({
             disabled={download.isPending || forbidden}
             onClick={() => void downloadWorkbook({ mode: 'TEMPLATE' })}
           >
-            Download template
+            Tải tệp mẫu
           </Button>
           <Button
             isLoading={download.isPending}
@@ -95,13 +95,13 @@ export function InventoryExportModal({
             }
             onClick={() => void submitExport()}
           >
-            Export XLSX
+            Xuất XLSX
           </Button>
         </div>
       }
     >
       <fieldset className="space-y-3 text-sm" disabled={download.isPending || forbidden}>
-        <legend className="mb-3 font-medium text-gray-900">Stock records to export</legend>
+        <legend className="mb-3 font-medium text-gray-900">Phạm vi xuất</legend>
         <label className="flex items-center gap-2">
           <input
             type="radio"
@@ -109,7 +109,7 @@ export function InventoryExportModal({
             checked={mode === 'ALL'}
             onChange={() => setMode('ALL')}
           />
-          All stock across warehouses
+          Toàn bộ tồn kho
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -119,7 +119,7 @@ export function InventoryExportModal({
             checked={mode === 'FILTERED'}
             onChange={() => setMode('FILTERED')}
           />
-          All matching rows across pages
+          Mọi dòng khớp bộ lọc
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -129,30 +129,34 @@ export function InventoryExportModal({
             checked={mode === 'SELECTED'}
             onChange={() => setMode('SELECTED')}
           />
-          Selected rows ({selectedIds.length.toLocaleString()})
+          Các dòng đã chọn ({selectedIds.length.toLocaleString('vi-VN')})
         </label>
       </fieldset>
+      <p className="mt-3 text-sm text-gray-600">
+        Tối đa 10.000 dòng mỗi tệp. Bộ lọc kho chọn những dòng thuộc kho đó;
+        hệ thống kiểm tra quyền xuất trước khi tạo tệp.
+      </p>
       {download.isPending && (
         <p role="status" className="mt-4 text-sm">
-          Preparing workbook…
+          Đang tạo tệp…
         </p>
       )}
       {download.data && (
         <p role="status" className="mt-4 text-sm text-gray-700">
-          Downloaded {download.data.filename}.{' '}
-          {download.data.rowCount?.toLocaleString() ?? 'Unavailable'} rows ·{' '}
-          {download.data.warehouseCount?.toLocaleString() ?? 'Unavailable'} warehouses.
+          Đã tải {download.data.filename}.{' '}
+          {download.data.rowCount?.toLocaleString('vi-VN') ?? 'Không rõ'} dòng ·{' '}
+          {download.data.warehouseCount?.toLocaleString('vi-VN') ?? 'Không rõ'} kho.
         </p>
       )}
       {(exportError || tooManySelected) && (
         <p role="alert" className="mt-4 text-sm text-danger-700">
           {forbidden
-            ? 'You no longer have permission to export inventory.'
+            ? 'Bạn không còn quyền xuất tồn kho.'
             : limitExceeded || tooManySelected
-              ? 'The export limit is 10,000 rows. Narrow the filters or select fewer rows.'
+              ? 'Giới hạn xuất 10.000 dòng. Hãy thu hẹp bộ lọc hoặc chọn ít dòng hơn.'
               : selectedUnavailable
-                ? 'A selected stock record is no longer available. Clear your selection and select the current records.'
-                : 'The workbook could not be downloaded. Try again.'}
+                ? 'Có dòng tồn kho đã chọn không còn khả dụng. Hãy bỏ chọn và chọn lại.'
+                : 'Không thể tải tệp. Vui lòng thử lại.'}
         </p>
       )}
     </Modal>

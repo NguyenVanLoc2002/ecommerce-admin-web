@@ -41,20 +41,19 @@ export function WarehouseAddressSuggestions({
         disabled={disabled}
         onClick={() => setOpen(!open)}
       >
-        Suggest address from province and ward
+        Gợi ý địa chỉ theo tỉnh và phường/xã
       </Button>
       {open && (
         <fieldset
           disabled={disabled}
-          aria-label="Address suggestions"
+          aria-label="Gợi ý địa chỉ"
           className="min-w-0 space-y-3 rounded-md border p-4"
         >
           <p className="text-sm text-gray-600">
-            Use the administrative catalog to fill in the address. Enter and confirm the pin
-            separately.
+            Chọn từ danh mục hành chính để điền địa chỉ. Nhập và xác nhận tọa độ riêng.
           </p>
           <label className="block text-sm">
-            Street and number
+            Số nhà và tên đường
             <Input
               value={street}
               maxLength={255}
@@ -63,7 +62,7 @@ export function WarehouseAddressSuggestions({
           </label>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block text-sm">
-              Province or city
+              Tỉnh/thành phố
               <Select
                 value={provinceCode}
                 onChange={(event) => {
@@ -71,7 +70,7 @@ export function WarehouseAddressSuggestions({
                   setWardCode('');
                   setSearch('');
                 }}
-                placeholder="Select a province"
+                placeholder="Chọn tỉnh/thành phố"
                 options={(provinces.data ?? []).map(({ code, name }) => ({
                   value: code,
                   label: `${name} (${code})`,
@@ -82,7 +81,7 @@ export function WarehouseAddressSuggestions({
             {province && wards.isSuccess && (
               <>
                 <label className="block text-sm">
-                  Find a ward by name or code
+                  Tìm phường/xã theo tên hoặc mã
                   <Input
                     value={search}
                     onChange={(event) => {
@@ -92,11 +91,11 @@ export function WarehouseAddressSuggestions({
                   />
                 </label>
                 <label className="block text-sm">
-                  Ward or commune
+                  Phường/xã
                   <Select
                     value={wardCode}
                     onChange={(event) => setWardCode(event.target.value)}
-                    placeholder="Select a ward"
+                    placeholder="Chọn phường/xã"
                     options={matches.map(({ code, name }) => ({
                       value: code,
                       label: `${name} · ${province.name} (${code})`,
@@ -108,27 +107,27 @@ export function WarehouseAddressSuggestions({
             )}
           </div>
           {(provinces.isLoading || (province && wards.isLoading)) && (
-            <p role="status">Loading address suggestions…</p>
+            <p role="status">Đang tải gợi ý địa chỉ…</p>
           )}
           {provinces.isSuccess && provinces.data.length === 0 && (
-            <p role="status">No provinces available. Enter the pickup address manually.</p>
+            <p role="status">Không có dữ liệu tỉnh/thành phố. Hãy nhập địa chỉ lấy hàng thủ công.</p>
           )}
           {province && wards.isSuccess && matches.length === 0 && (
             <p role="status">
-              No matching wards. Adjust your search or enter the address manually.
+              Không có phường/xã phù hợp. Hãy đổi từ khóa hoặc nhập địa chỉ thủ công.
             </p>
           )}
           {(provinces.isError || (province && wards.isError)) && (
             <div className="space-y-2">
               <p role="alert">
-                Address suggestions could not be loaded. Retry or enter the address manually.
+                Không thể tải gợi ý địa chỉ. Hãy thử lại hoặc nhập thủ công.
               </p>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={() => void (provinces.isError ? provinces.refetch() : wards.refetch())}
               >
-                Retry suggestions
+                Tải lại gợi ý
               </Button>
             </div>
           )}
@@ -143,7 +142,7 @@ export function WarehouseAddressSuggestions({
               }
             }}
           >
-            Use suggested address
+            Dùng địa chỉ gợi ý
           </Button>
         </fieldset>
       )}

@@ -64,6 +64,7 @@ export interface InventoryStock {
   variantName: string;
   productId: EntityId;
   productName: string;
+  version?: number;
   onHand: number;
   reserved: number;
   available: number;
@@ -88,6 +89,7 @@ export interface AdjustStockRequest {
   quantity: number;
   movementType: Extract<StockMovementType, 'ADJUST' | 'IMPORT' | 'EXPORT' | 'RETURN'>;
   note?: string;
+  expectedVersion?: number;
 }
 
 // ─── Stock Movement ───────────────────────────────────────────────────────────

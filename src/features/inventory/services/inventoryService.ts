@@ -1,5 +1,5 @@
 import { apiClient } from '@/shared/lib/axios';
-import type { PaginatedResponse } from '@/shared/types/api.types';
+import { AppError, type PaginatedResponse } from '@/shared/types/api.types';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import type { InventoryExportFilter } from '../types/inventoryExcel.types';
 import type {
@@ -19,9 +19,29 @@ export const inventoryService = {
       params: sanitizeStockParams(params),
     }),
 
-  adjustStock: async (body: AdjustStockRequest) => {
-    const response = await apiClient.post<unknown>('/admin/inventories/adjust', body);
-    return normalizeStockMovement(response);
+  getStockDetail: (variantId: string, warehouseId: string) =>
+    apiClient.get<InventoryStock>(`/admin/inventories/variant/${encodeURIComponent(variantId)}/warehouse/${encodeURIComponent(warehouseId)}`),
+
+  adjustStock: async (body: AdjustStockRequest, key?: string) => {
+    const response = key
+      ? await apiClient.post<unknown>('/admin/inventories/adjust', body, {
+          headers: { 'Idempotency-Key': key },
+        })
+      : await apiClient.post<unknown>('/admin/inventories/adjust', body);
+    const movement = normalizeStockMovement(response);
+    if (key && (!movement.id || movement.variantId !== body.variantId ||
+        movement.warehouseId !== body.warehouseId || movement.movementType !== body.movementType)) {
+      // A proxy or malformed success response is not proof that the write did
+      // or did not commit. Preserve the existing key for reconciliation.
+      throw new AppError({
+        success: false,
+        code: 'STOCK_RESULT_UNCONFIRMED',
+        path: '/admin/inventories/adjust',
+        timestamp: '',
+        message: 'Chưa xác định được biến động tồn trả về.',
+      });
+    }
+    return movement;
   },
 
   async getMovements(params: StockMovementParams): Promise<PaginatedResponse<StockMovement>> {

@@ -10,6 +10,7 @@ import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
 import { Button } from '@/shared/components/ui/Button';
 import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
 import { toast } from '@/shared/stores/uiStore';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useCreateWarehouse } from '../hooks/useCreateWarehouse';
 import { useUpdateWarehouse } from '../hooks/useUpdateWarehouse';
 import { warehouseService } from '../services/warehouseService';
@@ -38,7 +39,7 @@ export function WarehouseEditPage() {
         restoringHistory = false;
         return;
       }
-      if (window.confirm('You have unsaved changes. Leave this page?')) {
+      if (window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) {
         setIsDirty(false);
       } else {
         restoringHistory = true;
@@ -57,7 +58,7 @@ export function WarehouseEditPage() {
 
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (window.confirm('You have unsaved changes. Leave this page?')) {
+      if (window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) {
         setIsDirty(false);
         navigate(nextUrl);
       }
@@ -69,17 +70,18 @@ export function WarehouseEditPage() {
     };
   }, [isDirty, location.hash, location.pathname, location.search, navigate]);
   const isEdit = Boolean(id);
+  const { canWriteWarehouse, checkingAccess, accessError, refreshAccess } = useInventoryExcelAccess(true);
   const warehouseQuery = useQuery({
     queryKey: ['warehouses', 'detail', id],
     queryFn: () => warehouseService.getById(id!),
-    enabled: isEdit,
+    enabled: isEdit && canWriteWarehouse,
   });
   const createWarehouse = useCreateWarehouse();
   const updateWarehouse = useUpdateWarehouse();
   const isSubmitting = createWarehouse.isPending || updateWarehouse.isPending;
 
   const leave = () => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave this page?')) return;
+    if (isDirty && !window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) return;
     setIsDirty(false);
     navigate(routes.warehouses.list);
   };
@@ -90,15 +92,22 @@ export function WarehouseEditPage() {
         id,
         body: toUpdateWarehouseRequest(values, original),
       });
-      toast.success('Warehouse saved.');
+      toast.success('Đã lưu kho.');
     } else {
       await createWarehouse.mutateAsync(toCreateWarehouseRequest(values));
-      toast.success('Warehouse created.');
+      toast.success('Đã tạo kho.');
     }
     setIsDirty(false);
     navigate(routes.warehouses.list);
   };
 
+  if (checkingAccess) return <AdminLayout><SkeletonDetail /></AdminLayout>;
+  if (accessError) {
+    return <AdminLayout><ErrorCard message="Không thể xác minh quyền quản lý kho." onRetry={() => void refreshAccess()} /></AdminLayout>;
+  }
+  if (!canWriteWarehouse) {
+    return <AdminLayout><ErrorCard message="Bạn không có quyền tạo hoặc sửa kho." /></AdminLayout>;
+  }
   if (isEdit && warehouseQuery.isLoading) return <AdminLayout><div className="p-6"><SkeletonDetail /></div></AdminLayout>;
   if (isEdit && (warehouseQuery.isError || !warehouseQuery.data)) return <AdminLayout><div className="p-6"><ErrorCard onRetry={() => void warehouseQuery.refetch()} /></div></AdminLayout>;
 
@@ -106,9 +115,8 @@ export function WarehouseEditPage() {
     <AdminLayout>
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <PageHeader
-          title={isEdit ? 'Edit Warehouse' : 'Create Warehouse'}
-          description="Manage warehouse details and the pickup profile used by shipping providers."
-          actions={<Button type="button" variant="secondary" onClick={leave}>Back to warehouses</Button>}
+          title={isEdit ? 'Chỉnh sửa kho' : 'Tạo kho'}
+          actions={<Button type="button" variant="secondary" onClick={leave}>Về danh sách kho</Button>}
         />
         <WarehouseForm
           key={id ?? 'new'}

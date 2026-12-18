@@ -14,8 +14,12 @@ export function useInventoryExcelAccess(enabled: boolean) {
   const permissions = access.isSuccess && access.data.active ? access.data.permissions : [];
   return {
     actor,
+    canReadInventory: permissions.some(({ code, allowed }) => code === 'inventory.read' && allowed),
+    canReadProducts: permissions.some(({ code, allowed }) => code === 'product.read' && allowed),
     canExport: permissions.some(({ code, allowed }) => code === 'inventory.export' && allowed),
     canImport: permissions.some(({ code, allowed }) => code === 'inventory.write' && allowed),
+    canWriteWarehouse: permissions.some(({ code, allowed }) => code === 'warehouse.write' && allowed),
+    checkingAccess: access.isPending,
     accessError: access.isError,
     refreshAccess: access.refetch,
   };

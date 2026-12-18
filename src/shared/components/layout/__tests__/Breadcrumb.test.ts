@@ -53,6 +53,12 @@ describe('buildCrumbs', () => {
     ]);
   });
 
+  it('does not repeat the stock label within the inventory section', () => {
+    expect(buildCrumbs('/inventory/stock').map(({ label }) => label)).toEqual([
+      'Trang quản trị', 'Kho và tồn kho', 'Tồn kho',
+    ]);
+  });
+
   it('keeps explicit integration route labels user-friendly', () => {
     const crumbs = buildCrumbs('/integrations/payment-providers/paypal');
 

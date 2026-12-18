@@ -1,27 +1,27 @@
-import { useMemo } from 'react';
-import { Activity } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { usePermission } from '@/constants/permissions';
+import { routes } from '@/constants/routes';
+import { Activity, Filter } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
+import { Button } from '@/shared/components/ui/Button';
+import { MovementVariantFilter } from './MovementVariantFilter';
+import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import { Select } from '@/shared/components/ui/Select';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import type { ColumnDef } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { StockMovement, StockMovementParams, Warehouse } from '../types/inventory.types';
 import { StockMovementType } from '@/shared/types/enums';
 
 const MOVEMENT_TYPES = Object.values(StockMovementType);
-
-const MOVEMENT_TYPE_OPTIONS = [
-  { value: '', label: 'All types' },
-  ...MOVEMENT_TYPES.map((type) => ({ value: type, label: movementTypeLabel(type) })),
-];
 
 const movementTypeVariantMap = {
   IMPORT: 'success',
@@ -32,9 +32,23 @@ const movementTypeVariantMap = {
   RELEASE: 'info',
 } as const;
 
+const movementTypeLabels: Record<string, string> = {
+  IMPORT: 'Nhập kho',
+  EXPORT: 'Xuất kho',
+  ADJUST: 'Điều chỉnh',
+  RETURN: 'Hoàn kho',
+  RESERVE: 'Giữ tồn',
+  RELEASE: 'Nhả giữ tồn',
+};
+
 function movementTypeLabel(type: string) {
-  return type === 'ADJUST' ? 'Adjustment' : formatEnumLabel(type);
+  return movementTypeLabels[type] ?? type;
 }
+
+const MOVEMENT_TYPE_OPTIONS = [
+  { value: '', label: 'Tất cả loại' },
+  ...MOVEMENT_TYPES.map((type) => ({ value: type, label: movementTypeLabel(type) })),
+];
 
 function onHandDelta(movement: StockMovement): number | null {
   switch (movement.movementType) {
@@ -80,6 +94,7 @@ interface StockMovementsTableProps {
   filters: StockMovementParams;
   onFiltersChange: (updates: Partial<StockMovementParams>) => void;
   warehouses: Warehouse[];
+  onReset?: () => void;
 }
 
 export function StockMovementsTable({
@@ -90,17 +105,23 @@ export function StockMovementsTable({
   filters,
   onFiltersChange,
   warehouses,
+  onReset,
 }: StockMovementsTableProps) {
+  const canReadOrders = usePermission('orders', 'read');
+  const [variantFilterOpen, setVariantFilterOpen] = useState(false);
+  const variantLabel = data?.items.find(({ variantId }) => variantId === filters.variantId)?.sku;
+  const hasFilters = Boolean(filters.warehouseId || filters.variantId || filters.movementType);
   const warehouseOptions = [
-    { value: '', label: 'All warehouses' },
+    { value: '', label: 'Tất cả kho' },
     ...warehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name })),
   ];
 
   const columns = useMemo<ColumnDef<StockMovement>[]>(
     () => [
       {
-        id: 'date',
-        header: 'Date',
+        id: 'createdAt',
+        enableSorting: true,
+        header: 'Thời điểm',
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
             {formatDateTime(row.original.createdAt)}
@@ -109,9 +130,10 @@ export function StockMovementsTable({
       },
       {
         id: 'variant',
-        header: 'Variant',
+        header: 'SKU / Biến thể',
+        className: 'min-w-40',
         cell: ({ row }) => {
-          const primaryLabel = row.original.variantName || row.original.sku || 'Unknown variant';
+          const primaryLabel = row.original.variantName || row.original.sku || 'Không rõ biến thể';
           const secondaryLabel =
             row.original.variantName && row.original.sku ? row.original.sku : null;
 
@@ -120,12 +142,13 @@ export function StockMovementsTable({
               <p className="text-sm font-medium text-gray-900">{primaryLabel}</p>
               <div className="mt-0.5 flex items-center gap-2">
                 {secondaryLabel && (
-                  <p className="font-mono text-xs text-gray-400">{secondaryLabel}</p>
+                  <p className="whitespace-nowrap font-mono text-xs text-gray-600">{secondaryLabel}</p>
                 )}
                 {!row.original.variantName && row.original.variantId && (
                   <CopyValueButton
                     value={row.original.variantId}
-                    label="Copy ID"
+                    label="Sao chép ID"
+                    copiedLabel="Đã sao chép"
                     className="px-0 py-0 text-[11px] text-gray-400 hover:bg-transparent hover:text-gray-600"
                   />
                 )}
@@ -136,18 +159,20 @@ export function StockMovementsTable({
       },
       {
         id: 'warehouse',
-        header: 'Warehouse',
+        header: 'Kho',
+        className: 'min-w-36',
         cell: ({ row }) => {
           const hasWarehouseName = Boolean(row.original.warehouseName);
           return (
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600">
-                {row.original.warehouseName || 'Unknown warehouse'}
+                {row.original.warehouseName || 'Không rõ kho'}
               </span>
               {!hasWarehouseName && row.original.warehouseId && (
                 <CopyValueButton
                   value={row.original.warehouseId}
-                  label="Copy ID"
+                  label="Sao chép ID"
+                    copiedLabel="Đã sao chép"
                   className="px-0 py-0 text-[11px] text-gray-400 hover:bg-transparent hover:text-gray-600"
                 />
               )}
@@ -157,7 +182,7 @@ export function StockMovementsTable({
       },
       {
         id: 'type',
-        header: 'Type',
+        header: 'Loại biến động',
         cell: ({ row }) => (
           <Badge variant={resolveMovementTypeVariant(row.original.movementType)}>
             {movementTypeLabel(row.original.movementType)}
@@ -165,70 +190,87 @@ export function StockMovementsTable({
         ),
       },
       {
+        id: 'beforeOnHand',
+        header: 'Tồn trước',
+        headerClassName: 'whitespace-nowrap text-right',
+        className: 'text-right tabular-nums',
+        cell: ({ row: { original } }) => original.beforeOnHand ?? '—',
+      },
+      {
         id: 'quantity',
-        header: 'Recorded on-hand change',
-        headerClassName: 'text-right',
+        header: 'Chênh lệch',
+        headerClassName: 'whitespace-nowrap text-right',
         className: 'text-right tabular-nums',
         cell: ({ row }) => {
-          const change = onHandDelta(row.original);
-          return (
-            <span className="font-semibold">
-              {change === null ? '—' : change > 0 ? `+${change}` : change}
-            </span>
-          );
-        },
-      },
-      {
-        id: 'onHand',
-        header: 'On hand (before → after)',
-        className: 'tabular-nums',
-        cell: ({ row }) => {
           const movement = row.original;
+          const reservedChanged = movement.movementType === 'RESERVE' || movement.movementType === 'RELEASE';
+          const change = reservedChanged
+            ? (movement.beforeReserved !== null && movement.afterReserved !== null
+                ? movement.afterReserved - movement.beforeReserved
+                : null)
+            : onHandDelta(movement);
           return (
-            <>
-              <BalanceChange before={movement.beforeOnHand} after={movement.afterOnHand} />
-              {hasInconsistentOnHandBalance(movement, onHandDelta(movement)) && (
-                <p className="text-xs text-warning-700">Balance conflicts with recorded change</p>
-              )}
-            </>
+            <div className="whitespace-nowrap">
+              <p className="text-xs text-gray-500">{reservedChanged ? 'Giữ tồn' : 'Tồn thực tế'}</p>
+              <span className="font-semibold">
+                {change === null ? '—' : change > 0 ? `+${change}` : change}
+              </span>
+            </div>
           );
         },
       },
       {
-        id: 'reserved',
-        header: 'Reserved (before → after)',
-        className: 'tabular-nums',
-        cell: ({ row }) => (
-          <BalanceChange before={row.original.beforeReserved} after={row.original.afterReserved} />
+        id: 'afterOnHand',
+        header: 'Tồn sau',
+        headerClassName: 'whitespace-nowrap text-right',
+        className: 'text-right tabular-nums',
+        cell: ({ row: { original } }) => (
+          <>
+            {original.afterOnHand ?? '—'}
+            {hasInconsistentOnHandBalance(original, onHandDelta(original)) && (
+              <p className="min-w-36 text-xs text-warning-700">Snapshot không khớp số lượng đã ghi nhận</p>
+            )}
+          </>
         ),
       },
       {
-        id: 'available',
-        header: 'Available (before → after)',
+        id: 'balances',
+        header: 'Giữ / Khả dụng',
         className: 'tabular-nums',
-        cell: ({ row }) => (
-          <BalanceChange
-            before={row.original.beforeAvailable}
-            after={row.original.afterAvailable}
-          />
+        cell: ({ row: { original } }) => (
+          <div className="whitespace-nowrap text-xs">
+            <p>Giữ <BalanceChange before={original.beforeReserved} after={original.afterReserved} /></p>
+            <p>Khả dụng <BalanceChange before={original.beforeAvailable} after={original.afterAvailable} /></p>
+          </div>
         ),
       },
       {
         id: 'note',
-        header: 'Note',
+        header: 'Ghi chú / Tham chiếu',
         cell: ({ row }) => (
-          <span className="block max-w-[200px] truncate text-xs text-gray-400">
-            {row.original.note ?? 'No note'}
-          </span>
+          <div className="min-w-40 max-w-56 break-words text-xs text-gray-600">
+            <p>{row.original.note ?? '—'}</p>
+            {row.original.referenceId && (
+              <div className="mt-1">
+                {row.original.referenceType === 'ORDER' && canReadOrders ? (
+                  <Link className="text-primary-700 hover:underline" to={`${routes.orders.list}?keyword=${encodeURIComponent(row.original.referenceId)}`}>
+                    Đơn <span className="break-all font-mono">{row.original.referenceId}</span>
+                  </Link>
+                ) : <span>{row.original.referenceType ?? 'Tham chiếu'} </span>}
+                <CopyValueButton value={row.original.referenceId} label="Sao chép mã tham chiếu" copiedLabel="Đã sao chép" />
+              </div>
+            )}
+          </div>
         ),
       },
       {
         id: 'by',
-        header: 'By',
-        cell: ({ row }) => <span className="text-xs text-gray-500">{row.original.createdBy}</span>,
+        header: 'Người thực hiện',
+        className: 'whitespace-nowrap',
+        cell: ({ row }) => <span className="text-xs text-gray-600">{row.original.createdBy || '—'}</span>,
       },
     ],
-    [],
+    [canReadOrders],
   );
 
   if (isLoading) return <SkeletonTable rows={8} />;
@@ -240,6 +282,7 @@ export function StockMovementsTable({
         filters={
           <>
             <Select
+              aria-label="Kho"
               options={warehouseOptions}
               value={String(filters.warehouseId ?? '')}
               onChange={(event) =>
@@ -249,37 +292,56 @@ export function StockMovementsTable({
               }
               className="h-9 w-44 text-sm"
             />
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Filter className="h-4 w-4" />}
+              onClick={() => setVariantFilterOpen(true)}
+            >
+              {variantLabel ? `SKU ${variantLabel}` : filters.variantId ? 'Đang lọc theo biến thể' : 'Biến thể / SKU'}
+            </Button>
             <Select
               options={MOVEMENT_TYPE_OPTIONS}
               value={toMovementType(filters.movementType ?? '') ?? ''}
-              aria-label="Movement type"
+              aria-label="Loại biến động"
               onChange={(event) =>
                 onFiltersChange({ movementType: toMovementType(event.target.value) })
               }
               className="h-9 w-36 text-sm"
             />
+            {hasFilters && onReset && (
+              <Button variant="ghost" size="sm" onClick={onReset}>Đặt lại bộ lọc</Button>
+            )}
           </>
         }
       />
+      {variantFilterOpen && (
+        <MovementVariantFilter
+          onClose={() => setVariantFilterOpen(false)}
+          onApply={(variantId) => onFiltersChange({ variantId })}
+        />
+      )}
 
       <DataTable
+        sort={parseSortParam(filters.sort)}
+        onSortChange={(sort) => onFiltersChange({ sort: buildSortParam(sort) })}
         data={data?.items ?? []}
         columns={columns}
         getRowId={(row) => String(row.id)}
         emptyState={
           <EmptyState
             icon={<Activity className="h-10 w-10" />}
-            title="No movements yet"
-            message="Stock movements will appear here after imports or adjustments."
+            title={hasFilters ? "Không có biến động khớp bộ lọc" : "Chưa có biến động"}
+            action={hasFilters && onReset ? { label: "Đặt lại bộ lọc", onClick: onReset } : undefined}
           />
         }
       />
 
-      {data && data.totalPages > 1 && (
+      {data && data.totalItems > 0 && (
         <Pagination
           pagination={data}
           onPageChange={(page) => onFiltersChange({ page } as Partial<StockMovementParams>)}
-          onPageSizeChange={(size) => onFiltersChange({ size } as Partial<StockMovementParams>)}
+          onPageSizeChange={(size) => onFiltersChange({ size, page: 0 })}
         />
       )}
     </div>
