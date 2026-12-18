@@ -5,17 +5,42 @@ on:
     branches: [dev, main]
   push:
     branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      admin_sha:
+        description: Verified Admin commit
+        type: string
+        required: true
+      backend_sha:
+        description: Verified Backend commit
+        type: string
+        required: true
 
 permissions:
   contents: read
 
+env:
+  ADMIN_SHA: ${{ inputs.admin_sha || github.event.pull_request.head.sha || github.sha }}
+  BACKEND_INPUT: ${{ inputs.backend_sha }}
+
 jobs:
+  candidate:
+    name: Validate candidate selection
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          [[ $ADMIN_SHA =~ ^[0-9a-f]{40}$ ]]
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            [[ $BACKEND_INPUT =~ ^[0-9a-f]{40}$ ]]
+          fi
   frontend:
+    needs: candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ env.ADMIN_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -36,11 +61,13 @@ jobs:
         run: npm run build
 
   tests:
+    needs: candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ env.ADMIN_SHA }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -54,8 +81,9 @@ jobs:
       - name: Read pinned backend commit
         id: backend
         run: |
-          ref=$(cat ci/backend-ref)
+          ref=${BACKEND_INPUT:-$(cat ci/backend-ref)}
           [[ $ref =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$ADMIN_SHA"
           printf 'ref=%s\n' "$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -74,25 +102,40 @@ jobs:
       - name: Package pinned backend
         working-directory: .ci-backend
         run: bash ./mvnw -B -DskipTests package
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-workflow
+          sparse-checkout: ci/test-with-backend.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Run all Vitest suites with the auth fixture
         env:
           CI_JUNIT_REPORT: test-results/vitest.xml
+          ADMIN_BACKEND_REF: ${{ steps.backend.outputs.ref }}
         run: |
-          bash ci/test-with-backend.sh .ci-backend
+          mkdir -p test-results
+          printf 'admin=%s\nbackend=%s\nworkflow=%s\n' "$ADMIN_SHA" "$ADMIN_BACKEND_REF" "$GITHUB_WORKFLOW_SHA" > test-results/manifest.txt
+          ADMIN_PROJECT_DIR="$PWD" bash .ci-workflow/ci/test-with-backend.sh .ci-backend
           python3 ci/check-auth-junit.py "$CI_JUNIT_REPORT"
       - name: Upload Vitest JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: admin-vitest-junit
-          path: test-results/vitest.xml
+          path: |
+            test-results/vitest.xml
+            test-results/manifest.txt
+          if-no-files-found: error
 
   image:
+    needs: candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ env.ADMIN_SHA }}
           persist-credentials: false
       - name: Build Admin SPA image
         run: docker build --iidfile "$RUNNER_TEMP/admin-image.iid" -t admin-web:ci .

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd -- "${ADMIN_PROJECT_DIR:-$(dirname "$0")/..}"
 backend=$(realpath "${1:?Pass the path to the pinned backend checkout}")
-expected=$(cat ci/backend-ref)
+expected=${ADMIN_BACKEND_REF:-$(cat ci/backend-ref)}
+[[ $expected =~ ^[0-9a-f]{40}$ ]]
 jar="$backend/target/ecommerce-backend-0.0.1-SNAPSHOT.jar"
 
 if [[ $(git -C "$backend" rev-parse HEAD) != "$expected" ]] ||
