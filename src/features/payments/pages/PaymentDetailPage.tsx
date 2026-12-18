@@ -45,8 +45,8 @@ function PaymentDetailContent({ paymentId }: { paymentId: string }) {
 
   const handleMarkPaid = async () => {
     if (!payment || !canRead || !canWrite || !canCollectCod(payment) || uncertain || lock.current) return;
+    // Keep the opener focusable until confirmation closes; the lock blocks duplicate dialogs.
     lock.current = true;
-    setBusy(true);
     try {
       const ok = await confirm({
         title: 'Xác nhận đã thu tiền COD?',
@@ -54,6 +54,7 @@ function PaymentDetailContent({ paymentId }: { paymentId: string }) {
         confirmLabel: 'Xác nhận đã thu',
       });
       if (!ok) return;
+      setBusy(true);
 
       const access = await permissions.refetch();
       const grants = access.data?.permissions ?? [];
