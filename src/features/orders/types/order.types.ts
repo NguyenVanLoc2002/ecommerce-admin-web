@@ -1,3 +1,4 @@
+import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
 import type {
   CarrierProviderType,
@@ -9,6 +10,8 @@ import type {
 export interface OrderItem {
   id: EntityId;
   variantId: EntityId;
+  productId?: EntityId;
+  returnPolicySnapshot?: ReturnPolicy;
   productName: string;
   variantName: string;
   sku: string;
@@ -23,7 +26,7 @@ export interface OrderItem {
   unitPrice: number;
   salePrice?: number | null;
   quantity: number;
-  lineTotal: number;
+  lineTotal: number | null;
   discountAmount: number;
 }
 

@@ -89,6 +89,18 @@ describe('orderService', () => {
     expect(getOrderItemImage(order.items[0])).toBe('http://localhost:3000/uploads/products/cotton-tee.jpg');
   });
 
+  it('retains the returned policy snapshot and does not reconstruct absent historical money', async () => {
+    getMock.mockResolvedValue({ items: [{
+      id: 'historical-item', productId: 'product-on-order', variantId: 'variant-on-order',
+      returnPolicySnapshot: 'STANDARD', unitPrice: 90000, quantity: 2,
+    }] });
+
+    const order = await orderService.getById('historic');
+    expect(order.items[0]).toMatchObject({
+      productId: 'product-on-order', returnPolicySnapshot: 'STANDARD', lineTotal: null,
+    });
+  });
+
   it('keeps legacy snapshot absence distinct from current profile data in the admin list', async () => {
     getMock.mockResolvedValue({
       items: [{
@@ -150,8 +162,8 @@ describe('orderService', () => {
         paymentStatus: 'FAILED',
         paymentMethod: 'COD',
         shipmentStatus: 'IN_TRANSIT',
-        createdFrom: new Date('2026-01-01T00:00').toISOString().slice(0, 19),
-        createdTo: new Date(new Date('2026-01-31T23:59').getTime() + 59_999).toISOString().slice(0, -1),
+        createdFrom: '2025-12-31T17:00:00',
+        createdTo: '2026-01-31T16:59:59.999',
       },
     });
   });

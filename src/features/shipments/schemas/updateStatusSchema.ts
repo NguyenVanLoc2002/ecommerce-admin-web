@@ -13,11 +13,11 @@ export const SHIPMENT_STATUS_VALUES = [
 
 export const updateStatusSchema = z.object({
   status: z.enum(SHIPMENT_STATUS_VALUES, {
-    required_error: 'Status is required',
+    required_error: 'Chọn trạng thái mới',
   }),
   note: z
     .string()
-    .max(500, 'Note must be at most 500 characters')
+    .max(500, 'Ghi chú không được vượt quá 500 ký tự')
     .optional()
     .transform((v) => v?.trim() || undefined),
 });

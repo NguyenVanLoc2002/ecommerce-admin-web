@@ -55,9 +55,9 @@ describe('ShipmentInfoCard', () => {
       />,
     );
 
-    expect(markup).toContain('Provider Status');
+    expect(markup).toContain('Trạng thái từ hãng');
     expect(markup).toContain('READY_TO_PICK');
-    expect(markup).toContain('Open tracking');
+    expect(markup).toContain('Mở theo dõi');
     expect(markup).toContain('href="https://tracking.example.com/TRACK-1"');
   });
 });

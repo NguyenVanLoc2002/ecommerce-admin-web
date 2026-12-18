@@ -24,8 +24,8 @@ describe('TransactionHistoryTable', () => {
       onRetry={() => undefined}
     />);
 
-    expect(html).toContain('Refund required');
-    expect(html).toContain('Reconcile and refund manually.');
+    expect(html).toContain('Cần xử lý hoàn tiền');
+    expect(html).toContain('Đối chiếu giao dịch trước khi xử lý hoàn tiền.');
   });
 
   it('does not show refund attention for a normal payment', () => {
@@ -37,6 +37,6 @@ describe('TransactionHistoryTable', () => {
     />);
 
     expect(html).toContain('Payment');
-    expect(html).not.toContain('Refund required');
+    expect(html).not.toContain('Cần xử lý hoàn tiền');
   });
 });

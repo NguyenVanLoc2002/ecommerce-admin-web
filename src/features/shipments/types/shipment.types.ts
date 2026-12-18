@@ -133,6 +133,7 @@ export interface ShipmentEvent {
   note: string | null;
   createdAt: string;
   createdBy: string | null;
+  location?: string | null;
 }
 
 export interface ShipmentListParams extends PaginationParams {

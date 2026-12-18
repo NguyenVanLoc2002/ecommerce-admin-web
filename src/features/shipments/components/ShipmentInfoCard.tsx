@@ -3,31 +3,34 @@ import { Badge } from '@/shared/components/ui/Badge';
 import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import type { Shipment } from '../types/shipment.types';
+import { bookingLabels, safeTrackingUrl } from '../utils/shipmentDisplay';
+import type { Shipment, ShipmentOrderReference } from '../types/shipment.types';
 
 interface ShipmentInfoCardProps {
   shipment: Shipment;
+  order?: ShipmentOrderReference;
 }
 
-export function ShipmentInfoCard({ shipment }: ShipmentInfoCardProps) {
+export function ShipmentInfoCard({ shipment, order }: ShipmentInfoCardProps) {
+  const trackingUrl = safeTrackingUrl(shipment.providerTrackingUrl);
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
       <div className="flex items-center gap-2">
         <Truck className="h-4 w-4 text-gray-400" />
         <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">
-          Shipment Details
+          Theo dõi và chi phí
         </p>
       </div>
 
       <div className="space-y-2.5">
         {shipment.carrierId && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Carrier ID">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="ID hãng vận chuyển">
             <span className="font-mono text-xs text-gray-600">{shipment.carrierId}</span>
           </Row>
         )}
 
         {shipment.carrier && (
-          <Row icon={<Truck className="h-4 w-4 text-gray-400" />} label="Carrier">
+          <Row icon={<Truck className="h-4 w-4 text-gray-400" />} label="Đơn vị vận chuyển thực tế">
             <div className="space-y-1 text-right">
               <span className="text-sm font-medium text-gray-800">{shipment.carrier}</span>
               {(shipment.carrierCode || shipment.carrierProviderType) && (
@@ -43,78 +46,83 @@ export function ShipmentInfoCard({ shipment }: ShipmentInfoCardProps) {
         )}
 
         {shipment.trackingNumber && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Tracking Code">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Mã theo dõi">
             <span className="font-mono text-sm text-primary-600">{shipment.trackingNumber}</span>
           </Row>
         )}
 
         {shipment.carrierShipmentId && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Carrier Shipment ID">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Mã vận đơn phía hãng">
             <span className="font-mono text-sm text-gray-700">{shipment.carrierShipmentId}</span>
           </Row>
         )}
 
         {shipment.providerStatus && (
-          <Row icon={<Truck className="h-4 w-4 text-gray-400" />} label="Provider Status">
+          <Row icon={<Truck className="h-4 w-4 text-gray-400" />} label="Trạng thái từ hãng">
             <Badge variant="info">{shipment.providerStatus}</Badge>
           </Row>
         )}
 
         {shipment.bookingStatus && (
-          <Row icon={<Clock className="h-4 w-4 text-gray-400" />} label="Carrier booking">
+          <Row icon={<Clock className="h-4 w-4 text-gray-400" />} label="Đặt vận đơn phía hãng">
             <Badge variant={shipment.bookingStatus === 'SUCCEEDED' || shipment.bookingStatus === 'INTERNAL_ONLY' ? 'success' : 'warning'}>
-              {formatEnumLabel(shipment.bookingStatus)}
+              {bookingLabels[shipment.bookingStatus]}
             </Badge>
           </Row>
         )}
         {(shipment.bookingStatus === 'UNKNOWN' || shipment.bookingStatus === 'PENDING') && (
           <p role="status" className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-800">
-            The provider outcome is not confirmed. Do not create another shipment; reconcile or use the provider's manual recovery process.
+            Chưa xác nhận đặt vận đơn phía hãng. Không tạo vận đơn mới; cần kiểm tra hoặc đối soát với hãng.
           </p>
         )}
 
-        {shipment.providerTrackingUrl && (
-          <Row icon={<ExternalLink className="h-4 w-4 text-gray-400" />} label="Tracking URL">
+        {trackingUrl && (
+          <Row icon={<ExternalLink className="h-4 w-4 text-gray-400" />} label="Liên kết theo dõi">
             <a
-              href={shipment.providerTrackingUrl}
+              href={trackingUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 hover:underline"
             >
-              Open tracking
+              Mở theo dõi
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </Row>
         )}
 
         {shipment.estimatedDeliveryDate && (
-          <Row icon={<Calendar className="h-4 w-4 text-gray-400" />} label="Est. Delivery">
+          <Row icon={<Calendar className="h-4 w-4 text-gray-400" />} label="Dự kiến giao">
             <span className="text-sm text-gray-700">{formatDate(shipment.estimatedDeliveryDate)}</span>
           </Row>
         )}
 
+        {order && (
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Cước khách lúc đặt">
+            <span className="text-sm tabular-nums text-gray-700">{formatMoney(order.shippingFee)}</span>
+          </Row>
+        )}
         {shipment.shippingFee !== null && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Legacy shipment fee">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Cước ghi trên vận đơn">
             <span className="text-sm text-gray-700">{formatMoney(shipment.shippingFee)}</span>
           </Row>
         )}
 
         {shipment.estimatedCarrierCost !== null && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Estimated carrier cost">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Chi phí hãng dự kiến">
             <span className="text-sm text-gray-700">{formatMoney(shipment.estimatedCarrierCost)}</span>
           </Row>
         )}
         {shipment.carrierCost !== null && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Actual carrier cost">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Chi phí hãng thực tế">
             <span className="text-sm text-gray-700">{formatMoney(shipment.carrierCost)}</span>
           </Row>
         )}
         {shipment.overrideReasonCode && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Override reason">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Lý do đổi hãng">
             <div className="text-right">
               <span className="text-sm text-gray-700">{formatEnumLabel(shipment.overrideReasonCode)}</span>
               <p className="text-xs text-gray-500">
-                {shipment.overrideFromCarrierId ?? 'Checkout'} → {shipment.overrideToCarrierId ?? 'Manual'}
+                {shipment.overrideFromCarrierId ?? 'Lúc đặt hàng'} → {shipment.overrideToCarrierId ?? 'Vận chuyển thủ công'}
               </p>
               {shipment.overrideActor && (
                 <p className="text-xs text-gray-500">
@@ -127,21 +135,21 @@ export function ShipmentInfoCard({ shipment }: ShipmentInfoCardProps) {
         )}
 
         {shipment.shippedAt && (
-          <Row icon={<Clock className="h-4 w-4 text-gray-400" />} label="Shipped At">
+          <Row icon={<Clock className="h-4 w-4 text-gray-400" />} label="Gửi lúc">
             <span className="text-sm text-gray-700">{formatDateTime(shipment.shippedAt)}</span>
           </Row>
         )}
 
         {shipment.deliveredAt && (
-          <Row icon={<CheckCircle2 className="h-4 w-4 text-success-500" />} label="Delivered At">
+          <Row icon={<CheckCircle2 className="h-4 w-4 text-success-500" />} label="Giao lúc">
             <span className="text-sm text-gray-700">{formatDateTime(shipment.deliveredAt)}</span>
           </Row>
         )}
 
         {shipment.note && (
           <div className="pt-1 border-t border-gray-100">
-            <p className="text-xs text-gray-400 mb-1">Notes</p>
-            <p className="text-sm text-gray-600">{shipment.note}</p>
+            <p className="text-xs text-gray-400 mb-1">Ghi chú</p>
+            <p className="whitespace-pre-wrap break-words text-sm text-gray-600">{shipment.note}</p>
           </div>
         )}
       </div>
@@ -159,12 +167,12 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex items-center gap-2 shrink-0">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
+      <div className="flex min-w-0 items-start gap-2 [&>svg]:shrink-0">
         {icon}
         <span className="text-sm text-gray-500">{label}</span>
       </div>
-      <div className="text-right">{children}</div>
+      <div className="min-w-0 text-right [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }

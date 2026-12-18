@@ -1,198 +1,102 @@
-import { CreditCard, MapPin, ReceiptText, User } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { routes } from '@/constants/routes';
 import { InvoiceActionPanel } from './InvoiceActionPanel';
-import { InvoiceHeader } from './InvoiceHeader';
 import { LineItemsTable } from './LineItemsTable';
 import { PricingSummary } from './PricingSummary';
 import { VoidedWatermark } from './VoidedWatermark';
+import { invoicePaymentLabels } from './invoiceDisplay';
 import type { Invoice } from '../types/invoice.types';
 
 interface InvoiceViewProps {
   invoice: Invoice;
+  canVoid: boolean;
+  canReadOrder: boolean;
   isUpdatingStatus: boolean;
   onUpdateStatus: () => void;
+  taxDocuments?: ReactNode;
 }
 
+const methods: Partial<Record<NonNullable<Invoice['paymentMethod']>, string>> = {
+  COD: 'Thu hộ (COD)',
+  ONLINE: 'Trực tuyến',
+  EXCHANGE: 'Đổi hàng',
+};
+
 export function InvoiceView({
-  invoice,
-  isUpdatingStatus,
-  onUpdateStatus,
+  invoice, canVoid, canReadOrder, isUpdatingStatus, onUpdateStatus, taxDocuments,
 }: InvoiceViewProps) {
+  const billingAddress = [
+    invoice.billingStreet, invoice.billingWard, invoice.billingDistrict, invoice.billingCity, invoice.billingPostalCode,
+  ].filter(Boolean).join(', ');
+
   return (
     <div className="space-y-4">
       <InvoiceActionPanel
         status={invoice.status}
+        canVoid={canVoid}
         isUpdatingStatus={isUpdatingStatus}
         onUpdateStatus={onUpdateStatus}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="relative overflow-hidden lg:col-span-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="relative min-w-0 space-y-4 overflow-hidden">
           {invoice.status === 'VOIDED' && <VoidedWatermark />}
-
-          <div className="space-y-4">
-            <InvoiceHeader invoice={invoice} />
-            <LineItemsTable items={invoice.lineItems} />
-            <PricingSummary
-              subTotal={invoice.subTotal}
-              discountAmount={invoice.discountAmount}
-              shippingFee={invoice.shippingFee}
-              totalAmount={invoice.totalAmount}
-            />
-            {invoice.notes && (
-              <div className="rounded-lg border border-gray-200 bg-white p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Notes</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{invoice.notes}</p>
-              </div>
-            )}
-          </div>
+          <LineItemsTable items={invoice.lineItems} />
+          {taxDocuments}
+          {invoice.notes && (
+            <section className="rounded-lg border border-gray-200 bg-white p-4">
+              <h2 className="text-sm font-semibold">Ghi chú hóa đơn</h2>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm text-gray-700">{invoice.notes}</p>
+            </section>
+          )}
         </div>
 
-        <div className="space-y-4">
-          <InvoiceTotalCard invoice={invoice} />
-          <OrderLinkCard invoice={invoice} />
-          <PaymentInfoCard invoice={invoice} />
-          <BillingInfoCard invoice={invoice} />
-          <TimelineCard invoice={invoice} />
+        <div className="min-w-0 space-y-4">
+          <section className="rounded-lg border border-gray-200 bg-white p-4">
+            <h2 className="mb-3 text-sm font-semibold">Hồ sơ hóa đơn</h2>
+            <dl className="space-y-2">
+              <InfoRow label="Mã hóa đơn" value={<span className="font-mono">{invoice.invoiceCode}</span>} />
+              <InfoRow label="Đơn hàng" value={canReadOrder ? (
+                <Link to={routes.orders.detail(invoice.orderId)} className="font-mono text-primary-700 hover:underline">#{invoice.orderCode}</Link>
+              ) : <span className="font-mono">#{invoice.orderCode}</span>} />
+              <InfoRow label="Người mua" value={invoice.customerName || '—'} />
+              <InfoRow label="Email" value={invoice.customerEmail ?? '—'} />
+              <InfoRow label="Điện thoại" value={invoice.customerPhone ?? '—'} />
+              <InfoRow label="Địa chỉ" value={billingAddress || '—'} />
+              <InfoRow label="Phát hành" value={formatDateTime(invoice.issuedAt)} />
+              <InfoRow label="Hạn thanh toán" value={formatDateTime(invoice.dueDate)} />
+              <InfoRow label="Ngày tạo" value={formatDateTime(invoice.createdAt)} />
+            </dl>
+          </section>
+
+          <section className="rounded-lg border border-gray-200 bg-white p-4">
+            <h2 className="mb-3 text-sm font-semibold">Giá trị và thanh toán</h2>
+            <PricingSummary subTotal={invoice.subTotal} discountAmount={invoice.discountAmount} shippingFee={invoice.shippingFee} totalAmount={invoice.totalAmount} />
+            <dl className="mt-3 space-y-2">
+              {invoice.voucherCode && <InfoRow label="Voucher" value={<span className="font-mono">{invoice.voucherCode}</span>} />}
+              <InfoRow label="Phương thức" value={invoice.paymentMethod ? methods[invoice.paymentMethod] ?? invoice.paymentMethod : '—'} />
+              <InfoRow label="Trạng thái thanh toán" value={invoice.paymentStatus ? (
+                <StatusBadge type="order-payment" status={invoice.paymentStatus} label={invoicePaymentLabels[invoice.paymentStatus]} />
+              ) : '—'} />
+              <InfoRow label="Thanh toán lúc" value={formatDateTime(invoice.paidAt)} />
+              <InfoRow label="Tổng hóa đơn" value={<span className="tabular-nums">{formatMoney(invoice.totalAmount)}</span>} />
+            </dl>
+          </section>
         </div>
       </div>
     </div>
   );
 }
 
-function InvoiceTotalCard({ invoice }: { invoice: Invoice }) {
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Amount Due</p>
-      <p className="text-2xl font-bold tabular-nums text-gray-900">
-        {formatMoney(invoice.totalAmount)}
-      </p>
-      {invoice.voucherCode && (
-        <p className="text-xs text-gray-500">
-          Voucher <span className="font-mono text-gray-700">{invoice.voucherCode}</span>
-        </p>
-      )}
-      {invoice.discountAmount > 0 && (
-        <p className="text-xs text-success-600">
-          -{formatMoney(invoice.discountAmount)} discount applied
-        </p>
-      )}
-    </div>
-  );
-}
-
-function OrderLinkCard({ invoice }: { invoice: Invoice }) {
-  return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Linked Order</p>
-
-      <div className="space-y-1.5">
-        <p className="text-sm font-medium text-gray-900">
-          Order{' '}
-          <Link
-            to={routes.orders.detail(invoice.orderId)}
-            className="font-mono text-primary-600 hover:text-primary-700 hover:underline"
-          >
-            #{invoice.orderCode}
-          </Link>
-        </p>
-
-        <div className="flex items-center gap-1.5 text-xs text-gray-500">
-          <User className="h-3.5 w-3.5 text-gray-400" />
-          {invoice.customerName}
-        </div>
-        {invoice.customerPhone && <p className="text-xs text-gray-400">{invoice.customerPhone}</p>}
-      </div>
-    </div>
-  );
-}
-
-function PaymentInfoCard({ invoice }: { invoice: Invoice }) {
-  return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <CreditCard className="h-4 w-4 text-gray-400" />
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Payment</p>
-      </div>
-
-      <InfoRow
-        label="Method"
-        value={invoice.paymentMethod ? formatEnumLabel(invoice.paymentMethod) : 'Not available'}
-      />
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-gray-500">Status</span>
-        {invoice.paymentStatus ? (
-          <StatusBadge type="order-payment" status={invoice.paymentStatus} />
-        ) : (
-          <span className="text-sm text-gray-400">Not available</span>
-        )}
-      </div>
-      <InfoRow
-        label="Paid at"
-        value={invoice.paidAt ? formatDateTime(invoice.paidAt) : 'Not available'}
-      />
-    </div>
-  );
-}
-
-function BillingInfoCard({ invoice }: { invoice: Invoice }) {
-  const billingAddress = [
-    invoice.billingStreet,
-    invoice.billingWard,
-    invoice.billingDistrict,
-    invoice.billingCity,
-    invoice.billingPostalCode,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
-  return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <MapPin className="h-4 w-4 text-gray-400" />
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-          Billing Address
-        </p>
-      </div>
-
-      <InfoRow label="Customer" value={invoice.customerName} />
-      <InfoRow label="Email" value={invoice.customerEmail ?? 'Not available'} />
-      <InfoRow label="Phone" value={invoice.customerPhone ?? 'Not available'} />
-      <p className="text-sm leading-relaxed text-gray-700">{billingAddress || 'Not available'}</p>
-    </div>
-  );
-}
-
-function TimelineCard({ invoice }: { invoice: Invoice }) {
-  return (
-    <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <ReceiptText className="h-4 w-4 text-gray-400" />
-        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-          Invoice Details
-        </p>
-      </div>
-
-      <InfoRow label="Issued at" value={formatDateTime(invoice.issuedAt)} />
-      <InfoRow
-        label="Due date"
-        value={invoice.dueDate ? formatDateTime(invoice.dueDate) : 'Not available'}
-      />
-      <InfoRow label="Created at" value={formatDateTime(invoice.createdAt)} />
-    </div>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-right text-sm text-gray-700">{value}</span>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-2 text-sm">
+      <dt className="text-gray-500">{label}</dt>
+      <dd className="min-w-0 [overflow-wrap:anywhere] text-gray-700">{value}</dd>
     </div>
   );
 }

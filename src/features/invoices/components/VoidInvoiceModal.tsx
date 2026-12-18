@@ -8,6 +8,7 @@ import { voidInvoiceSchema, type VoidInvoiceFormValues } from '../schemas/voidIn
 
 interface VoidInvoiceModalProps {
   open: boolean;
+  invoiceCode: string;
   onClose: () => void;
   isSubmitting: boolean;
   onSubmit: (note: string) => void;
@@ -15,6 +16,7 @@ interface VoidInvoiceModalProps {
 
 export function VoidInvoiceModal({
   open,
+  invoiceCode,
   onClose,
   isSubmitting,
   onSubmit,
@@ -52,14 +54,15 @@ export function VoidInvoiceModal({
     <Modal
       open={open}
       onClose={handleClose}
-      title="Void this invoice?"
-      description="This action cannot be undone. The invoice will be permanently marked as voided."
+      title="Xác nhận vô hiệu hóa"
+      description={`Hóa đơn ${invoiceCode} sẽ được đánh dấu vô hiệu. Thao tác không thể hoàn tác và không tính lại dữ liệu lịch sử.`}
       size="md"
       closeOnBackdropClick={false}
+      closeDisabled={isSubmitting}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+          <Button variant="secondary" onClick={handleClose} disabled={isSubmitting}>
+            Quay lại
           </Button>
           <Button
             variant="danger"
@@ -68,7 +71,7 @@ export function VoidInvoiceModal({
             isLoading={isSubmitting}
             disabled={isConfirmDisabled}
           >
-            Void invoice
+            Xác nhận vô hiệu hóa
           </Button>
         </>
       }
@@ -83,11 +86,11 @@ export function VoidInvoiceModal({
         >
           <FormField
             name="note"
-            label="Void reason"
+            label="Lý do vô hiệu hóa"
             required
             multiline
             rows={3}
-            placeholder="Describe the reason for voiding this invoice…"
+            placeholder="Nhập lý do để lưu cùng hồ sơ…"
             disabled={isSubmitting}
           />
         </form>

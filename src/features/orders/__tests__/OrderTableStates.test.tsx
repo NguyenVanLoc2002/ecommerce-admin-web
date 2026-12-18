@@ -33,6 +33,6 @@ describe('OrderTable states', () => {
   });
 
   it('renders the empty result state', () => {
-    expect(renderState(false, false)).toContain('No orders found');
+    expect(renderState(false, false)).toContain('Chưa có đơn hàng');
   });
 });

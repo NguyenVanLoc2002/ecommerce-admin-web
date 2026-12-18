@@ -15,6 +15,9 @@ const { useOrdersMock } = vi.hoisted(() => ({
   }) => unknown>(),
 }));
 
+vi.mock('@/features/users/hooks/useStaffPermissions', () => ({
+  useStaffSessionPermissions: () => ({ isSuccess: true, data: { active: true, permissions: [] } }),
+}));
 vi.mock('../hooks/useOrders', () => ({ useOrders: useOrdersMock }));
 vi.mock('@/shared/components/layout/AdminLayout', () => ({
   AdminLayout: ({ children }: React.PropsWithChildren) => <>{children}</>,

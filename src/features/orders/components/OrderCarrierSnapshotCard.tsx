@@ -11,11 +11,15 @@ import type { Order } from '../types/order.types';
 interface OrderCarrierSnapshotCardProps {
   order: Order;
   onCreateShipment: () => void;
+  canCreateShipment?: boolean;
+  canReadShipments?: boolean;
 }
 
 export function OrderCarrierSnapshotCard({
   order,
   onCreateShipment,
+  canCreateShipment = true,
+  canReadShipments = true,
 }: OrderCarrierSnapshotCardProps) {
   const hasSnapshot = Boolean(order.carrierId || order.carrierName);
   const eligibilityMessage = getOrderShipmentEligibilityMessage(order);
@@ -25,7 +29,7 @@ export function OrderCarrierSnapshotCard({
       <div className="flex items-center gap-2">
         <Truck className="h-4 w-4 text-gray-400" />
         <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-          Checkout Carrier
+          Hãng vận chuyển lúc mua
         </p>
       </div>
 
@@ -33,7 +37,7 @@ export function OrderCarrierSnapshotCard({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-gray-900">
-              {order.carrierName ?? 'Selected at checkout'}
+              {order.carrierName ?? 'Đã chọn khi đặt đơn'}
             </span>
             {order.carrierCode && <Badge variant="default">{order.carrierCode}</Badge>}
             {order.carrierProviderType && (
@@ -43,36 +47,36 @@ export function OrderCarrierSnapshotCard({
           <div className="space-y-1 text-sm text-gray-600">
             {order.carrierId && (
               <p>
-                Carrier ID: <span className="font-mono text-xs">{order.carrierId}</span>
+                Mã hãng: <span className="font-mono text-xs">{order.carrierId}</span>
               </p>
             )}
-            <p>Shipping fee: {formatMoney(order.shippingFee)}</p>
+            <p>Phí vận chuyển: {formatMoney(order.shippingFee)}</p>
           </div>
           <p className="text-xs text-gray-500">
-            You can create a shipment without choosing another carrier and let the backend reuse this snapshot.
+            Khi tạo vận đơn, Backend có thể dùng lại hãng đã lưu nếu không chọn hãng khác.
           </p>
         </div>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-gray-600">
-            No checkout carrier snapshot is stored on this order.
+            Đơn này chưa có snapshot hãng vận chuyển.
           </p>
           <p className="text-xs text-gray-500">
-            Shipment creation is still available, but staff must choose a configured carrier or enter a manual carrier name.
+            Nếu đơn đủ điều kiện tạo vận đơn, hãy chọn hãng đã cấu hình hoặc nhập tên hãng thủ công.
           </p>
         </div>
       )}
 
-      <Button className="w-full" onClick={onCreateShipment} disabled={Boolean(eligibilityMessage)}>
-        {hasSnapshot ? 'Create shipment with checkout carrier' : 'Create shipment'}
-      </Button>
-      {eligibilityMessage && <p className="text-xs text-warning-700" role="status">{eligibilityMessage}</p>}
-      <Link
+      {canCreateShipment && <Button className="w-full" onClick={onCreateShipment} disabled={Boolean(eligibilityMessage)}>
+        {hasSnapshot ? 'Tạo vận đơn với hãng lúc mua' : 'Tạo vận đơn'}
+      </Button>}
+      {canCreateShipment && eligibilityMessage && <p className="text-xs text-warning-700" role="status">{eligibilityMessage}</p>}
+      {canReadShipments && <Link
         className="block text-center text-xs font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         to={`${routes.shipments.list}?orderId=${encodeURIComponent(String(order.id))}`}
       >
-        View shipment operations
-      </Link>
+        Tác nghiệp vận đơn
+      </Link>}
     </div>
   );
 }

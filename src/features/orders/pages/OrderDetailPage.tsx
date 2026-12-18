@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ShoppingBag, Copy, Check } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ShoppingBag, Copy, Check } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
-import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { useBreadcrumbLabel } from '@/shared/components/layout';
+import { PageHeader, useBreadcrumbLabel } from '@/shared/components/layout';
 import { Button } from '@/shared/components/ui/Button';
 import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
-import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { routes } from '@/constants/routes';
-import { usePermission } from '@/constants/permissions';
+import { AppError } from '@/shared/types/api.types';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import { useReservationAccess } from '@/features/inventory/hooks/useReservationAccess';
 import { OrderReturns } from '../components/OrderReturns';
 import { useOrder } from '../hooks/useOrder';
 import { OrderCarrierSnapshotCard } from '../components/OrderCarrierSnapshotCard';
@@ -24,218 +24,176 @@ import { OrderPaymentSummary } from '../components/OrderPaymentSummary';
 import { OrderTaxSnapshots } from '@/features/tax/OrderTaxSnapshots';
 import { OrderShipmentPanel } from '@/features/shipments';
 import { useOrders } from '../hooks/useOrders';
+import { OrderStageBadge } from '../components/OrderStageBadge';
+import { OrderAttention } from '../components/OrderTable';
+
+const ACTION_LINK = 'inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-primary-50 focus-visible:outline-primary-600';
+
+function linked(path: string, params: Record<string, string>) {
+  return `${path}?${new URLSearchParams(params).toString()}`;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+    <h2 className="border-b border-line px-4 py-3 text-base font-bold text-gray-900">{title}</h2>
+    <div className="min-w-0 px-4 py-4">{children}</div>
+  </section>;
+}
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const orderId = id ?? '';
-  const canViewReturns = usePermission('orders', 'returns');
-  const canViewTax = usePermission('taxSnapshots', 'read');
+  const permission = useStaffSessionPermissions();
+  const allowed = (code: string) => Boolean(permission.isSuccess && permission.data.active &&
+    permission.data.permissions.some((item) => item.code === code && item.allowed));
+  const canViewReturns = allowed('return.read');
+  const canViewTax = allowed('order.tax.read');
+  const canViewPayments = allowed('payment.read');
+  const canViewShipment = allowed('shipment.read');
+  const canCreateShipment = allowed('shipment.write');
+  const canViewInvoices = allowed('invoice.read');
+  const canViewStock = allowed('inventory.read');
+  const canViewProduct = allowed('product.read');
+  const canViewCustomer = allowed('customer.read');
+  const reservations = useReservationAccess();
+  const canViewReservations = reservations.isSuccess && reservations.data != null;
   const [returnPage, setReturnPage] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'ready' | 'copied' | 'error'>('ready');
 
-  const { data: order, isLoading, isError, refetch } = useOrder(orderId);
-  const {
-    data: summaries,
-    isLoading: attentionLoading,
-    isError: attentionError,
-    refetch: refetchAttention,
-  } = useOrders({
-    page: 0,
-    size: 20,
-    sort: 'createdAt,desc',
-    keyword: order?.orderCode,
-  }, Boolean(order?.orderCode));
-  const orderSummary = summaries?.items.find((item) => item.id === orderId);
+  const { data: order, isLoading, isError, error, refetch } = useOrder(orderId);
+  const summary = useOrders({ page: 0, size: 20, sort: 'createdAt,desc', keyword: order?.orderCode }, Boolean(order?.orderCode));
+  const match = summary.data?.items.find((item) => item.id === orderId);
+  const primaryVariant = order?.items.length === 1 ? order.items[0].variantId : undefined;
+  const statusForbidden = error instanceof AppError && error.code === 'FORBIDDEN';
 
-  useBreadcrumbLabel(
-    routes.orders.detail(orderId),
-    isLoading ? 'Loading...' : (order?.orderCode ?? (isError ? 'Loading...' : 'Not found')),
-  );
+  useBreadcrumbLabel(routes.orders.detail(orderId), order?.orderCode ?? (isLoading ? 'Đang tải…' : 'Đơn hàng'));
+
+  async function copy(code: string) {
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(code);
+      setCopyState('copied');
+    } catch {
+      setCopyState('error');
+    }
+  }
 
   return (
     <AdminLayout>
-      <div className="p-6">
-        {isLoading ? (
-          <SkeletonDetail />
-        ) : isError ? (
-          <ErrorCard onRetry={() => void refetch()} />
-        ) : !order ? (
-          <EmptyState
-            icon={<ShoppingBag className="h-10 w-10" />}
-            title="Order not found"
-            message="The order you're looking for doesn't exist or has been removed."
-            action={{ label: 'Back to Orders', onClick: () => navigate(routes.orders.list) }}
+      <div className="min-w-0 space-y-4 p-4 sm:p-6">
+        {isLoading ? <SkeletonDetail />
+          : isError ? <ErrorCard message={statusForbidden ? 'Bạn không có quyền xem đơn hàng này.' : undefined} onRetry={() => void refetch()} />
+          : !order ? <EmptyState icon={<ShoppingBag className="size-10" />} title="Không tìm thấy đơn hàng"
+              message="Đơn có thể không còn tồn tại hoặc đường dẫn không hợp lệ."
+              action={{ label: 'Về danh sách đơn hàng', onClick: () => navigate(routes.orders.list) }} />
+          : <>
+          <Link className="inline-flex items-center gap-2 text-sm font-semibold text-primary-700 hover:underline" to={routes.orders.list}>
+            <ArrowLeft className="size-4" aria-hidden /> Về danh sách đơn hàng
+          </Link>
+          <PageHeader title={`Đơn #${order.orderCode}`} description={formatDateTime(order.createdAt)} actions={<>
+            <Button variant="ghost" size="icon-sm" aria-label={copyState === 'copied' ? 'Đã sao chép mã đơn' : 'Sao chép mã đơn'}
+              onClick={() => void copy(order.orderCode)}>
+              {copyState === 'copied' ? <Check className="size-4" /> : <Copy className="size-4" />}
+            </Button>
+            {canViewReturns && <a href="#order-returns" className={ACTION_LINK}>Hồ sơ đổi trả <ArrowUpRight className="size-4" aria-hidden /></a>}
+          </>} />
+          {copyState === 'error' && <p role="status" className="text-xs text-gray-600">Không thể sao chép tự động. Bạn có thể chọn và sao chép mã đơn.</p>}
+
+          <dl aria-label="Tóm tắt đơn hàng" className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-line bg-white px-4 py-3 lg:grid-cols-4">
+            <SummaryCell label="Đơn hàng"><OrderStageBadge kind="order" status={order.status} /></SummaryCell>
+            <SummaryCell label="Thanh toán"><OrderStageBadge kind="payment" status={order.paymentStatus} paymentMethod={order.paymentMethod} /></SummaryCell>
+            <SummaryCell label="Vận đơn">{summary.isLoading ? 'Đang tải…' : summary.isError ? 'Chưa tải được' : <OrderStageBadge kind="shipment" status={match?.shipmentStatus} />}</SummaryCell>
+            <SummaryCell label="Tổng thanh toán"><span className="break-words text-lg font-bold tabular-nums text-primary-700 sm:text-xl">{formatMoney(order.totalAmount)}</span></SummaryCell>
+          </dl>
+          {match?.attention && <OrderAttention code={match.attention} reason={match.attentionReason} />}
+          {summary.isError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+            <span>Không thể xem trạng thái vận đơn và việc cần xử lý từ danh sách.</span>
+            <Button size="sm" variant="secondary" onClick={() => void summary.refetch()}>Thử lại</Button>
+          </div>}
+
+          <OrderActionPanel order={order} refetch={() => { void refetch(); }}
+            canWrite={allowed('order.write')} canCancel={allowed('order.write.restricted')}
+            recheckGrant={async (grant) => {
+              const next = await permission.refetch();
+              return next.isSuccess && next.data.active && next.data.permissions.some(({ code, allowed }) => code === grant && allowed);
+            }}
+            relatedActions={canViewShipment || canViewPayments
+              ? <>
+                {canViewShipment && <Link className={ACTION_LINK} to={linked(routes.shipments.list, { orderId: order.id })}>Tác nghiệp vận đơn</Link>}
+                {canViewPayments && <Link className={ACTION_LINK} to={linked(routes.payments.list, { orderCode: order.orderCode })}>Xem thanh toán</Link>}
+              </> : undefined}
           />
-        ) : (
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => navigate(routes.orders.list)}
-                aria-label="Back to orders"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <PageHeader
-                title={`Order #${order.orderCode}`}
-                description={`Placed ${formatDateTime(order.createdAt)}`}
-                actions={
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={copied ? 'Copied' : 'Copy order code'}
-                      onClick={() => {
-                        void navigator.clipboard.writeText(order.orderCode).then(() => {
-                          setCopied(true);
-                          setTimeout(() => setCopied(false), 1500);
-                        });
-                      }}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                      {copied ? (
-                        <Check className="h-3.5 w-3.5 text-success-600" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    <StatusBadge type="order" status={order.status} />
-                  </div>
-                }
-              />
+
+          {(canViewReservations || canViewStock) && <Section title="Kho và giữ tồn">
+            <div className="flex flex-wrap gap-2">
+              {canViewReservations && <Link className={ACTION_LINK} to={linked(routes.inventory.reservations, { orderId: order.id })}>Xem giữ tồn</Link>}
+              {canViewStock && primaryVariant && <Link className={ACTION_LINK} to={linked(routes.inventory.stock, { 'stock.variantId': primaryVariant })}>Xem tồn SKU</Link>}
+              {canViewStock && !primaryVariant && order.items.length > 1 && <p className="self-center text-sm text-gray-600">Mở tồn từng SKU ở danh sách sản phẩm bên dưới.</p>}
             </div>
+          </Section>}
 
-            <div className="rounded-lg border border-gray-200 bg-white px-6 py-5">
-              <OrderStatusStepper status={order.status} />
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-4">
+              <Section title="Tiến trình đơn hàng">
+                <p className="mb-3 text-sm text-gray-600">Tạo đơn: <time dateTime={order.createdAt} className="font-medium text-gray-900">{formatDateTime(order.createdAt)}</time></p>
+                <OrderStatusStepper status={order.status} />
+              </Section>
+              <OrderItemsTable items={order.items} subtotal={order.subTotal} discountAmount={order.discountAmount}
+                shippingFee={order.shippingFee} total={order.totalAmount} voucherCode={order.voucherCode}
+                canReadProducts={canViewProduct} canReadInventory={canViewStock} />
+              <OrderPaymentSummary paymentMethod={order.paymentMethod} paymentStatus={order.paymentStatus}
+                totalAmount={order.totalAmount} orderCode={order.orderCode} canReadPayments={canViewPayments} />
+              {canViewShipment && <OrderShipmentPanel orderId={order.id} shippingFee={order.shippingFee} />}
             </div>
-
-            {(attentionLoading || attentionError || orderSummary?.attention) && (
-              <section
-                className={`rounded-lg border px-4 py-3 ${attentionError ? 'border-danger-200 bg-danger-50' : 'border-warning-200 bg-warning-50'}`}
-                aria-label="Order attention"
-                role={attentionError ? 'alert' : 'status'}
-              >
-                <p className={`text-xs font-semibold uppercase tracking-wide ${attentionError ? 'text-danger-800' : 'text-warning-800'}`}>
-                  {attentionLoading
-                    ? 'Checking order attention'
-                    : attentionError
-                      ? 'Order attention unavailable'
-                      : orderSummary?.attention?.replace(/_/g, ' ')}
-                </p>
-                {orderSummary?.attentionReason && (
-                  <p className={`mt-1 text-sm ${attentionError ? 'text-danger-900' : 'text-warning-900'}`}>
-                    {orderSummary.attentionReason}
-                  </p>
-                )}
-                {attentionError && (
-                  <Button className="mt-2" size="sm" variant="secondary" onClick={() => void refetchAttention()}>
-                    Retry attention check
-                  </Button>
-                )}
-              </section>
-            )}
-
-            <section className="rounded-lg border border-gray-200 bg-white px-6 py-4" aria-label="Customer identity">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Customer at checkout</p>
-              {order.customerSnapshotAvailable ? (
-                <div className="mt-1">
-                  <p className="text-sm font-medium text-gray-900">{order.customerNameSnapshot ?? 'Name unavailable'}</p>
+            <div className="min-w-0 space-y-4">
+              <Section title="Khách hàng lúc mua">
+                {order.customerSnapshotAvailable ? <div className="space-y-1 [overflow-wrap:anywhere]">
+                  <p className="text-sm font-semibold text-gray-900">{order.customerNameSnapshot ?? 'Chưa có tên'}</p>
                   {order.customerEmailSnapshot && <p className="text-sm text-gray-600">{order.customerEmailSnapshot}</p>}
-                </div>
-              ) : (
-                <p className="mt-1 text-sm text-gray-600">Historical customer snapshot unavailable</p>
-              )}
-              {order.currentCustomerProfileAvailable ? (
-                <Link
-                  to={routes.customers.detail(order.customerId)}
-                  className="mt-2 block text-xs text-primary-700 hover:underline"
-                >
-                  Current profile: {order.currentCustomerName ?? order.currentCustomerEmail ?? order.customerId}
-                </Link>
-              ) : (
-                <p className="mt-2 text-xs text-gray-500">Customer profile deleted or unavailable</p>
-              )}
-            </section>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                <OrderItemsTable
-                  items={order.items}
-                  subtotal={order.subTotal}
-                  discountAmount={order.discountAmount}
-                  shippingFee={order.shippingFee}
-                  total={order.totalAmount}
-                  voucherCode={order.voucherCode}
-                />
-
-                {order.customerNote && (
-                  <div className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                      Customer Note
-                    </p>
-                    <p className="mt-1.5 text-sm text-gray-700">{order.customerNote}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <OrderActionPanel order={order} refetch={() => { void refetch(); }} />
-                <OrderAddressCard
-                  receiverName={order.receiverName}
-                  receiverPhone={order.receiverPhone}
-                  shippingStreet={order.shippingStreet}
-                  shippingWard={order.shippingWard}
-                  shippingDistrict={order.shippingDistrict}
-                  shippingCity={order.shippingCity}
-                  shippingPostalCode={order.shippingPostalCode}
-                />
-                <OrderPaymentSummary
-                  paymentMethod={order.paymentMethod}
-                  paymentStatus={order.paymentStatus}
-                  totalAmount={order.totalAmount}
-                  orderCode={order.orderCode}
-                />
-                {order.freeShippingSnapshot ? (
-                  <section className="rounded-lg border border-gray-200 bg-white p-4">
-                    <h2 className="text-sm font-semibold text-gray-900">Miễn phí vận chuyển</h2>
-                    <dl className="mt-3 space-y-2 text-sm">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-gray-500">Phí hãng báo tại checkout</dt>
-                        <dd>{formatMoney(order.freeShippingSnapshot.quotedFee)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-gray-500">Phí thu khách</dt>
-                        <dd>{formatMoney(order.shippingFee)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-gray-500">Tiền hàng đủ điều kiện</dt>
-                        <dd>{formatMoney(order.freeShippingSnapshot.eligibleAmount)}</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-gray-500">Ngưỡng tại phiên bản {order.freeShippingSnapshot.policyRevision}</dt>
-                        <dd>{formatMoney(order.freeShippingSnapshot.threshold)}</dd>
-                      </div>
-                    </dl>
-                  </section>
-                ) : null}
-                {canViewTax ? <OrderTaxSnapshots orderId={order.id} /> : null}
-                <OrderCarrierSnapshotCard
-                  order={order}
-                  onCreateShipment={() => navigate(routes.shipments.createForOrder(order.id))}
-                />
-              </div>
+                </div> : <p className="text-sm text-gray-600">Chưa có snapshot khách hàng.</p>}
+                {canViewCustomer && order.currentCustomerProfileAvailable &&
+                  <Link className="mt-2 block text-sm text-primary-700 hover:underline [overflow-wrap:anywhere]" to={routes.customers.detail(order.customerId)}>
+                    Hồ sơ hiện tại: {order.currentCustomerName ?? order.currentCustomerEmail ?? order.customerId}
+                  </Link>}
+              </Section>
+              <OrderAddressCard receiverName={order.receiverName} receiverPhone={order.receiverPhone}
+                shippingStreet={order.shippingStreet} shippingWard={order.shippingWard}
+                shippingDistrict={order.shippingDistrict} shippingCity={order.shippingCity} shippingPostalCode={order.shippingPostalCode} />
+              {order.customerNote && <Section title="Ghi chú của khách"><p className="whitespace-pre-wrap text-sm text-gray-700 [overflow-wrap:anywhere]">{order.customerNote}</p></Section>}
+              {order.freeShippingSnapshot && <Section title="Miễn phí vận chuyển lúc mua">
+                <dl className="space-y-2 text-sm">
+                  <SnapshotAmount label="Phí hãng báo lúc mua" value={order.freeShippingSnapshot.quotedFee} />
+                  <SnapshotAmount label="Phí thu khách" value={order.shippingFee} />
+                  <SnapshotAmount label="Tiền hàng đủ điều kiện" value={order.freeShippingSnapshot.eligibleAmount} />
+                  <SnapshotAmount label={`Ngưỡng tại phiên bản ${order.freeShippingSnapshot.policyRevision}`} value={order.freeShippingSnapshot.threshold} />
+                </dl>
+              </Section>}
+              {canViewTax && <OrderTaxSnapshots orderId={order.id} />}
+              {canViewInvoices && <Section title="Hóa đơn"><Link className={ACTION_LINK} to={linked(routes.invoices.list, { orderCode: order.orderCode })}>Xem hóa đơn của đơn</Link></Section>}
+              {(canViewShipment || canCreateShipment) && <OrderCarrierSnapshotCard order={order}
+                canCreateShipment={canCreateShipment && summary.isSuccess && Boolean(match) && !match?.shipmentStatus}
+                canReadShipments={canViewShipment} onCreateShipment={() => navigate(routes.shipments.createForOrder(order.id))} />}
             </div>
-            <OrderShipmentPanel orderId={order.id} shippingFee={order.shippingFee} />
-            {canViewReturns && (
-              <section className="rounded-lg border border-gray-200 bg-white p-5" aria-labelledby="order-returns-title">
-                <h2 id="order-returns-title" className="text-sm font-semibold">Return requests</h2>
-                <OrderReturns orderId={order.id} page={returnPage} onPageChange={setReturnPage} />
-              </section>
-            )}
           </div>
-        )}
+          {canViewReturns && <section id="order-returns" className="scroll-mt-5 rounded-xl border border-line bg-white p-4"
+            aria-labelledby="order-returns-title">
+            <h2 id="order-returns-title" className="text-base font-bold">Hồ sơ đổi trả</h2>
+            <OrderReturns orderId={order.id} orderItems={order.items} page={returnPage} onPageChange={setReturnPage} />
+          </section>}
+        </>}
       </div>
     </AdminLayout>
   );
+}
+
+function SummaryCell({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="min-w-0"><dt className="text-xs text-gray-600">{label}</dt><dd className="mt-1">{children}</dd></div>;
+}
+
+function SnapshotAmount({ label, value }: { label: string; value: number }) {
+  return <div className="flex min-w-0 justify-between gap-3">
+    <dt className="min-w-0 text-gray-600">{label}</dt>
+    <dd className="whitespace-nowrap text-right font-medium tabular-nums">{formatMoney(value)}</dd>
+  </div>;
 }

@@ -16,7 +16,7 @@ export interface PaymentSummary {
   customer: PaymentCustomer;
   method: PaymentMethod;
   status: PaymentStatus;
-  amount: number;
+  amount: number | null;
   paidAt: string | null;
   transactionId: string | null;
   createdAt: string;
@@ -31,7 +31,7 @@ export interface Payment {
   customer: PaymentCustomer;
   method: PaymentMethod;
   status: PaymentStatus;
-  amount: number;
+  amount: number | null;
   paidAt: string | null;
   transactionId: string | null;
   failureReason: string | null;
@@ -43,17 +43,38 @@ export interface PaymentTransaction {
   id: EntityId;
   paymentId: EntityId;
   type: string;
-  amount: number;
+  amount: number | null;
   status: string;
   gatewayRef: string | null;
+  provider?: string | null;
   note: string | null;
   referenceType: string | null;
   createdAt: string;
 }
 
+export type PaymentFilterMethod = 'COD' | 'ONLINE' | 'EXCHANGE';
+
+export interface PaymentRefundAudit {
+  id: string;
+  refundCode: string;
+  status: string;
+  amount: number | null;
+  createdAt: string | null;
+  refundedAt: string | null;
+}
+
+export interface PaymentWebhookAudit {
+  id: string;
+  provider: string;
+  status: string;
+  signatureValid: boolean | null;
+  createdAt: string | null;
+  processedAt: string | null;
+}
+
 export interface PaymentListParams extends PaginationParams {
   orderCode?: string;
-  method?: PaymentMethod;
+  method?: PaymentFilterMethod;
   status?: PaymentStatus;
   dateFrom?: string;
   dateTo?: string;

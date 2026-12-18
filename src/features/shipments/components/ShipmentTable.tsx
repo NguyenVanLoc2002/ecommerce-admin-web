@@ -1,7 +1,8 @@
-import { useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { SlidersHorizontal, Truck, Plus, Copy, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { SlidersHorizontal, Truck, Plus } from 'lucide-react';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
+import { safeTrackingUrl, shipmentStatusLabels } from '../utils/shipmentDisplay';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { Pagination } from '@/shared/components/table/Pagination';
@@ -14,7 +15,6 @@ import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { routes } from '@/constants/routes';
-import { cn } from '@/shared/utils/cn';
 import type { ColumnDef, SortState } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { ShipmentSummary, ShipmentListParams } from '../types/shipment.types';
@@ -30,56 +30,18 @@ interface ShipmentTableProps {
   sort: SortState | undefined;
   onSortChange: (sort: SortState) => void;
   onOpenFilters: () => void;
-  onCreateNew: () => void;
+  onCreateNew?: () => void;
 }
 
-function TrackingCell({
-  code,
-  url,
-}: {
-  code: string;
-  url?: string | null;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      void navigator.clipboard.writeText(code).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      });
-    },
-    [code],
-  );
-
+function TrackingCell({ code, url }: { code: string; url?: string | null }) {
+  const href = safeTrackingUrl(url);
   return (
-    <span className="group inline-flex items-center gap-1">
-      {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          className="font-mono text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline"
-        >
-          {code}
-        </a>
-      ) : (
-        <span className="font-mono text-sm font-semibold text-primary-600">{code}</span>
-      )}
-      <button
-        type="button"
-        onClick={handleCopy}
-        className={cn(
-          'invisible group-hover:visible p-0.5 rounded text-gray-400 hover:text-gray-600 transition-colors',
-          copied && 'visible text-success-600',
-        )}
-        aria-label="Copy tracking code"
-      >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      </button>
-    </span>
+    <div className="mt-1 flex max-w-48 flex-wrap items-center gap-1">
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-xs text-primary-700 hover:underline">{code}</a>
+      ) : <span className="break-all font-mono text-xs text-gray-600">{code}</span>}
+      <CopyValueButton value={code} label="Sao chép mã theo dõi" copiedLabel="Đã sao chép" className="shrink-0 p-1 [&>span]:sr-only" />
+    </div>
   );
 }
 
@@ -95,7 +57,6 @@ export function ShipmentTable({
   onOpenFilters,
   onCreateNew,
 }: ShipmentTableProps) {
-  const navigate = useNavigate();
 
   const hasActiveFilters =
     filters.status !== undefined ||
@@ -109,35 +70,24 @@ export function ShipmentTable({
     () => [
       {
         id: 'tracking',
-        header: 'Shipment',
+        header: 'Vận đơn / mã theo dõi',
         cell: ({ row }) => (
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate(routes.shipments.detail(row.original.id))}
-              className="group/tracking"
-            >
-              {row.original.trackingNumber ? (
-                <TrackingCell
-                  code={row.original.trackingNumber}
-                  url={row.original.providerTrackingUrl}
-                />
-              ) : (
-                <span className="text-sm font-semibold text-primary-600 hover:text-primary-700 hover:underline">
-                  {row.original.carrier ? `${row.original.carrier} shipment` : 'Shipment record'}
-                </span>
-              )}
-            </button>
-            <p className="mt-0.5 text-xs text-gray-400">
-              Order{' '}
-              <span className="font-mono">#{row.original.orderCode}</span>
-            </p>
+          <div className="max-w-48">
+            <Link className="break-all font-mono text-sm font-semibold text-primary-700 hover:underline" to={routes.shipments.detail(row.original.id)}>
+              {row.original.shipmentCode || 'Chi tiết vận đơn'}
+            </Link>
+            {row.original.trackingNumber && <TrackingCell code={row.original.trackingNumber} url={row.original.providerTrackingUrl} />}
           </div>
         ),
       },
       {
+        id: 'orderCode',
+        header: 'Đơn hàng',
+        cell: ({ row }) => <span className="break-all font-mono text-xs text-gray-600">#{row.original.orderCode}</span>,
+      },
+      {
         id: 'customer',
-        header: 'Customer',
+        header: 'Người nhận',
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-medium text-gray-900">{row.original.customer.fullName}</p>
@@ -147,7 +97,7 @@ export function ShipmentTable({
       },
       {
         id: 'carrier',
-        header: 'Carrier',
+        header: 'Đơn vị vận chuyển',
         cell: ({ row }) => (
           <div>
             <p className="text-sm text-gray-700">
@@ -170,33 +120,36 @@ export function ShipmentTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Vận đơn nội bộ',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="space-y-1">
-            <StatusBadge type="shipment" status={row.original.status} />
-            {row.original.providerStatus && (
-              <p className="text-xs text-gray-400">{row.original.providerStatus}</p>
-            )}
+            <StatusBadge type="shipment" status={row.original.status} label={shipmentStatusLabels[row.original.status]} />
+
           </div>
         ),
       },
       {
+        id: 'providerStatus',
+        header: 'Trạng thái hãng',
+        cell: ({ row }) => <span className="break-all text-xs text-gray-600">{row.original.providerStatus ?? '—'}</span>,
+      },
+      {
         id: 'shippingFee',
-        header: 'Shipping Fee',
+        header: 'Cước',
         cell: ({ row }) => (
           <span className="text-sm text-gray-600 whitespace-nowrap">
             {row.original.shippingFee !== null ? (
               formatMoney(row.original.shippingFee)
             ) : (
-              <span className="text-gray-300">â€”</span>
+              <span className="text-gray-300">—</span>
             )}
           </span>
         ),
       },
       {
         id: 'estimatedDeliveryDate',
-        header: 'Est. Delivery',
+        header: 'Dự kiến giao',
         cell: ({ row }) => (
           <span className="text-sm text-gray-600 whitespace-nowrap">
             {row.original.estimatedDeliveryDate ? (
@@ -209,7 +162,7 @@ export function ShipmentTable({
       },
       {
         id: 'updatedAt',
-        header: 'Updated',
+        header: 'Cập nhật',
         cell: ({ row }) => (
           <span className="text-xs text-gray-500 whitespace-nowrap">
             {formatDateTime(row.original.updatedAt)}
@@ -223,7 +176,7 @@ export function ShipmentTable({
         cell: ({ row }) => <ShipmentRowActions shipment={row.original} />,
       },
     ],
-    [navigate],
+    [],
   );
 
   if (isLoading) return <SkeletonTable rows={8} />;
@@ -234,9 +187,9 @@ export function ShipmentTable({
       <TableToolbar
         searchValue={filters.orderCode ?? ''}
         onSearchChange={(orderCode) =>
-          onFiltersChange({ orderCode: orderCode || undefined })
+          onFiltersChange({ orderCode: orderCode || undefined, page: 0 })
         }
-        searchPlaceholder="Search by order code…"
+        searchPlaceholder="Tìm mã đơn hàng…"
         actions={
           <>
             <Button
@@ -245,20 +198,20 @@ export function ShipmentTable({
               onClick={onOpenFilters}
               leftIcon={<SlidersHorizontal className="h-4 w-4" />}
             >
-              Filters
+              Bộ lọc
               {hasActiveFilters && (
                 <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[10px] font-bold text-white">
                   !
                 </span>
               )}
             </Button>
-            <Button
+            {onCreateNew && <Button
               size="sm"
               onClick={onCreateNew}
               leftIcon={<Plus className="h-4 w-4" />}
             >
-              New Shipment
-            </Button>
+              Tạo vận đơn
+            </Button>}
           </>
         }
       />
@@ -272,9 +225,9 @@ export function ShipmentTable({
         emptyState={
           <EmptyState
             icon={<Truck className="h-10 w-10" />}
-            title="No shipments found"
-            message="Create a shipment to start tracking deliveries."
-            action={{ label: 'New Shipment', onClick: onCreateNew }}
+            title="Không tìm thấy vận đơn"
+            message="Thử đổi hoặc đặt lại bộ lọc."
+            action={onCreateNew ? { label: 'Tạo vận đơn', onClick: onCreateNew } : undefined}
           />
         }
       />

@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/lib/axios';
 import type { EntityId, PaginatedResponse } from '@/shared/types/api.types';
+import { isReturnPolicy } from '@/shared/types/returnPolicy';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import type { Order, OrderItem, OrderSummary, OrderListParams } from '../types/order.types';
 import { normalizeOrderItemMediaList } from '../utils/orderItemImage';
@@ -174,6 +175,8 @@ function normalizeOrderItem(input: unknown): OrderItem {
   return {
     id: asString(record.id),
     variantId: asString(record.variantId ?? variant.id),
+    productId: asNullableString(record.productId) ?? undefined,
+    returnPolicySnapshot: isReturnPolicy(record.returnPolicySnapshot) ? record.returnPolicySnapshot : undefined,
     productName: asString(record.productName ?? product.name),
     variantName: asString(record.variantName ?? variant.variantName ?? variant.name),
     sku: asString(record.sku ?? variant.sku),
@@ -220,7 +223,7 @@ function normalizeOrderItem(input: unknown): OrderItem {
     unitPrice,
     salePrice: asNullableNumber(record.salePrice),
     quantity,
-    lineTotal: asNumber(record.lineTotal) ?? unitPrice * quantity,
+    lineTotal: asNumber(record.lineTotal),
     discountAmount: asNumber(record.discountAmount) ?? 0,
   };
 }
@@ -263,9 +266,11 @@ function normalizeString(value: string | undefined) {
 
 function normalizeLocalDateTimeToUtc(value: string | undefined, includeWholeMinute = false) {
   if (!value) return undefined;
-  const parsed = new Date(value);
+  // The approved filters are entered in Vietnam local time; Backend requires UTC LocalDateTime.
+  const isLocal = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(value);
+  const parsed = new Date(isLocal ? `${value}+07:00` : value);
   if (Number.isNaN(parsed.getTime())) return undefined;
-  if (includeWholeMinute) parsed.setTime(parsed.getTime() + 59_999);
+  if (includeWholeMinute && isLocal && value.length === 16) parsed.setTime(parsed.getTime() + 59_999);
   const iso = parsed.toISOString();
   return includeWholeMinute ? iso.slice(0, -1) : iso.slice(0, 19);
 }

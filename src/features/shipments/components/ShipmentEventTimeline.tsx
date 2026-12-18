@@ -13,6 +13,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import type { ShipmentStatus } from '@/shared/types/enums';
+import { shipmentStatusLabels } from '../utils/shipmentDisplay';
 import type { ShipmentEvent } from '../types/shipment.types';
 
 type EventStyle = {
@@ -67,16 +68,6 @@ const EVENT_STYLE: Record<ShipmentStatus, EventStyle> = {
   },
 };
 
-const STATUS_LABELS: Record<ShipmentStatus, string> = {
-  PENDING: 'Shipment Created',
-  PICKING: 'Picking Items',
-  IN_TRANSIT: 'In Transit',
-  OUT_FOR_DELIVERY: 'Out for Delivery',
-  DELIVERED: 'Delivered',
-  FAILED: 'Delivery Failed',
-  RETURNED: 'Returned to Sender',
-};
-
 interface ShipmentEventTimelineProps {
   events: ShipmentEvent[] | undefined;
   isLoading: boolean;
@@ -96,8 +87,8 @@ export function ShipmentEventTimeline({
     return (
       <EmptyState
         icon={<Package className="h-8 w-8" />}
-        title="No events yet"
-        message="Status history will appear here."
+        title="Chưa có sự kiện"
+        message="Các mốc vận đơn do hệ thống ghi nhận sẽ hiển thị tại đây."
         className="py-8"
       />
     );
@@ -112,7 +103,7 @@ export function ShipmentEventTimeline({
     <div className="flow-root">
       <ul className="-mb-8">
         {sorted.map((event, index) => {
-          const style = EVENT_STYLE[event.status];
+          const style = EVENT_STYLE[event.status] ?? EVENT_STYLE.PENDING;
           const isLast = index === sorted.length - 1;
 
           return (
@@ -138,19 +129,20 @@ export function ShipmentEventTimeline({
 
                   {/* Content */}
                   <div className="min-w-0 flex-1 pt-1">
-                    <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="text-sm font-semibold text-gray-900">
-                        {STATUS_LABELS[event.status]}
+                        {shipmentStatusLabels[event.status] ?? event.status}
                       </p>
                       <time className="shrink-0 text-xs text-gray-400 whitespace-nowrap">
                         {formatDateTime(event.createdAt)}
                       </time>
                     </div>
+                    {event.location && <p className="mt-0.5 break-words text-xs text-gray-500">{event.location}</p>}
                     {event.note && (
-                      <p className="mt-0.5 text-sm text-gray-600">{event.note}</p>
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-600">{event.note}</p>
                     )}
                     {event.createdBy && (
-                      <p className="mt-0.5 text-xs text-gray-400">by {event.createdBy}</p>
+                      <p className="mt-0.5 text-xs text-gray-400">Ghi bởi {event.createdBy}</p>
                     )}
                   </div>
                 </div>
