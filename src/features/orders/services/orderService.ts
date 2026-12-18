@@ -292,11 +292,9 @@ function normalizeString(value: string | undefined) {
 
 function normalizeLocalDateTimeToUtc(value: string | undefined, includeWholeMinute = false) {
   if (!value) return undefined;
-  // The approved filters are entered in Vietnam local time; Backend requires UTC LocalDateTime.
-  const isLocal = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(value);
-  const parsed = new Date(isLocal ? `${value}+07:00` : value);
+  const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return undefined;
-  if (includeWholeMinute && isLocal && value.length === 16) parsed.setTime(parsed.getTime() + 59_999);
+  if (includeWholeMinute) parsed.setTime(parsed.getTime() + 59_999);
   const iso = parsed.toISOString();
   return includeWholeMinute ? iso.slice(0, -1) : iso.slice(0, 19);
 }

@@ -206,8 +206,8 @@ describe('orderService', () => {
         paymentStatus: 'FAILED',
         paymentMethod: 'COD',
         shipmentStatus: 'IN_TRANSIT',
-        createdFrom: '2025-12-31T17:00:00',
-        createdTo: '2026-01-31T16:59:59.999',
+        createdFrom: new Date('2026-01-01T00:00').toISOString().slice(0, 19),
+        createdTo: new Date(new Date('2026-01-31T23:59').getTime() + 59_999).toISOString().slice(0, -1),
       },
     });
   });

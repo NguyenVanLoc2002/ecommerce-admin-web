@@ -217,6 +217,7 @@ export function ShipmentTable({
       />
 
       <DataTable
+        className="relative"
         data={data?.items ?? []}
         columns={columns}
         getRowId={(row) => String(row.id)}

@@ -70,7 +70,7 @@ export function OrderFiltersDrawer({ open, onClose, filters, onApply, onReset }:
             className="min-w-0 w-full rounded-lg border border-line px-2 py-2 text-sm" />
         </label>
       </div>
-      <p className="text-xs text-gray-600">Thời gian theo giờ Việt Nam.</p>
+      <p className="text-xs text-gray-600">Thời gian lọc theo múi giờ của thiết bị.</p>
       {reversedDates && <p role="alert" className="text-sm text-danger-700">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
       <div className="text-center">
         <Button variant="ghost" size="sm" type="button" onClick={() => { onReset(); close(); }}>Đặt lại bộ lọc</Button>
