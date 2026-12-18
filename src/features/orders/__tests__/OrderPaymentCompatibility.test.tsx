@@ -43,3 +43,15 @@ it('shows pending and partial refunds distinctly without inferring a paid or ref
   expect(partial).not.toContain('Đã thu');
   expect(pending).toContain('Chưa thu');
 });
+
+it.each(['PENDING', 'PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'] as const)(
+  'keeps order value separate from the amount collected for %s',
+  (paymentStatus) => {
+    const summary = renderToStaticMarkup(
+      <MemoryRouter><OrderPaymentSummary paymentMethod="ONLINE" paymentStatus={paymentStatus}
+        totalAmount={120000} orderCode="FIXTURE" /></MemoryRouter>,
+    );
+    expect(summary).toContain('Tổng theo đơn');
+    expect(summary).not.toMatch(/Tổng thanh toán|Số tiền thực thu|Số tiền đã hoàn/);
+  },
+);

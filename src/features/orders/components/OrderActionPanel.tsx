@@ -7,6 +7,7 @@ import { AppError } from '@/shared/types/api.types';
 import { getPhase3AdminErrorMessage, isConcurrencyErrorCode } from '@/shared/utils/adminPhase3Errors';
 import { useOrderAction } from '../hooks/useUpdateOrderStatus';
 import { useCancellationOperation } from '../hooks/useCancellationOperation';
+import type { CancellationOperation } from '../services/orderService';
 import type { Order, OrderAction } from '../types/order.types';
 import { CancelOrderModal } from './CancelOrderModal';
 
@@ -33,6 +34,10 @@ function nextAction(order: Order): Exclude<OrderAction, 'cancel'> | undefined {
   return undefined;
 }
 
+function blocksOrderProgress(operation: CancellationOperation | null | undefined) {
+  return operation != null && operation.status !== 'REJECTED';
+}
+
 export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckGrant, relatedActions }: {
   order: Order;
   refetch: () => void;
@@ -51,7 +56,7 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
   const confirming = useRef(false);
   const operation = cancellation.data;
   const hasOngoingCancellation = operation?.status === 'PENDING' || operation?.status === 'UNKNOWN';
-  const action = canWrite && !hasOngoingCancellation ? nextAction(order) : undefined;
+  const action = canWrite && !blocksOrderProgress(operation) ? nextAction(order) : undefined;
   const mayRequestCancel = canCancel && cancellation.isSuccess && !operation &&
     ['PENDING', 'AWAITING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'SHIPPED'].includes(order.status);
   const mayReconcile = canCancel && operation?.status === 'UNKNOWN';
@@ -98,8 +103,8 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
     }
     await withGrant(kind, 'order.write', async () => {
       const current = await cancellation.refetch();
-      if (!current.isSuccess || current.data?.status === 'PENDING' || current.data?.status === 'UNKNOWN') {
-        setErrorMessage('Chưa xác định được kết quả hủy. Hãy tải lại đơn trước khi tiếp tục.');
+      if (!current.isSuccess || blocksOrderProgress(current.data)) {
+        setErrorMessage('Trạng thái yêu cầu hủy chưa cho phép cập nhật đơn. Hãy tải lại trước khi tiếp tục.');
         return;
       }
       await orderAction.mutateAsync({ action: kind });
@@ -155,6 +160,10 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
       </div>
       {operation && <div role="status" className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
         <p className="text-sm font-semibold text-warning-900">{CANCEL_LABEL[operation.status]}</p>
+        {operation.status === 'REJECTED' && <p className="text-sm text-warning-800">
+          Yêu cầu hủy đã kết thúc mà không hủy đơn. Hệ thống chỉ ghi nhận một yêu cầu hủy cho mỗi đơn,
+          nên không thể tạo yêu cầu mới.
+        </p>}
         {operation.lastErrorCode && <p className="text-xs text-warning-800 [overflow-wrap:anywhere]">{operation.lastErrorCode}</p>}
         {mayReconcile && <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="danger" disabled={disabled} onClick={() => { setErrorMessage(undefined); setNoteMode('reconcile-confirmed'); }}>Hãng xác nhận đã hủy</Button>

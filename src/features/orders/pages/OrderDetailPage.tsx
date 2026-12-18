@@ -104,7 +104,7 @@ export function OrderDetailPage() {
             <SummaryCell label="Đơn hàng"><OrderStageBadge kind="order" status={order.status} /></SummaryCell>
             <SummaryCell label="Thanh toán"><OrderStageBadge kind="payment" status={order.paymentStatus} paymentMethod={order.paymentMethod} /></SummaryCell>
             <SummaryCell label="Vận đơn">{summary.isLoading ? 'Đang tải…' : summary.isError ? 'Chưa tải được' : <OrderStageBadge kind="shipment" status={match?.shipmentStatus} />}</SummaryCell>
-            <SummaryCell label="Tổng thanh toán"><span className="break-words text-lg font-bold tabular-nums text-primary-700 sm:text-xl">{formatMoney(order.totalAmount)}</span></SummaryCell>
+            <SummaryCell label="Tổng giá trị đơn hàng"><span className="break-words text-lg font-bold tabular-nums text-primary-700 sm:text-xl">{formatMoney(order.totalAmount)}</span></SummaryCell>
           </dl>
           {match?.attention && <OrderAttention code={match.attention} reason={match.attentionReason} />}
           {summary.isError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">

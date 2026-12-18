@@ -113,3 +113,69 @@ it('omits commands from a read-only session', () => {
   expect(button('Xác nhận đơn')).toBeUndefined();
   expect(button('Kiểm tra lại kết quả')).toBeDefined();
 });
+
+
+it('allows a first cancellation only after a successful lookup with no prior operation', () => {
+  render();
+  expect(button('Yêu cầu hủy đơn')).toBeDefined();
+  expect(button('Hãng xác nhận còn hoạt động')).toBeUndefined();
+});
+
+it('explains why a rejected cancellation cannot be submitted again without blocking normal order progress', () => {
+  render('REJECTED');
+  expect(host.querySelector('[role="status"]')?.textContent).toContain('không thể tạo yêu cầu mới');
+  expect(button('Yêu cầu hủy đơn')).toBeUndefined();
+  expect(button('Hãng xác nhận còn hoạt động')).toBeUndefined();
+  expect(button('Xác nhận đơn')).toBeDefined();
+});
+
+it('does not allow progress on a stale order snapshot after cancellation is confirmed', () => {
+  render('CONFIRMED');
+  expect(button('Yêu cầu hủy đơn')).toBeUndefined();
+  expect(button('Xác nhận đơn')).toBeUndefined();
+});
+
+it('blocks a status action when cancellation becomes confirmed after the dialog opens', async () => {
+  render();
+  mock.refresh.mockResolvedValue({ isSuccess: true, data: { status: 'CONFIRMED' } });
+  await act(async () => { button('Xác nhận đơn')!.click(); await Promise.resolve(); });
+  expect(mock.mutate).not.toHaveBeenCalled();
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('chưa cho phép cập nhật đơn');
+});
+
+
+async function fillCancellationReason(dialog: ParentNode) {
+  const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, 'Lý do kiểm thử đã xác minh.');
+    Simulate.change(textarea);
+    await Promise.resolve();
+  });
+}
+
+it('rechecks the restricted cancellation grant after the confirmation opens', async () => {
+  render();
+  void act(() => button('Yêu cầu hủy đơn')!.click());
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  await fillCancellationReason(dialog);
+  recheckGrant.mockResolvedValue(false);
+  await act(async () => { button('Gửi yêu cầu hủy', dialog)!.click(); await Promise.resolve(); });
+  expect(recheckGrant).toHaveBeenCalledWith('order.write.restricted');
+  expect(mock.mutate).not.toHaveBeenCalled();
+  expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Không còn quyền');
+});
+
+it('submits one cancellation even when two form submit events arrive together', async () => {
+  render();
+  void act(() => button('Yêu cầu hủy đơn')!.click());
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  await fillCancellationReason(dialog);
+  const form = dialog.querySelector('form')!;
+  mock.mutate.mockResolvedValue({ idempotencyKey: 'synthetic', status: 'PENDING' });
+  await act(async () => {
+    Simulate.submit(form);
+    Simulate.submit(form);
+    await Promise.resolve();
+  });
+  expect(mock.mutate).toHaveBeenCalledExactlyOnceWith({ action: 'cancel', reason: 'Lý do kiểm thử đã xác minh.' });
+});
