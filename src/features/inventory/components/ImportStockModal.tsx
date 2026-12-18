@@ -60,6 +60,10 @@ export function ImportStockModal({
   });
 
   const busy = isSubmitting || form.formState.isSubmitting;
+  const quantityError = form.formState.errors.quantity?.message;
+  useEffect(() => {
+    if (open && !busy && quantityError) form.setFocus('quantity');
+  }, [open, busy, quantityError, form]);
   const quantity = form.watch('quantity');
   const { warehouseId, variantId } = context ?? {};
   const selectedWarehouse = form.watch('warehouseId');

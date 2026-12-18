@@ -66,6 +66,10 @@ export function AdjustStockModal({
   const movementType = form.watch('movementType');
 
   const busy = isSubmitting || form.formState.isSubmitting;
+  const quantityError = form.formState.errors.quantity?.message;
+  useEffect(() => {
+    if (open && !busy && quantityError) form.setFocus('quantity');
+  }, [open, busy, quantityError, form]);
   const quantity = form.watch('quantity');
   const { warehouseId, variantId } = context ?? {};
 
@@ -130,7 +134,7 @@ export function AdjustStockModal({
               if (context?.onHand !== undefined && context.reserved !== undefined) {
                 const delta = values.movementType === 'EXPORT' ? -values.quantity : values.quantity;
                 if (context.onHand + delta < context.reserved) {
-                  form.setError('quantity', { message: 'Tồn sau điều chỉnh phải đủ cho số lượng đang giữ.' }, { shouldFocus: true });
+                  form.setError('quantity', { message: 'Tồn sau điều chỉnh phải đủ cho số lượng đang giữ.' });
                   return;
                 }
               }
