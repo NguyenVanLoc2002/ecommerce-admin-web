@@ -380,16 +380,16 @@ export function VariantForm({
                   />
                 </div>
                 <div className="min-w-0 space-y-2">
-                <FormToggle
-                  name="autoGenerateVariantName"
-                  label="Tự tạo tên biến thể"
-                  hint={
-                    generatedVariantName
-                      ? `Tên dự kiến: ${generatedVariantName}`
-                      : 'Chọn giá trị thuộc tính để xem tên dự kiến.'
-                  }
-                  disabled={isSubmitting}
-                />
+                  <FormToggle
+                    name="autoGenerateVariantName"
+                    label="Tự tạo tên biến thể"
+                    hint={
+                      generatedVariantName
+                        ? `Tên dự kiến: ${generatedVariantName}`
+                        : 'Chọn giá trị thuộc tính để xem tên dự kiến.'
+                    }
+                    disabled={isSubmitting}
+                  />
                   <FormField
                     name="variantName"
                     label="Tên biến thể"
@@ -439,49 +439,49 @@ export function VariantForm({
                     placeholder="Không bắt buộc"
                     disabled={isSubmitting}
                   />
-                <div className="flex flex-wrap gap-2">
-                  {WEIGHT_PRESETS.map((preset) => {
-                    const isSelected = selectedWeight === preset;
+                  <div className="flex flex-wrap gap-2">
+                    {WEIGHT_PRESETS.map((preset) => {
+                      const isSelected = selectedWeight === preset;
 
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() =>
-                          setValue('weightGram', preset, { shouldDirty: true, shouldValidate: true })
-                        }
-                        disabled={isSubmitting}
-                        className={[
-                          'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-                          isSelected
-                            ? 'border-primary-300 bg-primary-50 text-primary-700'
-                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
-                          isSubmitting ? 'cursor-not-allowed opacity-60' : '',
-                        ].join(' ')}
-                      >
-                        {preset}g
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setValue('weightGram', null, { shouldDirty: true, shouldValidate: false })
-                    }
-                    disabled={isSubmitting}
-                    className={[
-                      'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-                      selectedWeight != null && !WEIGHT_PRESETS.includes(selectedWeight)
-                        ? 'border-primary-300 bg-primary-50 text-primary-700'
-                        : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
-                      isSubmitting ? 'cursor-not-allowed opacity-60' : '',
-                    ].join(' ')}
-                  >
-                    Tùy chỉnh
-                  </button>
-                </div>
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setValue('weightGram', preset, { shouldDirty: true, shouldValidate: true })
+                          }
+                          disabled={isSubmitting}
+                          className={[
+                            'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
+                            isSelected
+                              ? 'border-primary-300 bg-primary-50 text-primary-700'
+                              : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
+                            isSubmitting ? 'cursor-not-allowed opacity-60' : '',
+                          ].join(' ')}
+                        >
+                          {preset}g
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setValue('weightGram', null, { shouldDirty: true, shouldValidate: false })
+                      }
+                      disabled={isSubmitting}
+                      className={[
+                        'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
+                        selectedWeight != null && !WEIGHT_PRESETS.includes(selectedWeight)
+                          ? 'border-primary-300 bg-primary-50 text-primary-700'
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
+                        isSubmitting ? 'cursor-not-allowed opacity-60' : '',
+                      ].join(' ')}
+                    >
+                      Tùy chỉnh
+                    </button>
+                  </div>
                 </div>
                 <FormSelect
                   name="status"
@@ -492,7 +492,6 @@ export function VariantForm({
                 />
               </div>
             </section>
-
           </div>
         </form>
       </FormProvider>
