@@ -17,7 +17,7 @@ export function VariantMediaPreview({ media }: VariantMediaPreviewProps) {
       </div>
       <div className="min-w-0">
         <p className="text-sm font-medium text-gray-900">
-          {media.length > 0 ? `${media.length} media` : 'No media'}
+          {media.length > 0 ? `${media.length} tệp` : 'Chưa có ảnh'}
         </p>
         {firstMedia && (
           <p className="max-w-[11rem] truncate text-xs text-gray-500">

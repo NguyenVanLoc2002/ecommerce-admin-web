@@ -98,14 +98,14 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
               name="name"
               label="Tên"
               required
-              placeholder="e.g. Nike"
+              placeholder="Ví dụ: LOCEN Studio"
               disabled={isSubmitting}
             />
             <FormField
               name="slug"
               label="Slug"
               required
-              placeholder="e.g. nike"
+              placeholder="Ví dụ: locen-studio"
               hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới."
               disabled={isSubmitting}
             />

@@ -145,14 +145,14 @@ export function ProductAttributeForm({
                 name="name"
                 label="Tên"
                 required
-                placeholder="e.g. Color"
+                placeholder="Ví dụ: Màu sắc"
                 disabled={isSubmitting}
               />
               <FormField
                 name="code"
                 label="Mã"
                 required
-                placeholder="e.g. COLOR"
+                placeholder="Ví dụ: MAU_SAC"
                 hint="Hệ thống chuẩn hóa mã thành chữ in hoa và dấu gạch dưới."
                 disabled={isSubmitting}
               />
@@ -218,7 +218,7 @@ export function ProductAttributeForm({
                           <td className="px-3 py-3">
                           <Input
                             aria-label={`Giá trị ${index + 1}`}
-                            placeholder="e.g. WHITE"
+                            placeholder="Ví dụ: TRANG"
                             disabled={isSubmitting}
                             error={Boolean(valueError)}
                             {...register(`values.${index}.value`)}
@@ -230,7 +230,7 @@ export function ProductAttributeForm({
                           <td className="px-3 py-3">
                           <Input
                             aria-label={`Tên hiển thị ${index + 1}`}
-                            placeholder="e.g. White"
+                            placeholder="Ví dụ: Trắng"
                             disabled={isSubmitting}
                             error={Boolean(displayValueError)}
                             {...register(`values.${index}.displayValue`)}

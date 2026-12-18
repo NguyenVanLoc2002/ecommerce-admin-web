@@ -93,43 +93,57 @@ test('pending media upload locks close controls and navigating back prevents cre
   }
 });
 
-test('a metadata retry reuses the verified upload', async ({ page }) => {
-  const dialog = await openMediaEditor(page);
-  const { uploadUrl, storageKey } = await routeUploadIntent(page);
-  let putRequests = 0;
-  let mediaPosts = 0;
-  await page.route(uploadUrl, async (route) => {
-    putRequests++;
-    await route.fulfill({ status: 200 });
+for (const committed of [false, true]) {
+  test(`media retry ${committed ? 'reconciles a commit after a lost response' : 'reuses the verified upload'}`, async ({
+    page,
+  }) => {
+    const dialog = await openMediaEditor(page);
+    const { uploadUrl, storageKey } = await routeUploadIntent(page);
+    let putRequests = 0;
+    let mediaPosts = 0;
+    await page.route(uploadUrl, async (route) => {
+      putRequests++;
+      await route.fulfill({ status: 200 });
+    });
+    await page.route('**/api/v1/admin/catalog-uploads/complete', (route) =>
+      route.fulfill({ json: { success: true, data: { assetId: 'review', storageKey } } }),
+    );
+    await page.route(`**/api/v1/admin/products/${product.id}/media`, async (route) => {
+      mediaPosts++;
+      expect(route.request().postDataJSON()).toMatchObject({ storageKey });
+      if (mediaPosts === 1) {
+        if (committed) {
+          await page.route(`**/api/v1/admin/products/${product.id}`, (detail) =>
+            detail.fulfill({
+              json: {
+                success: true,
+                data: { ...product, media: [{ id: 'saved', mediaType: 'IMAGE', storageKey }] },
+              },
+            }),
+          );
+        }
+        await route.fulfill({
+          status: 500,
+          json: {
+            success: false,
+            code: 'INTERNAL_ERROR',
+            message: 'Lỗi lưu bản ghi thử nghiệm.',
+            path: '/media',
+            timestamp: '2026-12-16T10:00:00Z',
+          },
+        });
+        return;
+      }
+      await route.fulfill({ json: { success: true, data: {} } });
+    });
+    await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
+    await expect(dialog.getByText('Lỗi lưu bản ghi thử nghiệm.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(putRequests).toBe(1);
+    expect(mediaPosts).toBe(committed ? 1 : 2);
   });
-  await page.route('**/api/v1/admin/catalog-uploads/complete', (route) =>
-    route.fulfill({ json: { success: true, data: { assetId: 'review', storageKey } } }),
-  );
-  await page.route(`**/api/v1/admin/products/${product.id}/media`, async (route) => {
-    mediaPosts++;
-    expect(route.request().postDataJSON()).toMatchObject({ storageKey });
-    if (mediaPosts === 1) {
-      await route.fulfill({
-        status: 500,
-        json: {
-          success: false,
-          code: 'INTERNAL_ERROR',
-          message: 'Lỗi lưu bản ghi thử nghiệm.',
-          path: '/media',
-          timestamp: '2026-12-16T10:00:00Z',
-        },
-      });
-      return;
-    }
-    await route.fulfill({ json: { success: true, data: {} } });
-  });
-  await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
-  await expect(dialog.getByText('Lỗi lưu bản ghi thử nghiệm.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
-  await expect(dialog).toHaveCount(0);
-  expect(putRequests).toBe(1);
-  expect(mediaPosts).toBe(2);
-});
+}
 
 test('catalog row keeps the slug and full ID accessible with a floating keyboard menu', async ({
   page,

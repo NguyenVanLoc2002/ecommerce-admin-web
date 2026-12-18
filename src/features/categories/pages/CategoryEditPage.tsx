@@ -95,7 +95,7 @@ export function CategoryEditPage() {
       <div className="min-w-0 space-y-5">
         <PageHeader
           title={isEditMode ? (access.canWrite ? 'Chỉnh sửa danh mục' : 'Chi tiết danh mục') : 'Tạo danh mục'}
-          description={isEditMode ? 'Update its hierarchy, presentation, and visibility.' : 'Create a place for customers to browse related products.'}
+          description={isEditMode ? 'Cập nhật danh mục cha, nội dung hiển thị và trạng thái.' : 'Thêm danh mục để khách hàng tìm các sản phẩm liên quan.'}
           actions={
             <Button variant="secondary" size="sm" onClick={() => void requestNavigation(routes.categories.list)} leftIcon={<ArrowLeft className="h-4 w-4" />}>
               Về danh mục

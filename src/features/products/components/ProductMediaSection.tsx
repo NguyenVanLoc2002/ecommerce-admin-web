@@ -14,8 +14,9 @@ import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { useAssetUpload } from '@/shared/media/useAssetUpload';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError, type EntityId } from '@/shared/types/api.types';
-import { useCreateProductMedia, useDeleteProductMedia, useUpdateProductMedia } from '../hooks/useProductMediaMutations';
+import { useCreateProductMedia, useDeleteProductMedia, useInvalidateProductMedia, useUpdateProductMedia } from '../hooks/useProductMediaMutations';
 import { productMediaSchema, type ProductMediaFormValues } from '../schemas/productMediaSchema';
+import { productService } from '../services/productService';
 import { getShortMediaName, getVariantLabel, sortMedia } from '../utils/productMedia';
 import type { ProductMedia, ProductVariant } from '../types/product.types';
 
@@ -57,11 +58,13 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
   const [mediaInputMode, setMediaInputMode] = useState<'upload' | 'external'>('external');
   const { selectedFile, asset: verifiedUpload, status: uploadState, progress: uploadProgress, error: uploadError, selectFile, upload, reset: resetUpload } = useAssetUpload('CATALOG_IMAGE');
   const submission = useRef<AbortController | null>(null);
+  const submittedUploadKey = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   useEffect(() => () => submission.current?.abort(), [productId]);
   useBeforeUnload(isSaving);
   const fileInput = useRef<HTMLInputElement>(null);
   const createMedia = useCreateProductMedia(productId);
+  const refreshMedia = useInvalidateProductMedia(productId);
   const updateMedia = useUpdateProductMedia(productId);
   const deleteMedia = useDeleteProductMedia(productId);
   const form = useForm<ProductMediaFormValues>({
@@ -79,6 +82,7 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
   ];
 
   const closeEditor = () => {
+    submittedUploadKey.current = null;
     setIsEditorOpen(false);
     setEditingMedia(undefined);
     resetUpload();
@@ -147,10 +151,11 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
       }
     }
     if (signal.aborted) return;
+    const storageKey = mediaInputMode === 'upload'
+      ? asset?.storageKey ?? editingMedia?.storageKey
+      : undefined;
     const payload = {
-      ...(mediaInputMode === 'upload' && (asset?.storageKey || editingMedia?.storageKey)
-        ? { storageKey: asset?.storageKey ?? editingMedia?.storageKey as string }
-        : { mediaUrl: values.mediaUrl.trim() }),
+      ...(storageKey ? { storageKey } : { mediaUrl: values.mediaUrl.trim() }),
       mediaType: values.mediaType,
       sortOrder: values.sortOrder,
       primary: values.primary,
@@ -161,6 +166,18 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
         await updateMedia.mutateAsync({ mediaId: editingMedia.id, body: payload });
         if (!signal.aborted) toast.success('Đã cập nhật hình ảnh hoặc video.');
       } else {
+        if (storageKey && submittedUploadKey.current === storageKey) {
+          const product = await productService.getById(productId);
+          if (signal.aborted) return;
+          if (product.media.some((item) => item.storageKey === storageKey)) {
+            createMedia.reset();
+            refreshMedia();
+            toast.success('Bản ghi cho ảnh này đã được lưu. Có thể chỉnh sửa ảnh trong thư viện.');
+            closeEditor();
+            return;
+          }
+        }
+        submittedUploadKey.current = storageKey ?? null;
         await createMedia.mutateAsync(payload);
         if (!signal.aborted) toast.success('Đã thêm hình ảnh hoặc video.');
       }

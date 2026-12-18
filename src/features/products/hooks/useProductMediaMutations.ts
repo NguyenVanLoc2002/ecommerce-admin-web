@@ -4,7 +4,7 @@ import type { EntityId } from '@/shared/types/api.types';
 import { productService } from '../services/productService';
 import type { CreateProductMediaRequest, UpdateProductMediaRequest } from '../types/product.types';
 
-function useInvalidateProductMedia(productId: EntityId) {
+export function useInvalidateProductMedia(productId: EntityId) {
   const queryClient = useQueryClient();
 
   return () => {

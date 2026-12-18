@@ -244,7 +244,7 @@ export function VariantForm({
       closeDisabled={isSubmitting}
       title={isEditMode ? 'Chỉnh sửa biến thể' : 'Thêm biến thể'}
       description="Thiết lập thông tin định danh, thuộc tính và giá."
-      size="xl"
+      className="max-w-[56rem]"
       closeOnBackdropClick={false}
       footer={
         <>
@@ -259,7 +259,7 @@ export function VariantForm({
     >
       <FormProvider {...form}>
         <form id="variant-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <div className="space-y-5">
+          <div className="space-y-4">
             {rootError && (
               <div className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
                 {rootError}
@@ -274,7 +274,7 @@ export function VariantForm({
 
               {isAttributesLoading ? (
                 <div className="rounded-lg border border-gray-200 px-4 py-6 text-sm text-gray-500">
-                  Loading variant attributes…
+                  Đang tải thuộc tính biến thể…
                 </div>
               ) : isAttributesError ? (
                 <ErrorCard
@@ -297,18 +297,17 @@ export function VariantForm({
                   />
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {activeAttributes.map((attribute) => {
                     const selectedValueId = selectedAttributeValueIds.find((id) =>
                       attribute.values.some((value) => value.id === id),
                     );
 
                     return (
-                      <div key={attribute.id} className="rounded-lg border border-gray-200 p-4">
-                        <div className="mb-3">
-                          <p className="text-sm font-medium text-gray-900">{attribute.name}</p>
-                          <p className="text-xs font-mono text-gray-400">{attribute.code}</p>
-                        </div>
+                      <fieldset key={attribute.id} className="min-w-0">
+                        <legend className="mb-1.5 text-sm font-medium text-gray-900" title={attribute.code}>
+                          {attribute.name}
+                        </legend>
                         <div className="flex flex-wrap gap-2">
                           {attribute.values.map((value) => {
                             const isSelected = selectedValueId === value.id;
@@ -319,6 +318,7 @@ export function VariantForm({
                                 type="button"
                                 onClick={() => handleAttributeSelection(attribute, value.id)}
                                 disabled={isSubmitting}
+                                aria-pressed={isSelected}
                                 className={[
                                   'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
                                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
@@ -333,7 +333,7 @@ export function VariantForm({
                             );
                           })}
                         </div>
-                      </div>
+                      </fieldset>
                     );
                   })}
                 </div>
@@ -342,14 +342,14 @@ export function VariantForm({
               {attributeError && <p className="text-xs text-danger-600">{attributeError}</p>}
             </section>
 
-            <section className="space-y-4 border-t border-gray-200 pt-4">
+            <section className="space-y-3 border-t border-gray-200 pt-3">
               <SectionHeading
                 title="Thông tin cơ bản"
                 description="Tạo tự động hoặc nhập thông tin định danh biến thể."
               />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+              <div className="grid gap-3 md:grid-cols-3">
+                <div className="min-w-0 space-y-2">
                   <FormToggle
                     name="autoGenerateSku"
                     label="Tự tạo SKU"
@@ -360,12 +360,12 @@ export function VariantForm({
                     name="sku"
                     label="SKU"
                     required={!autoGenerateSku}
-                    placeholder="e.g. SHIRT-WHT-M"
+                    placeholder="Ví dụ: AO-TRANG-M"
                     disabled={isSubmitting || autoGenerateSku}
                   />
                 </div>
 
-                <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+                <div className="min-w-0 space-y-2">
                   <FormToggle
                     name="autoGenerateBarcode"
                     label="Tự tạo mã vạch"
@@ -379,9 +379,7 @@ export function VariantForm({
                     disabled={isSubmitting || autoGenerateBarcode}
                   />
                 </div>
-              </div>
-
-              <div className="rounded-lg border border-gray-200 p-4">
+                <div className="min-w-0 space-y-2">
                 <FormToggle
                   name="autoGenerateVariantName"
                   label="Tự tạo tên biến thể"
@@ -392,19 +390,18 @@ export function VariantForm({
                   }
                   disabled={isSubmitting}
                 />
-                <div className="mt-3">
                   <FormField
                     name="variantName"
                     label="Tên biến thể"
                     required={!autoGenerateVariantName}
-                    placeholder="e.g. White / M"
+                    placeholder="Ví dụ: Trắng / M"
                     disabled={isSubmitting || autoGenerateVariantName}
                   />
                 </div>
               </div>
             </section>
 
-            <section className="space-y-4 border-t border-gray-200 pt-6">
+            <section className="space-y-3 border-t border-gray-200 pt-3">
               <SectionHeading title="Giá bán" />
               <div className="grid gap-3 sm:grid-cols-3">
                 <FormField
@@ -432,12 +429,16 @@ export function VariantForm({
               </div>
             </section>
 
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading
-                title="Vận chuyển"
-                description="Chọn mức có sẵn hoặc nhập khối lượng."
-              />
-              <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+            <section className="space-y-3 border-t border-gray-200 pt-3">
+              <div className="grid items-start gap-3 sm:grid-cols-[2fr_1fr]">
+                <div className="min-w-0 space-y-2">
+                  <FormField
+                    name="weightGram"
+                    label="Khối lượng (g)"
+                    type="number"
+                    placeholder="Không bắt buộc"
+                    disabled={isSubmitting}
+                  />
                 <div className="flex flex-wrap gap-2">
                   {WEIGHT_PRESETS.map((preset) => {
                     const isSelected = selectedWeight === preset;
@@ -481,25 +482,15 @@ export function VariantForm({
                     Tùy chỉnh
                   </button>
                 </div>
-                <FormField
-                  name="weightGram"
-                  label="Khối lượng (g)"
-                  type="number"
-                  placeholder="Không bắt buộc"
+                </div>
+                <FormSelect
+                  name="status"
+                  label="Trạng thái"
+                  required
+                  options={STATUS_OPTIONS}
                   disabled={isSubmitting}
                 />
               </div>
-            </section>
-
-            <section className="space-y-4 border-t border-gray-200 pt-6">
-              <SectionHeading title="Trạng thái" />
-              <FormSelect
-                name="status"
-                label="Trạng thái"
-                required
-                options={STATUS_OPTIONS}
-                disabled={isSubmitting}
-              />
             </section>
 
           </div>

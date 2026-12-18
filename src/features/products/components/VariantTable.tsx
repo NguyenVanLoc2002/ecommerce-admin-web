@@ -104,7 +104,7 @@ export function VariantTable({
       },
       {
         id: 'actions',
-        header: '',
+        header: 'Thao tác',
         className: 'w-12',
         cell: ({ row }) => (
           <VariantRowActions

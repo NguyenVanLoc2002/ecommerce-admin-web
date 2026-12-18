@@ -71,7 +71,7 @@ export function ProductAttributeRowActions({
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((open) => !open)}
-        aria-label="Attribute actions"
+        aria-label="Thao tác thuộc tính"
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>

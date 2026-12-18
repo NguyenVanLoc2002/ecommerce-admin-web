@@ -35,8 +35,8 @@ export function SizeGuideAssignments({ guide }: { guide: Guide }) {
   };
 
   return (
-    <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 md:p-6" aria-label="Gán bảng size">
-      <h2 className="font-semibold">Gán bảng size</h2>
+    <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 md:p-6" aria-label="Gán bảng kích cỡ">
+      <h2 className="font-semibold">Gán bảng kích cỡ</h2>
       {assignments.isPending ? <p role="status">Đang tải…</p> : null}
       {assignments.isError ? <Button onClick={() => void assignments.refetch()} variant="secondary">Tải lại lượt gán</Button> : null}
       {assignments.data?.length === 0 ? <p className="text-sm text-gray-600">Chưa có lượt gán.</p> : null}

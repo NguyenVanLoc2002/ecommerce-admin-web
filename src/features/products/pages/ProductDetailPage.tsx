@@ -320,7 +320,7 @@ export function ProductDetailPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
-                      <span>Mã sản phẩm</span>
+                      <span title={product.id}>ID <span className="font-mono">{product.id.slice(-12)}</span></span>
                       <CopyValueButton value={product.id} label="Sao chép ID" />
                     </div>
                   </div>
@@ -373,13 +373,6 @@ export function ProductDetailPage() {
               }
             />
 
-              <section className="rounded-xl border border-gray-200 bg-white p-5">
-                <h2 className="text-sm font-semibold text-gray-900">Mô tả</h2>
-                <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-gray-600">
-                  {product.description || 'Chưa có mô tả chi tiết.'}
-                </p>
-              </section>
-
               <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
                     <div>
@@ -421,7 +414,7 @@ export function ProductDetailPage() {
                               <p className="truncate text-sm font-medium text-gray-900">
                                 {variant.variantName}
                               </p>
-                              <StatusBadge type="variant" status={variant.status} />
+                              <StatusBadge type="variant" status={variant.status} label={variant.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'} />
                             </div>
                             <p className="mt-1 truncate font-mono text-xs text-gray-400">
                               {variant.sku}
@@ -435,6 +428,13 @@ export function ProductDetailPage() {
                       ))}
                     </div>
                   )}
+              </section>
+
+              <section className="rounded-xl border border-gray-200 bg-white p-5">
+                <h2 className="text-sm font-semibold text-gray-900">Mô tả</h2>
+                <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-gray-600">
+                  {product.description || 'Chưa có mô tả chi tiết.'}
+                </p>
               </section>
 
           </div>
@@ -481,7 +481,7 @@ export function ProductDetailPage() {
                         href={item.mediaUrl}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Open ${item.mediaType.toLowerCase()} media in a new tab`}
+                        aria-label={item.mediaType === 'VIDEO' ? 'Mở video trong tab mới' : 'Mở ảnh trong tab mới'}
                         className="relative aspect-square overflow-hidden rounded-lg bg-gray-100"
                       >
                         <MediaThumbnail item={item} />
@@ -509,7 +509,7 @@ export function ProductDetailPage() {
                 <dd className="text-gray-700">{formatDateTime(product.createdAt)}</dd>
               </div>
               <div className="flex gap-1">
-                <dt>Last updated</dt>
+                <dt>Cập nhật lần cuối</dt>
                 <dd className="text-gray-700">{formatDateTime(product.updatedAt)}</dd>
               </div>
             </dl>
