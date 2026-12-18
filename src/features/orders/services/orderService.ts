@@ -1,5 +1,6 @@
 import { apiClient } from '@/shared/lib/axios';
 import type { EntityId, PaginatedResponse } from '@/shared/types/api.types';
+import { OrderStatus } from '@/shared/types/enums';
 import { isReturnPolicy } from '@/shared/types/returnPolicy';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import type { Order, OrderItem, OrderSummary, OrderListParams } from '../types/order.types';
@@ -55,22 +56,47 @@ export const orderService = {
 
   async getCancellation(id: EntityId): Promise<CancellationOperation | null> {
     const response = await apiClient.get<unknown>(`/admin/orders/${id}/cancellation`);
-    if (response == null) return null;
-    const record = toRecord(response);
-    return {
-      id: asString(record.id),
-      orderId: asString(record.orderId),
-      orderCode: asString(record.orderCode),
-      shipmentId: asNullableString(record.shipmentId),
-      idempotencyKey: asString(record.idempotencyKey),
-      status: asString(record.status) as CancellationOperation['status'],
-      orderStatus: asString(record.orderStatus) as Order['status'],
-      lastErrorCode: asNullableString(record.lastErrorCode),
-      requestedAt: asNullableString(record.requestedAt),
-      completedAt: asNullableString(record.completedAt),
-    };
+    return decodeCancellation(response, id);
   },
 };
+
+function isCancellationStatus(value: unknown): value is CancellationOperation['status'] {
+  return value === 'PENDING' || value === 'UNKNOWN' || value === 'CONFIRMED' || value === 'REJECTED';
+}
+
+function isOrderStatus(value: unknown): value is Order['status'] {
+  return Object.values(OrderStatus).some((status) => status === value);
+}
+
+function decodeCancellation(response: unknown, orderId: EntityId): CancellationOperation | null {
+  // Jackson omits data for a successful null. Axios therefore returns the intact
+  // HTTP response instead of the unwrapped payload it returns for an operation.
+  const transport = toRecord(response);
+  const envelope = transport.status === 200 ? toRecord(transport.data) : {};
+  const payload = envelope.success === true && (envelope.code === undefined || envelope.code === 'SUCCESS')
+    ? envelope.data ?? null
+    : response;
+  if (payload === null) return null;
+
+  const record = toRecord(payload);
+  const { id, orderCode, idempotencyKey, status, orderStatus } = record;
+  const optionalStrings = [record.shipmentId, record.lastErrorCode, record.requestedAt, record.completedAt];
+  if (typeof id !== 'string' || !id.trim() || typeof orderCode !== 'string' || !orderCode.trim()
+      || typeof idempotencyKey !== 'string' || !idempotencyKey.trim()
+      || typeof record.orderId !== 'string' || record.orderId.toLowerCase() !== orderId.toLowerCase()
+      || !isCancellationStatus(status) || !isOrderStatus(orderStatus)
+      || optionalStrings.some((value) => value != null && typeof value !== 'string')) {
+    throw new Error('Unexpected order cancellation response');
+  }
+
+  return {
+    id, orderId: record.orderId, orderCode, idempotencyKey, status, orderStatus,
+    shipmentId: asNullableString(record.shipmentId),
+    lastErrorCode: asNullableString(record.lastErrorCode),
+    requestedAt: asNullableString(record.requestedAt),
+    completedAt: asNullableString(record.completedAt),
+  };
+}
 
 function sanitizeOrderParams(params: OrderListParams) {
   return cleanParams({

@@ -40,7 +40,7 @@ function TrackingCell({ code, url }: { code: string; url?: string | null }) {
       {href ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-xs text-primary-700 hover:underline">{code}</a>
       ) : <span className="break-all font-mono text-xs text-gray-600">{code}</span>}
-      <CopyValueButton value={code} label="Sao chép mã theo dõi" copiedLabel="Đã sao chép" className="shrink-0 p-1 [&>span]:sr-only" />
+      <CopyValueButton value={code} label="Sao chép mã theo dõi" copiedLabel="Đã sao chép" className="relative shrink-0 p-1 [&>span]:sr-only" />
     </div>
   );
 }
