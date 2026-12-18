@@ -128,7 +128,7 @@ describe('Inventory Reservations capability', () => {
     getReservationAccess.mockRejectedValue(forbidden);
 
     await render();
-    await waitForText('You do not have permission to view reservations.');
+    await waitForText('Bạn không có quyền xem giữ tồn.');
     expect(getReservations).not.toHaveBeenCalled();
     expect(reservationsLink()).toBeNull();
   });
@@ -147,7 +147,7 @@ describe('Inventory Reservations capability', () => {
       });
     });
 
-    await waitForText('You do not have permission to view reservations.');
+    await waitForText('Bạn không có quyền xem giữ tồn.');
     expect(container.textContent).not.toContain('SCOPED-HOLD');
     expect(reservationsLink()).toBeNull();
     expect(useAuthStore.getState().accessToken).toBe('fixture-jwt');

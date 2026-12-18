@@ -1,3 +1,10 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Drawer } from '@/shared/components/ui/Drawer';
+import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
+import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
+import { formatDateTime } from '@/shared/utils/formatDate';
+import { warehouseService } from '../services/warehouseService';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
@@ -19,13 +26,19 @@ export function WarehouseListPage() {
   const canWrite = usePermission('warehouses', 'write');
   const [filters, setFilters] = useTableFilters<WarehouseListParams>(DEFAULT_FILTERS);
 
+  const [detailId, setDetailId] = useState<string>();
+  const detail = useQuery({
+    queryKey: ['warehouses', 'detail', detailId],
+    queryFn: () => warehouseService.getById(detailId!),
+    enabled: Boolean(detailId),
+  });
+  const warehouse = detail.data;
   const { data, isLoading, isError, refetch } = useWarehouses(filters);
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Warehouses"
-          description="Manage your storage locations."
+          title="Kho hàng"
         />
 
         <WarehouseTable
@@ -36,10 +49,28 @@ export function WarehouseListPage() {
           filters={filters}
           onFiltersChange={setFilters}
           canWrite={canWrite}
+          onDetail={(warehouse) => setDetailId(warehouse.id)}
           onEdit={(warehouse) => navigate(routes.warehouses.edit(warehouse.id))}
           onCreateNew={() => navigate(routes.warehouses.create)}
         />
       </div>
+      <Drawer open={Boolean(detailId)} onClose={() => setDetailId(undefined)} title="Chi tiết kho">
+        {detail.isPending ? <SkeletonDetail /> : detail.isError || !warehouse ? (
+          <ErrorCard onRetry={() => void detail.refetch()} />
+        ) : (
+          <dl className="space-y-4 text-sm">
+            <div><dt className="text-gray-500">Tên kho</dt><dd>{warehouse.name}</dd></div>
+            <div><dt className="text-gray-500">Mã kho</dt><dd>{warehouse.code}</dd></div>
+            <div><dt className="text-gray-500">Trạng thái</dt><dd>{warehouse.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}</dd></div>
+            <div><dt className="text-gray-500">Địa chỉ kho</dt><dd>{warehouse.location ?? '—'}</dd></div>
+            <div><dt className="text-gray-500">Địa chỉ lấy hàng</dt><dd>{warehouse.pickupAddress ?? '—'}</dd></div>
+            <div><dt className="text-gray-500">Địa chỉ ngắn</dt><dd>{warehouse.pickupShortAddress ?? '—'}</dd></div>
+            <div><dt className="text-gray-500">Liên hệ lấy hàng</dt><dd>{warehouse.pickupContactName ?? '—'} · {warehouse.pickupContactPhone ?? '—'}</dd></div>
+            <div><dt className="text-gray-500">Tọa độ lấy hàng</dt><dd>{warehouse.pickupLat !== null && warehouse.pickupLng !== null ? `${warehouse.pickupLat}, ${warehouse.pickupLng}` : 'Chưa có tọa độ'}</dd></div>
+            <div><dt className="text-gray-500">Cập nhật lúc</dt><dd>{formatDateTime(warehouse.updatedAt)}</dd></div>
+          </dl>
+        )}
+      </Drawer>
     </AdminLayout>
   );
 }

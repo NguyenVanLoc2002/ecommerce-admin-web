@@ -3,6 +3,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { FormField } from '@/shared/components/form/FormField';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { adjustStockSchema, type AdjustStockFormValues } from '../schemas/adjustStockSchema';
@@ -11,9 +12,9 @@ import { InventoryVariantSelector } from './InventoryVariantSelector';
 import { setStockFormError } from '../utils/setStockFormError';
 
 const MOVEMENT_TYPE_OPTIONS = [
-  { value: 'ADJUST', label: 'Adjustment (increase or decrease)' },
-  { value: 'EXPORT', label: 'Export (decrease)' },
-  { value: 'RETURN', label: 'Return (increase)' },
+  { value: 'ADJUST', label: 'Điều chỉnh tăng hoặc giảm' },
+  { value: 'EXPORT', label: 'Xuất kho' },
+  { value: 'RETURN', label: 'Hoàn kho' },
 ];
 
 interface AdjustStockContext {
@@ -22,6 +23,8 @@ interface AdjustStockContext {
   variantId?: string;
   variantSku?: string;
   variantName?: string;
+  onHand?: number;
+  reserved?: number;
 }
 
 interface AdjustStockModalProps {
@@ -41,6 +44,7 @@ export function AdjustStockModal({
   isSubmitting,
   onSubmit,
 }: AdjustStockModalProps) {
+  const { confirm } = useConfirmDialog();
   const hasContext = context?.warehouseId !== undefined && context?.variantId !== undefined;
 
   const warehouseOptions = warehouses.map((warehouse) => ({
@@ -61,6 +65,8 @@ export function AdjustStockModal({
 
   const movementType = form.watch('movementType');
 
+  const busy = isSubmitting || form.formState.isSubmitting;
+  const quantity = form.watch('quantity');
   const { warehouseId, variantId } = context ?? {};
 
   useEffect(() => {
@@ -76,28 +82,37 @@ export function AdjustStockModal({
   }, [warehouseId, variantId, form, open]);
 
   const handleClose = () => {
-    if (isSubmitting) {
+    if (busy) return;
+    if (!form.formState.isDirty) {
+      onClose();
       return;
     }
 
-    onClose();
+    void confirm({
+      title: 'Bỏ thay đổi?',
+      description: 'Dữ liệu đang nhập sẽ bị mất.',
+      confirmLabel: 'Bỏ thay đổi',
+      cancelLabel: 'Tiếp tục nhập',
+      variant: 'destructive',
+    }).then((confirmed) => {
+      if (confirmed) onClose();
+    });
   };
 
   return (
     <Modal
       open={open}
       onClose={handleClose}
-      title="Adjust Stock"
-      description="Apply a correction to the current inventory level."
+      title="Điều chỉnh tồn"
       size="md"
       closeOnBackdropClick={false}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="secondary" onClick={handleClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" form="adjust-stock-form" isLoading={isSubmitting}>
-            {isSubmitting ? 'Applying...' : 'Apply adjustment'}
+          <Button type="submit" form="adjust-stock-form" isLoading={busy}>
+            {busy ? 'Đang áp dụng…' : 'Áp dụng điều chỉnh'}
           </Button>
         </>
       }
@@ -106,19 +121,26 @@ export function AdjustStockModal({
         <form
           id="adjust-stock-form"
           onSubmit={(event) => {
-            if (isSubmitting) {
+            if (busy) {
               event.preventDefault();
               return;
             }
 
             void form.handleSubmit(async (values) => {
+              if (context?.onHand !== undefined && context.reserved !== undefined) {
+                const delta = values.movementType === 'EXPORT' ? -values.quantity : values.quantity;
+                if (context.onHand + delta < context.reserved) {
+                  form.setError('quantity', { message: 'Tồn sau điều chỉnh phải đủ cho số lượng đang giữ.' }, { shouldFocus: true });
+                  return;
+                }
+              }
               try {
                 await onSubmit(values);
               } catch (error) {
                 setStockFormError(
                   error,
                   form.setError,
-                  'Failed to adjust stock. Please try again.',
+                  'Không thể điều chỉnh tồn. Vui lòng thử lại.',
                 );
               }
             })(event);
@@ -135,11 +157,11 @@ export function AdjustStockModal({
               <>
                 <div className="space-y-1 rounded-md bg-gray-50 px-4 py-3 text-sm">
                   <p className="text-gray-500">
-                    Warehouse:{' '}
+                    Kho:{' '}
                     <span className="font-medium text-gray-800">{context?.warehouseName}</span>
                   </p>
                   <p className="text-gray-500">
-                    Variant:{' '}
+                    Biến thể:{' '}
                     <span className="font-medium text-gray-800">
                       {context?.variantSku} - {context?.variantName}
                     </span>
@@ -152,43 +174,50 @@ export function AdjustStockModal({
               <>
                 <FormSelect
                   name="warehouseId"
-                  label="Warehouse"
+                  label="Kho"
                   required
-                  options={[{ value: '', label: 'Select warehouse...' }, ...warehouseOptions]}
-                  disabled={isSubmitting}
+                  options={[{ value: '', label: 'Chọn kho…' }, ...warehouseOptions]}
+                  disabled={busy}
                 />
-                <InventoryVariantSelector open={open} disabled={isSubmitting} />
+                <InventoryVariantSelector open={open} disabled={busy} />
               </>
             )}
 
+            {context?.onHand !== undefined && context.reserved !== undefined && (
+              <p className="rounded-md bg-gray-50 px-4 py-3 text-sm tabular-nums text-gray-700">
+                Tồn thực tế {context.onHand}
+                {Number.isFinite(quantity) && quantity !== 0 && ` → ${context.onHand + (movementType === 'EXPORT' ? -quantity : quantity)}`}
+                {' · '}Đang giữ {context.reserved}
+              </p>
+            )}
             <FormField
               name="quantity"
-              label="Quantity"
+              label="Số lượng"
               required
               type="number"
               hint={
                 movementType === 'ADJUST'
-                  ? 'Use a positive number to increase stock or a negative number to decrease it.'
+                  ? 'Số dương để tăng tồn, số âm để giảm tồn.'
                   : movementType === 'EXPORT'
-                    ? 'Enter the positive number of units to remove.'
-                    : 'Enter the positive number of units to add.'
+                    ? 'Nhập số lượng xuất kho lớn hơn 0.'
+                    : 'Nhập số lượng hoàn kho lớn hơn 0.'
               }
-              disabled={isSubmitting}
+              disabled={busy}
             />
             <FormSelect
               name="movementType"
-              label="Movement type"
+              label="Loại biến động"
               required
               options={MOVEMENT_TYPE_OPTIONS}
-              disabled={isSubmitting}
+              disabled={busy}
             />
             <FormField
               name="note"
-              label="Note"
+              label="Ghi chú"
               multiline
               rows={2}
-              placeholder="Optional note..."
-              disabled={isSubmitting}
+              placeholder="Nhập ghi chú…"
+              disabled={busy}
             />
           </div>
         </form>

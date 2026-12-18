@@ -17,9 +17,9 @@ import type { Warehouse, WarehouseListParams } from '../types/inventory.types';
 import { WarehouseRowActions } from './WarehouseRowActions';
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 interface WarehouseTableProps {
@@ -30,6 +30,7 @@ interface WarehouseTableProps {
   filters: WarehouseListParams;
   onFiltersChange: (updates: Partial<WarehouseListParams>) => void;
   canWrite: boolean;
+  onDetail: (warehouse: Warehouse) => void;
   onEdit: (warehouse: Warehouse) => void;
   onCreateNew: () => void;
 }
@@ -43,43 +44,44 @@ export function WarehouseTable({
   onFiltersChange,
   canWrite,
   onEdit,
+  onDetail,
   onCreateNew,
 }: WarehouseTableProps) {
   const columns = useMemo<ColumnDef<Warehouse>[]>(
     () => [
       {
         id: 'name',
-        header: 'Name',
+        header: 'Tên kho',
         cell: ({ row }) => (
-          <p className="truncate text-sm font-semibold text-gray-900">{row.original.name}</p>
+          <button type="button" className="text-left text-sm font-semibold text-primary-700 hover:underline" onClick={() => onDetail(row.original)}>{row.original.name}</button>
         ),
       },
       {
         id: 'code',
-        header: 'Code',
+        header: 'Mã kho',
         cell: ({ row }) => (
           <span className="font-mono text-sm text-gray-700">{row.original.code}</span>
         ),
       },
       {
         id: 'location',
-        header: 'Location',
+        header: 'Địa chỉ',
         cell: ({ row }) => (
           <span className="text-sm text-gray-500">
-            {row.original.location ?? 'Not set'}
+            {row.original.location ?? 'Chưa có'}
           </span>
         ),
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         cell: ({ row }) => (
           <StatusBadge type="entity" status={row.original.status} />
         ),
       },
       {
         id: 'createdAt',
-        header: 'Created',
+        header: 'Ngày tạo',
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
             {formatDate(row.original.createdAt)}
@@ -91,13 +93,13 @@ export function WarehouseTable({
         header: '',
         className: 'w-12',
         cell: ({ row }) => (
-          filters.deletedState === SoftDeleteState.DELETED
+          row.original.isDeleted
             ? null
             : <WarehouseRowActions warehouse={row.original} onEdit={onEdit} />
         ),
       },
     ],
-    [filters.deletedState, onEdit],
+    [onDetail, onEdit],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;
@@ -137,17 +139,12 @@ export function WarehouseTable({
             icon={<WarehouseIcon className="h-10 w-10" />}
             title={
               filters.deletedState === SoftDeleteState.DELETED
-                ? 'No deleted warehouses'
+                ? 'Chưa có kho đã xóa'
                 : filters.deletedState === SoftDeleteState.ALL
-                  ? 'No warehouses yet'
-                  : 'No active warehouses'
+                  ? 'Chưa có kho'
+                  : 'Chưa có kho hoạt động'
             }
-            message={
-              filters.deletedState === SoftDeleteState.DELETED
-                ? 'Deleted warehouses will appear here.'
-                : 'Add your first warehouse to start tracking inventory.'
-            }
-            action={canWrite ? { label: 'Add Warehouse', onClick: onCreateNew } : undefined}
+            action={canWrite ? { label: 'Tạo kho', onClick: onCreateNew } : undefined}
           />
         }
       />

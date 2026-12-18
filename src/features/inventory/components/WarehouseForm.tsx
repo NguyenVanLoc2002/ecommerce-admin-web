@@ -12,8 +12,8 @@ import { WarehousePickupFields } from './WarehousePickupFields';
 import type { Warehouse } from '../types/inventory.types';
 
 const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 interface WarehouseFormProps {
@@ -53,24 +53,23 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
         {form.formState.errors.root?.server?.message && <p role="alert" className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{form.formState.errors.root.server.message}</p>}
         <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-5">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Warehouse information</h2>
-            <p className="mt-1 text-sm text-gray-500">Identity and storage location used by inventory operations.</p>
+            <h2 className="text-base font-semibold text-gray-900">Thông tin kho</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <FormField name="name" label="Name" required placeholder="e.g. Main Warehouse" disabled={isSubmitting} />
+            <FormField name="name" label="Tên kho" required placeholder="Ví dụ Kho Hà Nội" disabled={isSubmitting} />
             {isEditMode ? (
-              <div className="space-y-1"><p className="text-sm font-medium text-gray-700">Code</p><div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-mono text-gray-700">{warehouse.code}</div></div>
-            ) : <FormField name="code" label="Code" required placeholder="e.g. KHO-HN-01" disabled={isSubmitting} />}
-            <FormField name="location" label="Location" multiline rows={2} placeholder="Street address, city…" disabled={isSubmitting} />
-            {isEditMode && <FormSelect name="status" label="Status" required options={STATUS_OPTIONS} disabled={isSubmitting} />}
+              <div className="space-y-1"><p className="text-sm font-medium text-gray-700">Mã kho</p><div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-mono text-gray-700">{warehouse.code}</div></div>
+            ) : <FormField name="code" label="Mã kho" required placeholder="Ví dụ KHO-HN-01" disabled={isSubmitting} />}
+            <FormField name="location" label="Địa chỉ kho" multiline rows={2} placeholder="Số nhà, đường, tỉnh hoặc thành phố…" disabled={isSubmitting} />
+            {isEditMode && <FormSelect name="status" label="Trạng thái" required options={STATUS_OPTIONS} disabled={isSubmitting} />}
           </div>
         </section>
 
         <WarehousePickupFields warehouseId={warehouse?.id} disabled={isSubmitting} />
 
         <FormFooter>
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
-          <Button type="submit" isLoading={isSubmitting}>{isSubmitting ? 'Saving…' : isEditMode ? 'Save changes' : 'Create warehouse'}</Button>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>Hủy</Button>
+          <Button type="submit" isLoading={isSubmitting}>{isSubmitting ? 'Đang lưu…' : isEditMode ? 'Lưu thay đổi' : 'Tạo kho'}</Button>
         </FormFooter>
       </form>
     </FormProvider>

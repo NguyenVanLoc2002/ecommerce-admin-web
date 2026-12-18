@@ -78,7 +78,7 @@ export function WarehousePickupFields({
 
   return (
     <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-5">
-      <h2 className="text-base font-semibold text-gray-900">Pickup profile</h2>
+      <h2 className="text-base font-semibold text-gray-900">Thông tin lấy hàng</h2>
       <div className="flex flex-col items-start gap-3">
         <Button
           type="button"
@@ -97,7 +97,7 @@ export function WarehousePickupFields({
       <WarehouseAddressSuggestions disabled={disabled} onApply={changeAddress} />
       <div className="space-y-1.5">
         <label htmlFor="pickupAddress" className="text-sm font-medium text-gray-700">
-          Pickup address
+          Địa chỉ lấy hàng
         </label>
         <Textarea
           {...addressField}
@@ -115,10 +115,10 @@ export function WarehousePickupFields({
           </p>
         )}
       </div>
-      <FormField name="pickupShortAddress" label="Pickup short address" disabled={disabled} />
+      <FormField name="pickupShortAddress" label="Địa chỉ lấy hàng ngắn" disabled={disabled} />
       <div className="grid gap-4 md:grid-cols-2">
-        <FormField name="pickupContactName" label="Pickup contact name" disabled={disabled} />
-        <FormField name="pickupContactPhone" label="Pickup contact phone" disabled={disabled} />
+        <FormField name="pickupContactName" label="Người liên hệ lấy hàng" disabled={disabled} />
+        <FormField name="pickupContactPhone" label="Số điện thoại lấy hàng" disabled={disabled} />
         {PICKUP_COORDINATE_FIELDS.map(({ name: fieldName, label, placeholder }) => {
           const field = register(fieldName);
           const error = errors[fieldName];
@@ -178,7 +178,7 @@ export function WarehousePickupFields({
       >
         <p className="font-medium">{verified ? 'Pin verified' : 'Pin unverified'}</p>
         {status !== 'ACTIVE' && (
-          <p>This warehouse is inactive and unavailable for AhaMove booking.</p>
+          <p>Kho đã ngừng hoạt động nên không thể đặt chuyến AhaMove.</p>
         )}
         {status === 'ACTIVE' && missing.length > 0 && (
           <p>AhaMove booking unavailable. Complete the {missing.join(', ')}.</p>

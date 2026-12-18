@@ -19,8 +19,15 @@ export const inventoryService = {
       params: sanitizeStockParams(params),
     }),
 
-  adjustStock: async (body: AdjustStockRequest) => {
-    const response = await apiClient.post<unknown>('/admin/inventories/adjust', body);
+  getStockDetail: (variantId: string, warehouseId: string) =>
+    apiClient.get<InventoryStock>(`/admin/inventories/variant/${encodeURIComponent(variantId)}/warehouse/${encodeURIComponent(warehouseId)}`),
+
+  adjustStock: async (body: AdjustStockRequest, key?: string) => {
+    const response = key
+      ? await apiClient.post<unknown>('/admin/inventories/adjust', body, {
+          headers: { 'Idempotency-Key': key },
+        })
+      : await apiClient.post<unknown>('/admin/inventories/adjust', body);
     return normalizeStockMovement(response);
   },
 

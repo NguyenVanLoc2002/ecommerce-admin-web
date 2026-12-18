@@ -7,11 +7,11 @@ import { isInventoryExcelForbidden } from '../utils/inventoryExcel';
 
 function CountSummary({ summary }: { summary: InventoryCountSummary }) {
   const counts = [
-    ['Rows', summary.rows],
+    ['Số dòng', summary.rows],
     ['Increases', summary.increases],
     ['Decreases', summary.decreases],
-    ['Unchanged', summary.unchanged],
-    ['Errors', summary.errors],
+    ['Không đổi', summary.unchanged],
+    ['Lỗi', summary.errors],
   ] as const;
 
   return (
@@ -37,15 +37,15 @@ function CountSummary({ summary }: { summary: InventoryCountSummary }) {
 
 const COLUMN_LABELS = [
   'Excel row',
-  'Warehouse',
+  'Kho',
   'SKU',
   'Count',
   'On hand',
   'Reserved',
   'Available',
   'Delta',
-  'Reason',
-  'Errors',
+  'Lý do',
+  'Lỗi',
 ];
 
 export function InventoryCountPreview({
@@ -67,7 +67,7 @@ export function InventoryCountPreview({
     if (forbidden) onForbidden();
   }, [forbidden, onForbidden]);
 
-  if (forbidden) return <p role="alert">You no longer have permission to view this preview.</p>;
+  if (forbidden) return <p role="alert">Bạn không còn quyền xem trước lô này.</p>;
   const data = rows.data;
 
   return (
@@ -75,16 +75,16 @@ export function InventoryCountPreview({
       {job.summary && <CountSummary summary={job.summary} />}
       {rows.isPending && (
         <p role="status" className="text-sm">
-          Loading preview rows…
+          Đang tải các dòng xem trước…
         </p>
       )}
       {rows.isError && (
         <div className="flex items-center gap-3">
           <p role="alert" className="text-sm text-danger-700">
-            Could not load preview rows.
+            Không thể tải các dòng xem trước.
           </p>
           <Button variant="secondary" size="sm" onClick={() => void rows.refetch()}>
-            Retry preview rows
+            Thử lại
           </Button>
         </div>
       )}
@@ -92,7 +92,7 @@ export function InventoryCountPreview({
         <>
           <div className="max-w-full overflow-x-auto rounded-lg border border-gray-200">
             <table className="w-full divide-y divide-gray-200 text-sm">
-              <caption className="sr-only">Inventory count preview rows</caption>
+              <caption className="sr-only">Các dòng xem trước kiểm kê</caption>
               <thead className="bg-gray-50">
                 <tr>
                   {COLUMN_LABELS.map((label) => (

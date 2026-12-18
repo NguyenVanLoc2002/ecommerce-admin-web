@@ -38,7 +38,7 @@ export function WarehouseEditPage() {
         restoringHistory = false;
         return;
       }
-      if (window.confirm('You have unsaved changes. Leave this page?')) {
+      if (window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) {
         setIsDirty(false);
       } else {
         restoringHistory = true;
@@ -57,7 +57,7 @@ export function WarehouseEditPage() {
 
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (window.confirm('You have unsaved changes. Leave this page?')) {
+      if (window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) {
         setIsDirty(false);
         navigate(nextUrl);
       }
@@ -79,7 +79,7 @@ export function WarehouseEditPage() {
   const isSubmitting = createWarehouse.isPending || updateWarehouse.isPending;
 
   const leave = () => {
-    if (isDirty && !window.confirm('You have unsaved changes. Leave this page?')) return;
+    if (isDirty && !window.confirm('Bạn có thay đổi chưa lưu. Rời trang này?')) return;
     setIsDirty(false);
     navigate(routes.warehouses.list);
   };
@@ -90,10 +90,10 @@ export function WarehouseEditPage() {
         id,
         body: toUpdateWarehouseRequest(values, original),
       });
-      toast.success('Warehouse saved.');
+      toast.success('Đã lưu kho.');
     } else {
       await createWarehouse.mutateAsync(toCreateWarehouseRequest(values));
-      toast.success('Warehouse created.');
+      toast.success('Đã tạo kho.');
     }
     setIsDirty(false);
     navigate(routes.warehouses.list);
@@ -106,9 +106,8 @@ export function WarehouseEditPage() {
     <AdminLayout>
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <PageHeader
-          title={isEdit ? 'Edit Warehouse' : 'Create Warehouse'}
-          description="Manage warehouse details and the pickup profile used by shipping providers."
-          actions={<Button type="button" variant="secondary" onClick={leave}>Back to warehouses</Button>}
+          title={isEdit ? 'Chỉnh sửa kho' : 'Tạo kho'}
+          actions={<Button type="button" variant="secondary" onClick={leave}>Về danh sách kho</Button>}
         />
         <WarehouseForm
           key={id ?? 'new'}

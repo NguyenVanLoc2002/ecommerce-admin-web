@@ -137,7 +137,7 @@ describe('Warehouse pickup form', () => {
     expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.value).toBe(
       '49 Storage Street',
     );
-    await click('Save changes');
+    await click('Lưu thay đổi');
     expect(onPayload).toHaveBeenCalledWith({
       pickupAddress: '49 Storage Street',
       pickupLat: null,
@@ -151,7 +151,7 @@ describe('Warehouse pickup form', () => {
       '1 Old Street',
     );
     await click('Apply snapshot');
-    await click('Save changes');
+    await click('Lưu thay đổi');
     expect(onPayload).toHaveBeenCalledWith({
       pickupAddress: '2 Source Street',
       pickupShortAddress: '',

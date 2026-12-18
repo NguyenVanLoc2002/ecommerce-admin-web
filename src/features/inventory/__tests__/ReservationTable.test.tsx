@@ -30,7 +30,7 @@ describe('ReservationTable', () => {
       <ReservationTable {...props} errorMessage="Invalid filters" onRetry={undefined} />,
     );
 
-    for (const text of ['Order ID', 'Variant ID', 'Warehouse', 'Status', 'Clear Filters']) {
+    for (const text of ['ID đơn hàng', 'ID biến thể', 'Kho', 'Trạng thái', 'Đặt lại bộ lọc']) {
       expect(markup).toContain(text);
     }
     expect(markup).toContain('value="EXPIRED"');
@@ -40,17 +40,17 @@ describe('ReservationTable', () => {
 
   it('distinguishes loading, an empty result, and an out-of-range page', () => {
     const loading = renderToStaticMarkup(<ReservationTable {...props} isLoading />);
-    expect(loading).toContain('Loading reservations');
-    expect(loading).not.toContain('No reservations found');
+    expect(loading).toContain('Đang tải giữ tồn');
+    expect(loading).not.toContain('Không có bản ghi giữ tồn');
 
     const empty = renderToStaticMarkup(<ReservationTable {...props} />);
-    expect(empty).toContain('No reservations found');
+    expect(empty).toContain('Không có bản ghi giữ tồn');
 
     const outOfRange = renderToStaticMarkup(
       <ReservationTable {...props} data={{ ...page, page: 5, totalItems: 2, totalPages: 1 }} />,
     );
-    expect(outOfRange).toContain('Go to First Page');
-    expect(outOfRange).not.toContain('No reservations found');
+    expect(outOfRange).toContain('Về trang đầu');
+    expect(outOfRange).not.toContain('Không có bản ghi giữ tồn');
   });
 
   it('renders nullable legacy fields with a placeholder and preserves the reported status', () => {
@@ -77,7 +77,7 @@ describe('ReservationTable', () => {
     );
 
     expect(markup).toContain('>—</span>');
-    expect(markup).toContain('>EXPIRED</span>');
+    expect(markup).toContain('>Hết hạn</span>');
     expect(markup).toContain('SKU-1');
     expect(markup).not.toContain('#null');
   });

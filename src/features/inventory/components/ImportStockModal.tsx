@@ -3,6 +3,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { FormField } from '@/shared/components/form/FormField';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { importStockSchema, type ImportStockFormValues } from '../schemas/importStockSchema';
@@ -16,6 +17,8 @@ interface ImportStockContext {
   variantId?: string;
   variantSku?: string;
   variantName?: string;
+  onHand?: number;
+  reserved?: number;
 }
 
 interface ImportStockModalProps {
@@ -35,6 +38,7 @@ export function ImportStockModal({
   isSubmitting,
   onSubmit,
 }: ImportStockModalProps) {
+  const { confirm } = useConfirmDialog();
   const hasContext = context?.warehouseId !== undefined && context?.variantId !== undefined;
 
   const warehouseOptions = warehouses.map((warehouse) => ({
@@ -52,6 +56,8 @@ export function ImportStockModal({
     },
   });
 
+  const busy = isSubmitting || form.formState.isSubmitting;
+  const quantity = form.watch('quantity');
   const { warehouseId, variantId } = context ?? {};
 
   useEffect(() => {
@@ -66,28 +72,37 @@ export function ImportStockModal({
   }, [warehouseId, variantId, form, open]);
 
   const handleClose = () => {
-    if (isSubmitting) {
+    if (busy) return;
+    if (!form.formState.isDirty) {
+      onClose();
       return;
     }
 
-    onClose();
+    void confirm({
+      title: 'Bỏ thay đổi?',
+      description: 'Dữ liệu đang nhập sẽ bị mất.',
+      confirmLabel: 'Bỏ thay đổi',
+      cancelLabel: 'Tiếp tục nhập',
+      variant: 'destructive',
+    }).then((confirmed) => {
+      if (confirmed) onClose();
+    });
   };
 
   return (
     <Modal
       open={open}
       onClose={handleClose}
-      title="Record Stock Import"
-      description="Record a single stock receipt for an existing variant and warehouse stock record."
+      title="Nhập kho"
       size="md"
       closeOnBackdropClick={false}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="secondary" onClick={handleClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" form="import-stock-form" isLoading={isSubmitting}>
-            {isSubmitting ? 'Recording...' : 'Record import'}
+          <Button type="submit" form="import-stock-form" isLoading={busy}>
+            {busy ? 'Đang nhập…' : 'Xác nhận nhập kho'}
           </Button>
         </>
       }
@@ -96,7 +111,7 @@ export function ImportStockModal({
         <form
           id="import-stock-form"
           onSubmit={(event) => {
-            if (isSubmitting) {
+            if (busy) {
               event.preventDefault();
               return;
             }
@@ -108,7 +123,7 @@ export function ImportStockModal({
                 setStockFormError(
                   error,
                   form.setError,
-                  'Failed to import stock. Please try again.',
+                  'Không thể nhập kho. Vui lòng thử lại.',
                 );
               }
             })(event);
@@ -125,11 +140,11 @@ export function ImportStockModal({
               <>
                 <div className="space-y-1 rounded-md bg-gray-50 px-4 py-3 text-sm">
                   <p className="text-gray-500">
-                    Warehouse:{' '}
+                    Kho:{' '}
                     <span className="font-medium text-gray-800">{context?.warehouseName}</span>
                   </p>
                   <p className="text-gray-500">
-                    Variant:{' '}
+                    Biến thể:{' '}
                     <span className="font-medium text-gray-800">
                       {context?.variantSku} - {context?.variantName}
                     </span>
@@ -142,30 +157,37 @@ export function ImportStockModal({
               <>
                 <FormSelect
                   name="warehouseId"
-                  label="Warehouse"
+                  label="Kho"
                   required
-                  options={[{ value: '', label: 'Select warehouse...' }, ...warehouseOptions]}
-                  disabled={isSubmitting}
+                  options={[{ value: '', label: 'Chọn kho…' }, ...warehouseOptions]}
+                  disabled={busy}
                 />
-                <InventoryVariantSelector open={open} disabled={isSubmitting} />
+                <InventoryVariantSelector open={open} disabled={busy} />
               </>
             )}
 
+            {context?.onHand !== undefined && context.reserved !== undefined && (
+              <p className="rounded-md bg-gray-50 px-4 py-3 text-sm tabular-nums text-gray-700">
+                Tồn thực tế {context.onHand}
+                {Number.isFinite(quantity) && quantity !== 0 && ` → ${context.onHand + quantity}`}
+                {' · '}Đang giữ {context.reserved}
+              </p>
+            )}
             <FormField
               name="quantity"
-              label="Quantity"
+              label="Số lượng"
               required
               type="number"
               placeholder="e.g. 50"
-              disabled={isSubmitting}
+              disabled={busy}
             />
             <FormField
               name="note"
-              label="Note"
+              label="Ghi chú"
               multiline
               rows={2}
-              placeholder="Optional note..."
-              disabled={isSubmitting}
+              placeholder="Nhập ghi chú…"
+              disabled={busy}
             />
           </div>
         </form>

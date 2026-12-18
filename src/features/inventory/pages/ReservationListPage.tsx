@@ -44,32 +44,31 @@ export function ReservationListPage() {
     access?.warehouseIds.map((id) => ({ id, name: warehouseNames.get(id) ?? id })) ?? [];
   const errorCode = reservations.error instanceof AppError ? reservations.error.code : undefined;
   const errorMessage = denied
-    ? 'You do not have permission to view reservations for the selected warehouse.'
+    ? 'Bạn không có quyền xem giữ tồn tại kho đã chọn.'
     : errorCode === 'BAD_REQUEST'
-      ? 'Invalid reservation filters or page. Check the IDs and status, or clear the filters.'
+      ? 'Bộ lọc hoặc trang không hợp lệ. Kiểm tra ID và trạng thái hoặc đặt lại bộ lọc.'
       : reservations.error
-        ? 'Unable to load reservations. Please try again.'
+        ? 'Không thể tải dữ liệu giữ tồn. Vui lòng thử lại.'
         : undefined;
 
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Reservations"
-          description="View stock reservations and their current status."
+          title="Giữ tồn"
         />
 
         {checkingAccess ? (
-          <div role="status" aria-label="Checking reservation access">
+          <div role="status" aria-label="Đang kiểm tra quyền xem giữ tồn">
             <SkeletonTable rows={8} />
           </div>
         ) : accessError ? (
           <ErrorCard
-            message="Unable to verify reservation access."
+            message="Không thể xác minh quyền xem giữ tồn."
             onRetry={() => void recheckAccess()}
           />
         ) : !canRead ? (
-          <ErrorCard message="You do not have permission to view reservations." />
+          <ErrorCard message="Bạn không có quyền xem giữ tồn." />
         ) : (
           <ReservationTable
             data={reservations.data ?? undefined}

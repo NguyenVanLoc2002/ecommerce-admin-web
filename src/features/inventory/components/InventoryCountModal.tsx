@@ -13,12 +13,12 @@ import {
 import { InventoryCountPreview } from './InventoryCountPreview';
 
 const STATUS_LABELS: Record<InventoryCountJob['status'], string> = {
-  QUEUED: 'Validating workbook…',
-  READY: 'Ready to confirm',
-  INVALID: 'Preview has errors',
-  COMMITTED: 'Inventory count applied',
-  CONFLICT: 'Stock changed since the preview',
-  FAILED: 'Preview failed',
+  QUEUED: 'Đang kiểm tra tệp…',
+  READY: 'Sẵn sàng xác nhận',
+  INVALID: 'Bản xem trước có lỗi',
+  COMMITTED: 'Đã áp dụng kiểm kê',
+  CONFLICT: 'Tồn kho đã thay đổi từ lúc xem trước',
+  FAILED: 'Xem trước thất bại',
 };
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -150,16 +150,15 @@ export function InventoryCountModal({
       open
       onClose={close}
       size="full"
-      title="Import inventory count"
-      description="Review physical stock counts and row errors before applying an XLSX batch."
+      title="Kiểm kê XLSX"
     >
       {unavailable ? (
         <div className="flex flex-wrap items-center gap-3">
           <p role="status" className="text-sm">
-            Inventory import requires current stock write permission.
+            Bạn cần quyền ghi tồn kho để nhập kiểm kê.
           </p>
           <Button variant="secondary" isLoading={checkingAccess} onClick={() => void refresh()}>
-            Recheck access
+            Kiểm tra lại quyền
           </Button>
         </div>
       ) : (
@@ -172,7 +171,7 @@ export function InventoryCountModal({
             }}
           >
             <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
-              Count workbook (.xlsx, up to 10 MiB)
+              Tệp kiểm kê (.xlsx, tối đa 10 MiB)
               <input
                 className="max-w-full rounded-md border border-gray-300 p-1 text-sm"
                 type="file"
@@ -184,7 +183,7 @@ export function InventoryCountModal({
                     next &&
                     (!/\.xlsx$/i.test(next.name) || !next.size || next.size > MAX_UPLOAD_BYTES)
                   ) {
-                    setError('Choose a non-empty XLSX workbook of 10 MiB or less.');
+                    setError('Chọn tệp XLSX có dữ liệu, tối đa 10 MiB.');
                     setFile(null);
                     event.target.value = '';
                     return;
@@ -200,8 +199,8 @@ export function InventoryCountModal({
               isLoading={upload.isPending}
             >
               {job?.status === 'FAILED' || job?.status === 'INVALID' || job?.status === 'CONFLICT'
-                ? 'Preview again'
-                : 'Upload and preview'}
+                ? 'Xem trước lại'
+                : 'Tải lên và xem trước'}
             </Button>
           </form>
           <form
@@ -209,7 +208,7 @@ export function InventoryCountModal({
             onSubmit={(event) => {
               event.preventDefault();
               if (!UUID.test(jobInput.trim())) {
-                setError('Enter a valid count batch ID.');
+                setError('Nhập ID lô kiểm kê hợp lệ.');
                 return;
               }
               setError(undefined);
@@ -217,7 +216,7 @@ export function InventoryCountModal({
             }}
           >
             <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
-              Existing batch ID
+              ID lô kiểm kê
               <input
                 className="w-72 max-w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
                 value={jobInput}
@@ -226,7 +225,7 @@ export function InventoryCountModal({
               />
             </label>
             <Button type="submit" variant="secondary" disabled={busy || !jobInput.trim()}>
-              Open batch
+              Mở lô
             </Button>
           </form>
           {error && (
@@ -236,12 +235,12 @@ export function InventoryCountModal({
           )}
           {batchId && !validBatchId && (
             <p role="alert" className="text-sm text-danger-700">
-              This batch link has an invalid ID.
+              Liên kết chứa ID lô không hợp lệ.
             </p>
           )}
           {validBatchId && (
             <section
-              aria-label="Count batch status"
+              aria-label="Trạng thái lô kiểm kê"
               className="space-y-3 border-t border-gray-200 pt-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -250,8 +249,8 @@ export function InventoryCountModal({
                     {job
                       ? STATUS_LABELS[job.status]
                       : status.isError
-                        ? 'Batch unavailable'
-                        : 'Loading batch…'}
+                        ? 'Không tải được lô'
+                        : 'Đang tải lô…'}
                   </h3>
                   <p className="break-all font-mono text-xs text-gray-600">{validBatchId}</p>
                 </div>
@@ -261,31 +260,29 @@ export function InventoryCountModal({
                   disabled={busy || status.isFetching}
                   onClick={() => void refresh()}
                 >
-                  Refresh status
+                  Tải lại trạng thái
                 </Button>
               </div>
               {status.isError && (
                 <p role="alert" className="text-sm text-danger-700">
                   {status.error instanceof AppError && status.error.code === 'NOT_FOUND'
-                    ? 'This batch could not be found for your account.'
-                    : 'Could not load batch status. Try refreshing.'}
+                    ? 'Không tìm thấy lô trong phạm vi tài khoản của bạn.'
+                    : 'Không thể tải trạng thái lô. Vui lòng tải lại.'}
                 </p>
               )}
               {job?.status === 'INVALID' && (
                 <p className="text-sm">
-                  Correct the reported errors and upload the workbook again. For stale stock, start
-                  with a fresh export.
+                  Sửa các lỗi trong báo cáo và tải lại tệp. Nếu số tồn đã cũ, hãy xuất tệp mới.
                 </p>
               )}
               {job?.status === 'CONFLICT' && (
                 <div className="space-y-2 text-sm">
                   <p>
-                    Download the error report, export current stock and review a new preview before
-                    confirming.
+                    Tải báo cáo lỗi, xuất số tồn hiện tại và xem trước lại trước khi xác nhận.
                   </p>
                   {onOpenExport && (
                     <Button variant="secondary" size="sm" disabled={busy} onClick={onOpenExport}>
-                      Open Excel export
+                      Mở chức năng xuất Excel
                     </Button>
                   )}
                 </div>
@@ -293,8 +290,8 @@ export function InventoryCountModal({
               {job?.status === 'FAILED' && (
                 <p className="text-sm">
                   {job.failureCode === 'FORBIDDEN'
-                    ? 'Preview access changed. Once permission is restored, upload the workbook again.'
-                    : 'Upload the workbook again to retry the preview.'}
+                    ? 'Quyền xem trước đã thay đổi. Khi có lại quyền, hãy tải tệp lên lại.'
+                    : 'Tải lại tệp để xem trước.'}
                 </p>
               )}
               {hasPreview && (
@@ -312,8 +309,8 @@ export function InventoryCountModal({
                         onClick={() => void downloadResult(job.batchId)}
                       >
                         {job.status === 'INVALID' || job.status === 'CONFLICT'
-                          ? 'Download error report'
-                          : 'Download result workbook'}
+                          ? 'Tải báo cáo lỗi'
+                          : 'Tải tệp kết quả'}
                       </Button>
                       {job.status === 'READY' && (
                         <Button
@@ -321,7 +318,7 @@ export function InventoryCountModal({
                           isLoading={commit.isPending}
                           onClick={() => void confirm(job)}
                         >
-                          Confirm inventory count
+                          Xác nhận kiểm kê
                         </Button>
                       )}
                     </div>

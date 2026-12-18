@@ -51,19 +51,19 @@ describe('StockMovementsTable', () => {
   it('shows a positive EXPORT quantity as a reduction in on-hand stock', () => {
     const markup = renderMovement(movement);
     expect(markup).toContain('>-1</span>');
-    expect(markup).not.toContain('Balance conflicts with recorded change');
+    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 
   it('keeps backend balances visible and flags inconsistent historical data', () => {
     const markup = renderMovement({ ...movement, afterOnHand: 10, afterAvailable: 6 });
     expect(markup).toContain('>-1</span>');
-    expect(markup).toContain('10 → 10');
-    expect(markup).toContain('Balance conflicts with recorded change');
+    expect(markup.match(/>10<\/td>/g)).toHaveLength(2);
+    expect(markup).toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 
   it('uses a placeholder for a missing quantity instead of showing zero', () => {
     const markup = renderMovement({ ...movement, quantity: null });
     expect(markup).toContain('font-semibold">—</span>');
-    expect(markup).not.toContain('Balance conflicts with recorded change');
+    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 });

@@ -1,5 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BookMarked } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { usePermission } from '@/constants/permissions';
+import { routes } from '@/constants/routes';
+import { Drawer } from '@/shared/components/ui/Drawer';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
@@ -20,11 +24,11 @@ import type {
 } from '../types/inventory.types';
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'RELEASED', label: 'Released' },
-  { value: 'EXPIRED', label: 'Expired' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'ACTIVE', label: 'Đang giữ' },
+  { value: 'RELEASED', label: 'Đã nhả' },
+  { value: 'EXPIRED', label: 'Hết hạn' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
 ];
 
 const reservationStatusStyle: Record<ReservationStatus, string> = {
@@ -57,8 +61,11 @@ export function ReservationTable({
   warehouses,
   allowUnknownWarehouse = true,
 }: ReservationTableProps) {
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = data?.items.find(({ id }) => id === selectedId);
+  const canReadOrder = usePermission('orders', 'read');
   const warehouseOptions = [
-    { value: '', label: 'All warehouses' },
+    { value: '', label: 'Tất cả kho' },
     ...warehouses.map((w) => ({ value: w.id, label: w.name })),
     ...(allowUnknownWarehouse &&
     filters.warehouseId &&
@@ -69,7 +76,7 @@ export function ReservationTable({
 
   const statusOptions =
     filters.status && !STATUS_OPTIONS.some(({ value }) => value === filters.status)
-      ? [...STATUS_OPTIONS, { value: filters.status, label: 'Invalid status' }]
+      ? [...STATUS_OPTIONS, { value: filters.status, label: 'Trạng thái không hợp lệ' }]
       : STATUS_OPTIONS;
   const outOfRange = data && data.page > 0 && data.page >= data.totalPages;
 
@@ -77,16 +84,20 @@ export function ReservationTable({
     () => [
       {
         id: 'order',
-        header: 'Order',
+        header: 'Đơn hàng',
         cell: ({ row }) => (
-          <span className="font-mono text-sm font-medium text-gray-800">
+          <button
+            type="button"
+            className="font-mono text-sm font-medium text-primary-700 hover:underline"
+            onClick={() => setSelectedId(row.original.id)}
+          >
             {row.original.orderCode ? `#${row.original.orderCode}` : (row.original.orderId ?? '—')}
-          </span>
+          </button>
         ),
       },
       {
         id: 'variant',
-        header: 'Variant',
+        header: 'SKU / Biến thể',
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-medium text-gray-900 font-mono">
@@ -98,7 +109,7 @@ export function ReservationTable({
       },
       {
         id: 'warehouse',
-        header: 'Warehouse',
+        header: 'Kho',
         cell: ({ row }) => (
           <span className="text-sm text-gray-600">
             {row.original.warehouseName ?? row.original.warehouseId ?? '—'}
@@ -107,14 +118,14 @@ export function ReservationTable({
       },
       {
         id: 'quantity',
-        header: 'Qty',
+        header: 'Số lượng',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums font-medium',
         cell: ({ row }) => row.original.quantity,
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         cell: ({ row }) => (
           <span
             className={cn(
@@ -122,13 +133,13 @@ export function ReservationTable({
               reservationStatusStyle[row.original.status] ?? 'bg-gray-100 text-gray-600',
             )}
           >
-            {row.original.status}
+            {STATUS_OPTIONS.find(({ value }) => value === row.original.status)?.label ?? row.original.status}
           </span>
         ),
       },
       {
         id: 'expiresAt',
-        header: 'Expires',
+        header: 'Hết hạn lúc',
         cell: ({ row }) => (
           <span className="text-xs text-gray-500">
             {row.original.expiresAt ? formatDateTime(row.original.expiresAt) : '—'}
@@ -137,7 +148,7 @@ export function ReservationTable({
       },
       {
         id: 'createdAt',
-        header: 'Created',
+        header: 'Thời điểm tạo',
         cell: ({ row }) => (
           <span className="text-xs text-gray-400">{formatDateTime(row.original.createdAt)}</span>
         ),
@@ -148,6 +159,28 @@ export function ReservationTable({
 
   return (
     <div className="space-y-4">
+      {selected && !errorMessage && !isLoading && (
+        <Drawer open onClose={() => setSelectedId(undefined)} title="Chi tiết giữ tồn">
+          <dl className="space-y-4 text-sm">
+            <div>
+              <dt className="text-gray-500">Đơn hàng</dt>
+              <dd>
+                {selected.orderId && canReadOrder ? (
+                  <Link className="text-primary-700 hover:underline" to={routes.orders.detail(selected.orderId)}>
+                    {selected.orderCode ?? selected.orderId}
+                  </Link>
+                ) : selected.orderCode ?? selected.orderId ?? '—'}
+              </dd>
+            </div>
+            <div><dt className="text-gray-500">Kho</dt><dd>{selected.warehouseName ?? selected.warehouseId ?? '—'}</dd></div>
+            <div><dt className="text-gray-500">SKU / Biến thể</dt><dd>{selected.variantSku ?? selected.variantId} {selected.variantName}</dd></div>
+            <div><dt className="text-gray-500">Số lượng giữ</dt><dd>{selected.quantity}</dd></div>
+            <div><dt className="text-gray-500">Trạng thái</dt><dd>{STATUS_OPTIONS.find(({ value }) => value === selected.status)?.label ?? selected.status}</dd></div>
+            <div><dt className="text-gray-500">Thời điểm tạo</dt><dd>{formatDateTime(selected.createdAt)}</dd></div>
+            <div><dt className="text-gray-500">Hết hạn lúc</dt><dd>{selected.expiresAt ? formatDateTime(selected.expiresAt) : '—'}</dd></div>
+          </dl>
+        </Drawer>
+      )}
       <form
         key={JSON.stringify([
           filters.orderId,
@@ -169,15 +202,15 @@ export function ReservationTable({
         }}
       >
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="reservation-order">Order ID</label>
+          <label htmlFor="reservation-order">ID đơn hàng</label>
           <Input id="reservation-order" name="orderId" defaultValue={filters.orderId} />
         </div>
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="reservation-variant">Variant ID</label>
+          <label htmlFor="reservation-variant">ID biến thể</label>
           <Input id="reservation-variant" name="variantId" defaultValue={filters.variantId} />
         </div>
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="reservation-warehouse">Warehouse</label>
+          <label htmlFor="reservation-warehouse">Kho</label>
           <Select
             id="reservation-warehouse"
             name="warehouseId"
@@ -186,7 +219,7 @@ export function ReservationTable({
           />
         </div>
         <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="reservation-status">Status</label>
+          <label htmlFor="reservation-status">Trạng thái</label>
           <Select
             id="reservation-status"
             name="status"
@@ -194,14 +227,14 @@ export function ReservationTable({
             defaultValue={filters.status ?? ''}
           />
         </div>
-        <Button type="submit">Apply Filters</Button>
+        <Button type="submit">Áp dụng</Button>
         <Button type="reset" variant="secondary" onClick={onReset}>
-          Clear Filters
+          Đặt lại bộ lọc
         </Button>
       </form>
 
       {isLoading ? (
-        <div role="status" aria-label="Loading reservations">
+        <div role="status" aria-label="Đang tải giữ tồn">
           <SkeletonTable rows={8} />
         </div>
       ) : errorMessage ? (
@@ -209,15 +242,15 @@ export function ReservationTable({
           <ErrorCard message={errorMessage} onRetry={onRetry} />
           {filters.page > 0 && (
             <Button variant="secondary" onClick={() => onFiltersChange({ page: 0 })}>
-              Go to First Page
+              Về trang đầu
             </Button>
           )}
         </>
       ) : outOfRange ? (
         <EmptyState
           icon={<BookMarked className="h-10 w-10" />}
-          title="This page is out of range"
-          action={{ label: 'Go to First Page', onClick: () => onFiltersChange({ page: 0 }) }}
+          title="Trang này nằm ngoài phạm vi"
+          action={{ label: 'Về trang đầu', onClick: () => onFiltersChange({ page: 0 }) }}
         />
       ) : (
         <>
@@ -228,8 +261,8 @@ export function ReservationTable({
             emptyState={
               <EmptyState
                 icon={<BookMarked className="h-10 w-10" />}
-                title="No reservations found"
-                message="Try changing or clearing your filters."
+                title="Không có bản ghi giữ tồn"
+                message="Thử thay đổi hoặc đặt lại bộ lọc."
               />
             }
           />
