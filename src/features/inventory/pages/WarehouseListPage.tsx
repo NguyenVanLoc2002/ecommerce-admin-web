@@ -10,7 +10,7 @@ import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
-import { usePermission } from '@/constants/permissions';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { SoftDeleteState } from '@/shared/types/api.types';
 import { useWarehouses } from '../hooks/useWarehouses';
 import { WarehouseTable } from '../components/WarehouseTable';
@@ -23,7 +23,7 @@ const DEFAULT_FILTERS: WarehouseListParams = {
 
 export function WarehouseListPage() {
   const navigate = useNavigate();
-  const canWrite = usePermission('warehouses', 'write');
+  const { canWriteWarehouse } = useInventoryExcelAccess(true);
   const [filters, setFilters] = useTableFilters<WarehouseListParams>(DEFAULT_FILTERS);
 
   const [detailId, setDetailId] = useState<string>();
@@ -48,7 +48,7 @@ export function WarehouseListPage() {
           onRetry={() => void refetch()}
           filters={filters}
           onFiltersChange={setFilters}
-          canWrite={canWrite}
+          canWrite={canWriteWarehouse}
           onDetail={(warehouse) => setDetailId(warehouse.id)}
           onEdit={(warehouse) => navigate(routes.warehouses.edit(warehouse.id))}
           onCreateNew={() => navigate(routes.warehouses.create)}

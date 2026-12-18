@@ -10,6 +10,7 @@ import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
 import { Button } from '@/shared/components/ui/Button';
 import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
 import { toast } from '@/shared/stores/uiStore';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useCreateWarehouse } from '../hooks/useCreateWarehouse';
 import { useUpdateWarehouse } from '../hooks/useUpdateWarehouse';
 import { warehouseService } from '../services/warehouseService';
@@ -69,10 +70,11 @@ export function WarehouseEditPage() {
     };
   }, [isDirty, location.hash, location.pathname, location.search, navigate]);
   const isEdit = Boolean(id);
+  const { canWriteWarehouse, checkingAccess, accessError, refreshAccess } = useInventoryExcelAccess(true);
   const warehouseQuery = useQuery({
     queryKey: ['warehouses', 'detail', id],
     queryFn: () => warehouseService.getById(id!),
-    enabled: isEdit,
+    enabled: isEdit && canWriteWarehouse,
   });
   const createWarehouse = useCreateWarehouse();
   const updateWarehouse = useUpdateWarehouse();
@@ -99,6 +101,13 @@ export function WarehouseEditPage() {
     navigate(routes.warehouses.list);
   };
 
+  if (checkingAccess) return <AdminLayout><SkeletonDetail /></AdminLayout>;
+  if (accessError) {
+    return <AdminLayout><ErrorCard message="Không thể xác minh quyền quản lý kho." onRetry={() => void refreshAccess()} /></AdminLayout>;
+  }
+  if (!canWriteWarehouse) {
+    return <AdminLayout><ErrorCard message="Bạn không có quyền tạo hoặc sửa kho." /></AdminLayout>;
+  }
   if (isEdit && warehouseQuery.isLoading) return <AdminLayout><div className="p-6"><SkeletonDetail /></div></AdminLayout>;
   if (isEdit && (warehouseQuery.isError || !warehouseQuery.data)) return <AdminLayout><div className="p-6"><ErrorCard onRetry={() => void warehouseQuery.refetch()} /></div></AdminLayout>;
 

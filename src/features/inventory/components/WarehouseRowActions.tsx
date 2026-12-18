@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import { usePermission } from '@/constants/permissions';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
@@ -15,15 +14,10 @@ interface WarehouseRowActionsProps {
 }
 
 export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsProps) {
-  const canWrite = usePermission('warehouses', 'write');
   const { confirm } = useConfirmDialog();
   const deleteWarehouse = useDeleteWarehouse();
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-
-  if (!canWrite) {
-    return null;
-  }
 
   const handleDelete = async () => {
     setMenuOpen(false);

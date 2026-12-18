@@ -93,13 +93,13 @@ export function WarehouseTable({
         header: '',
         className: 'w-12',
         cell: ({ row }) => (
-          row.original.isDeleted
+          !canWrite || row.original.isDeleted
             ? null
             : <WarehouseRowActions warehouse={row.original} onEdit={onEdit} />
         ),
       },
     ],
-    [onDetail, onEdit],
+    [canWrite, onDetail, onEdit],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;
