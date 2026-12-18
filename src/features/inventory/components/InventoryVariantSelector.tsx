@@ -14,6 +14,7 @@ import { useInventoryProductOptions } from '../hooks/useInventoryProductOptions'
 interface InventoryVariantSelectorProps {
   open: boolean;
   disabled?: boolean;
+  onProductChange?: (productName?: string) => void;
 }
 
 interface InventoryVariantFormValues {
@@ -29,6 +30,7 @@ interface SelectedProductState {
 export function InventoryVariantSelector({
   open,
   disabled,
+  onProductChange,
 }: InventoryVariantSelectorProps) {
   const {
     control,
@@ -153,6 +155,7 @@ export function InventoryVariantSelector({
                     }
                   : null,
               );
+              onProductChange?.(nextProduct?.name);
               setValue('variantId', '', { shouldDirty: true, shouldValidate: true });
             }}
             options={[
@@ -211,7 +214,7 @@ function toProductOption(product: ProductListItem): SelectOption {
 }
 
 function formatProductLabel(product: ProductListItem): string {
-  return `${product.name} (${product.activeVariantCount} active variants)`;
+  return `${product.name} (${product.activeVariantCount} biến thể hoạt động)`;
 }
 
 function toVariantOption(variant: ProductVariant, productName?: string): SelectOption {

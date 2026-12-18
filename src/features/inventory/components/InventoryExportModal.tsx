@@ -73,7 +73,8 @@ export function InventoryExportModal({
     <Modal
       open
       onClose={close}
-      title="Xuất tồn kho Excel"
+      title="Xuất workbook tồn kho"
+      description="Tải tệp mẫu hoặc chọn dữ liệu tồn kho để kiểm kê. Kết quả lấy từ hệ thống, không giới hạn ở trang đang xem."
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -128,9 +129,13 @@ export function InventoryExportModal({
             checked={mode === 'SELECTED'}
             onChange={() => setMode('SELECTED')}
           />
-          Số dòng đã chọn ({selectedIds.length.toLocaleString()})
+          Các dòng đã chọn ({selectedIds.length.toLocaleString('vi-VN')})
         </label>
       </fieldset>
+      <p className="mt-3 text-sm text-gray-600">
+        Tối đa 10.000 dòng mỗi tệp. Bộ lọc kho chọn những dòng thuộc kho đó;
+        hệ thống kiểm tra quyền xuất trước khi tạo tệp.
+      </p>
       {download.isPending && (
         <p role="status" className="mt-4 text-sm">
           Đang tạo tệp…
@@ -139,8 +144,8 @@ export function InventoryExportModal({
       {download.data && (
         <p role="status" className="mt-4 text-sm text-gray-700">
           Đã tải {download.data.filename}.{' '}
-          {download.data.rowCount?.toLocaleString() ?? 'Không rõ'} dòng ·{' '}
-          {download.data.warehouseCount?.toLocaleString() ?? 'Không rõ'} kho.
+          {download.data.rowCount?.toLocaleString('vi-VN') ?? 'Không rõ'} dòng ·{' '}
+          {download.data.warehouseCount?.toLocaleString('vi-VN') ?? 'Không rõ'} kho.
         </p>
       )}
       {(exportError || tooManySelected) && (

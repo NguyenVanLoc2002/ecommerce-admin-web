@@ -41,7 +41,7 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
         error.fieldErrors.forEach(({ field, message }) => form.setError(field as Path<WarehouseFormValues>, { message }));
         return;
       }
-      form.setError('root.server', { message: error instanceof AppError ? error.message : 'Failed to save warehouse. Please try again.' });
+      form.setError('root.server', { message: error instanceof AppError ? error.message : 'Không thể lưu kho. Vui lòng thử lại.' });
     }
   });
 

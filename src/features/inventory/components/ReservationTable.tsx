@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/constants/queryKeys';
+import { inventoryService } from '../services/inventoryService';
 import { BookMarked } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
 import { Drawer } from '@/shared/components/ui/Drawer';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
+import { ReservationVariantPicker } from './ReservationVariantPicker';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
@@ -48,6 +53,7 @@ interface ReservationTableProps {
   onFiltersChange: (updates: Partial<ReservationParams>) => void;
   warehouses: Pick<Warehouse, 'id' | 'name'>[];
   allowUnknownWarehouse?: boolean;
+  actor?: string | null;
 }
 
 export function ReservationTable({
@@ -60,10 +66,21 @@ export function ReservationTable({
   onFiltersChange,
   warehouses,
   allowUnknownWarehouse = true,
+  actor,
 }: ReservationTableProps) {
   const [selectedId, setSelectedId] = useState<string>();
+  const [variantPickerOpen, setVariantPickerOpen] = useState(false);
+  const [selectedVariantLabel, setSelectedVariantLabel] = useState<{ id: string; sku: string }>();
   const selected = data?.items.find(({ id }) => id === selectedId);
   const canReadOrder = usePermission('orders', 'read');
+  const canReadInventory = usePermission('inventory', 'read');
+  const canReadWarehouses = usePermission('warehouses', 'read');
+  const matchedVariant = data?.items.find(({ variantId }) => variantId === filters.variantId);
+  const activeVariantLabel = matchedVariant?.variantSku
+    || (selectedVariantLabel?.id === filters.variantId ? selectedVariantLabel?.sku : undefined);
+  const scopeLabel = allowUnknownWarehouse
+    ? 'Phạm vi: quyền xem giữ tồn toàn cục.'
+    : `Phạm vi: ${warehouses.length} kho được cấp quyền xem giữ tồn.`;
   const warehouseOptions = [
     { value: '', label: 'Tất cả kho' },
     ...warehouses.map((w) => ({ value: w.id, label: w.name })),
@@ -96,14 +113,30 @@ export function ReservationTable({
         ),
       },
       {
+        id: 'reservation',
+        header: 'Mã giữ tồn',
+        className: 'whitespace-nowrap',
+        cell: ({ row }) => (
+          <button
+            type="button"
+            className="rounded font-mono text-sm text-primary-700 hover:underline focus-visible:outline focus-visible:outline-primary-500"
+            aria-label={`Xem giữ tồn ${row.original.id}`}
+            title={row.original.id}
+            onClick={() => setSelectedId(row.original.id)}
+          >
+            {row.original.id.length > 12 ? `${row.original.id.slice(0, 8)}…` : row.original.id}
+          </button>
+        ),
+      },
+      {
         id: 'variant',
         header: 'SKU / Biến thể',
         cell: ({ row }) => (
           <div>
             <p className="text-sm font-medium text-gray-900 font-mono">
-              {row.original.variantSku ?? row.original.variantId}
+              {row.original.variantSku ?? '—'}
             </p>
-            <p className="text-xs text-gray-400">{row.original.variantName}</p>
+            <p className="text-xs text-gray-600">{row.original.variantName}</p>
           </div>
         ),
       },
@@ -158,10 +191,34 @@ export function ReservationTable({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
+      <p className="rounded-md border border-line bg-gray-50 px-3 py-2 text-sm text-gray-600">
+        {scopeLabel} Đây là màn hình chỉ đọc.
+      </p>
+      {variantPickerOpen && (
+        <ReservationVariantPicker
+          actor={actor}
+          warehouses={warehouses}
+          globalAccess={allowUnknownWarehouse}
+          warehouseId={filters.warehouseId}
+          onClose={() => setVariantPickerOpen(false)}
+          onChoose={(row) => {
+            setSelectedVariantLabel({ id: row.variantId, sku: row.sku });
+            onFiltersChange({ variantId: row.variantId });
+            setVariantPickerOpen(false);
+          }}
+        />
+      )}
       {selected && !errorMessage && !isLoading && (
-        <Drawer open onClose={() => setSelectedId(undefined)} title="Chi tiết giữ tồn">
-          <dl className="space-y-4 text-sm">
+        <Drawer open onClose={() => setSelectedId(undefined)} title="Chi tiết giữ tồn" description="Thông tin chỉ đọc từ bản ghi giữ tồn.">
+          <dl className="grid gap-x-4 gap-y-5 text-sm sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <dt className="text-gray-500">Mã giữ tồn</dt>
+              <dd className="mt-1 space-y-1">
+                <p className="break-all font-mono">{selected.id}</p>
+                <CopyValueButton value={selected.id} label="Sao chép mã giữ tồn" copiedLabel="Đã sao chép" />
+              </dd>
+            </div>
             <div>
               <dt className="text-gray-500">Đơn hàng</dt>
               <dd>
@@ -172,8 +229,36 @@ export function ReservationTable({
                 ) : selected.orderCode ?? selected.orderId ?? '—'}
               </dd>
             </div>
-            <div><dt className="text-gray-500">Kho</dt><dd>{selected.warehouseName ?? selected.warehouseId ?? '—'}</dd></div>
-            <div><dt className="text-gray-500">SKU / Biến thể</dt><dd>{selected.variantSku ?? selected.variantId} {selected.variantName}</dd></div>
+            <div>
+              <dt className="text-gray-500">Kho</dt>
+              <dd className="break-words">
+                {selected.warehouseId && canReadWarehouses ? (
+                  <Link className="text-primary-700 hover:underline" to={`${routes.warehouses.list}?warehouseId=${encodeURIComponent(selected.warehouseId)}`}>
+                    {selected.warehouseName ?? selected.warehouseId}
+                  </Link>
+                ) : selected.warehouseName ?? selected.warehouseId ?? '—'}
+              </dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-gray-500">SKU / Biến thể</dt>
+              <dd className="break-words">
+                {selected.variantId && canReadInventory ? (
+                  <Link
+                    className="text-primary-700 hover:underline"
+                    to={`${routes.inventory.stock}?${new URLSearchParams({
+                      'stock.variantId': selected.variantId,
+                      ...(selected.warehouseId ? { 'stock.warehouseId': selected.warehouseId } : {}),
+                    }).toString()}`}
+                  >
+                    {selected.variantSku ?? selected.variantId}
+                  </Link>
+                ) : selected.variantSku ?? selected.variantId}
+                {selected.variantName && <p className="text-gray-600">{selected.variantName}</p>}
+                {actor && selected.warehouseId && (allowUnknownWarehouse || warehouses.some(({ id }) => id === selected.warehouseId)) && (
+                  <ReservationProductLink actor={actor} variantId={selected.variantId} warehouseId={selected.warehouseId} />
+                )}
+              </dd>
+            </div>
             <div><dt className="text-gray-500">Số lượng giữ</dt><dd>{selected.quantity}</dd></div>
             <div><dt className="text-gray-500">Trạng thái</dt><dd>{STATUS_OPTIONS.find(({ value }) => value === selected.status)?.label ?? selected.status}</dd></div>
             <div><dt className="text-gray-500">Thời điểm tạo</dt><dd>{formatDateTime(selected.createdAt)}</dd></div>
@@ -195,7 +280,7 @@ export function ReservationTable({
           const read = (field: string) => (values.get(field) as string | null)?.trim() || undefined;
           onFiltersChange({
             orderId: read('orderId'),
-            variantId: read('variantId'),
+            variantId: filters.variantId,
             warehouseId: read('warehouseId'),
             status: read('status'),
           });
@@ -205,9 +290,23 @@ export function ReservationTable({
           <label htmlFor="reservation-order">ID đơn hàng</label>
           <Input id="reservation-order" name="orderId" defaultValue={filters.orderId} />
         </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="reservation-variant">ID biến thể</label>
-          <Input id="reservation-variant" name="variantId" defaultValue={filters.variantId} />
+        <div className="flex max-w-full flex-col gap-1 text-sm">
+          <span id="reservation-variant-label">Biến thể / SKU</span>
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setVariantPickerOpen(true)}
+              aria-labelledby="reservation-variant-label reservation-variant-value"
+            >
+              <span id="reservation-variant-value">{activeVariantLabel || (filters.variantId ? 'Đang lọc theo biến thể' : 'Tìm biến thể')}</span>
+            </Button>
+            {filters.variantId && (
+              <Button type="button" variant="ghost" onClick={() => onFiltersChange({ variantId: undefined })}>
+                Bỏ lọc biến thể
+              </Button>
+            )}
+          </div>
         </div>
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor="reservation-warehouse">Kho</label>
@@ -277,5 +376,31 @@ export function ReservationTable({
         </>
       )}
     </div>
+  );
+}
+
+
+function ReservationProductLink({ actor, variantId, warehouseId }: {
+  actor: string;
+  variantId: string;
+  warehouseId: string;
+}) {
+  const canReadProducts = usePermission('products', 'read');
+  const canReadInventory = usePermission('inventory', 'read');
+  const canResolveProduct = Boolean(canReadProducts && canReadInventory && variantId);
+  const stock = useQuery({
+    queryKey: [...queryKeys.inventory.all, 'reservation-product', actor, variantId, warehouseId],
+    queryFn: () => inventoryService.getStockDetail(variantId, warehouseId),
+    enabled: canResolveProduct,
+    retry: false,
+    gcTime: 0,
+  });
+  const product = canResolveProduct && !stock.isError ? stock.data : undefined;
+  if (product?.variantId !== variantId || product.warehouseId !== warehouseId || !product.productId) return null;
+
+  return (
+    <Link className="mt-1 inline-block text-primary-700 hover:underline" to={routes.products.detail(product.productId)}>
+      {product.productName || 'Xem sản phẩm'}
+    </Link>
   );
 }

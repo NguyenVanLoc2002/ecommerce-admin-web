@@ -81,6 +81,7 @@ export function ReservationListPage() {
             filters={filters}
             onFiltersChange={setFilters}
             warehouses={warehouses}
+            actor={actor}
             allowUnknownWarehouse={access?.global ?? false}
           />
         )}

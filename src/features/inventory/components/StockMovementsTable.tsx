@@ -131,6 +131,7 @@ export function StockMovementsTable({
       {
         id: 'variant',
         header: 'SKU / Biến thể',
+        className: 'min-w-40',
         cell: ({ row }) => {
           const primaryLabel = row.original.variantName || row.original.sku || 'Không rõ biến thể';
           const secondaryLabel =
@@ -141,12 +142,13 @@ export function StockMovementsTable({
               <p className="text-sm font-medium text-gray-900">{primaryLabel}</p>
               <div className="mt-0.5 flex items-center gap-2">
                 {secondaryLabel && (
-                  <p className="font-mono text-xs text-gray-400">{secondaryLabel}</p>
+                  <p className="whitespace-nowrap font-mono text-xs text-gray-600">{secondaryLabel}</p>
                 )}
                 {!row.original.variantName && row.original.variantId && (
                   <CopyValueButton
                     value={row.original.variantId}
                     label="Sao chép ID"
+                    copiedLabel="Đã sao chép"
                     className="px-0 py-0 text-[11px] text-gray-400 hover:bg-transparent hover:text-gray-600"
                   />
                 )}
@@ -158,6 +160,7 @@ export function StockMovementsTable({
       {
         id: 'warehouse',
         header: 'Kho',
+        className: 'min-w-36',
         cell: ({ row }) => {
           const hasWarehouseName = Boolean(row.original.warehouseName);
           return (
@@ -169,6 +172,7 @@ export function StockMovementsTable({
                 <CopyValueButton
                   value={row.original.warehouseId}
                   label="Sao chép ID"
+                    copiedLabel="Đã sao chép"
                   className="px-0 py-0 text-[11px] text-gray-400 hover:bg-transparent hover:text-gray-600"
                 />
               )}
@@ -186,9 +190,16 @@ export function StockMovementsTable({
         ),
       },
       {
+        id: 'beforeOnHand',
+        header: 'Tồn trước',
+        headerClassName: 'whitespace-nowrap text-right',
+        className: 'text-right tabular-nums',
+        cell: ({ row: { original } }) => original.beforeOnHand ?? '—',
+      },
+      {
         id: 'quantity',
         header: 'Chênh lệch',
-        headerClassName: 'text-right',
+        headerClassName: 'whitespace-nowrap text-right',
         className: 'text-right tabular-nums',
         cell: ({ row }) => {
           const movement = row.original;
@@ -200,7 +211,7 @@ export function StockMovementsTable({
             : onHandDelta(movement);
           return (
             <div className="whitespace-nowrap">
-              {reservedChanged && <p className="text-xs text-gray-500">Giữ tồn</p>}
+              <p className="text-xs text-gray-500">{reservedChanged ? 'Giữ tồn' : 'Tồn thực tế'}</p>
               <span className="font-semibold">
                 {change === null ? '—' : change > 0 ? `+${change}` : change}
               </span>
@@ -209,22 +220,15 @@ export function StockMovementsTable({
         },
       },
       {
-        id: 'beforeOnHand',
-        header: 'Tồn trước',
-        headerClassName: 'text-right',
-        className: 'text-right tabular-nums',
-        cell: ({ row: { original } }) => original.beforeOnHand ?? '—',
-      },
-      {
         id: 'afterOnHand',
         header: 'Tồn sau',
-        headerClassName: 'text-right',
+        headerClassName: 'whitespace-nowrap text-right',
         className: 'text-right tabular-nums',
         cell: ({ row: { original } }) => (
           <>
             {original.afterOnHand ?? '—'}
             {hasInconsistentOnHandBalance(original, onHandDelta(original)) && (
-              <p className="text-xs text-warning-700">Snapshot không khớp số lượng đã ghi nhận</p>
+              <p className="min-w-36 text-xs text-warning-700">Snapshot không khớp số lượng đã ghi nhận</p>
             )}
           </>
         ),
@@ -244,16 +248,16 @@ export function StockMovementsTable({
         id: 'note',
         header: 'Ghi chú / Tham chiếu',
         cell: ({ row }) => (
-          <div className="min-w-28 max-w-52 break-words text-xs text-gray-600">
+          <div className="min-w-40 max-w-56 break-words text-xs text-gray-600">
             <p>{row.original.note ?? '—'}</p>
             {row.original.referenceId && (
               <div className="mt-1">
                 {row.original.referenceType === 'ORDER' && canReadOrders ? (
                   <Link className="text-primary-700 hover:underline" to={`${routes.orders.list}?keyword=${encodeURIComponent(row.original.referenceId)}`}>
-                    Đơn {row.original.referenceId}
+                    Đơn <span className="break-all font-mono">{row.original.referenceId}</span>
                   </Link>
                 ) : <span>{row.original.referenceType ?? 'Tham chiếu'} </span>}
-                <CopyValueButton value={row.original.referenceId} label="Sao chép mã tham chiếu" />
+                <CopyValueButton value={row.original.referenceId} label="Sao chép mã tham chiếu" copiedLabel="Đã sao chép" />
               </div>
             )}
           </div>
@@ -262,7 +266,8 @@ export function StockMovementsTable({
       {
         id: 'by',
         header: 'Người thực hiện',
-        cell: ({ row }) => <span className="text-xs text-gray-500">{row.original.createdBy}</span>,
+        className: 'whitespace-nowrap',
+        cell: ({ row }) => <span className="text-xs text-gray-600">{row.original.createdBy || '—'}</span>,
       },
     ],
     [canReadOrders],

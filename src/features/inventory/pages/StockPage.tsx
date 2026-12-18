@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { AdjustStockModal } from '../components/AdjustStockModal';
-import { ImportStockModal } from '../components/ImportStockModal';
+import { StockOperationModal } from '../components/StockOperationModal';
 import { InventoryFiltersDrawer } from '../components/InventoryFiltersDrawer';
 import { InventoryStockTable } from '../components/InventoryStockTable';
 import { InventoryCountModal } from '../components/InventoryCountModal';
@@ -13,9 +12,8 @@ import { useInventoryStock } from '../hooks/useInventoryStock';
 import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useStockMovements } from '../hooks/useStockMovements';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
-import { inventoryService, inventoryStockFilter } from '../services/inventoryService';
-import type { AdjustStockFormValues } from '../schemas/adjustStockSchema';
-import type { ImportStockFormValues } from '../schemas/importStockSchema';
+import { inventoryStockFilter } from '../services/inventoryService';
+import { identifyStockIntent, StockIntentError, submitStockIntent, withStockIntentLock } from '../utils/stockIntent';
 import type {
   InventoryStock,
   InventoryStockParams,
@@ -28,7 +26,6 @@ import { Button } from '@/shared/components/ui/Button';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { toast } from '@/shared/stores/uiStore';
-import { AppError } from '@/shared/types/api.types';
 import { cn } from '@/shared/utils/cn';
 
 type ActiveTab = 'stock' | 'movements';
@@ -64,13 +61,11 @@ export function StockPage() {
   const [countOpen, setCountOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [importOpen, setImportOpen] = useState(false);
-  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [operation, setOperation] = useState<'import' | 'adjust'>();
   const [stockFiltersOpen, setStockFiltersOpen] = useState(false);
   const [stockContext, setStockContext] = useState<InventoryStock | undefined>();
   const transactionInFlight = useRef(false);
-  const adjustmentAttempt = useRef<{ input: string; body: AdjustStockRequest; key: string }>();
-  const { actor, canExport, canImport, accessError, refreshAccess } = useInventoryExcelAccess(
+  const { actor, canExport, canImport, accessError, checkingAccess, refreshAccess } = useInventoryExcelAccess(
     true,
   );
   const canWrite = canImport;
@@ -171,85 +166,44 @@ export function StockPage() {
 
   const warehouses = warehouseData ?? [];
 
-  const closeImport = () => {
-    if (transactionInFlight.current) {
-      return;
+  const closeOperation = () => {
+    if (!transactionInFlight.current) {
+      setOperation(undefined);
+      setStockContext(undefined);
     }
-
-    adjustmentAttempt.current = undefined;
-    setImportOpen(false);
-    setStockContext(undefined);
-  };
-
-  const closeAdjust = () => {
-    if (transactionInFlight.current) {
-      return;
-    }
-
-    adjustmentAttempt.current = undefined;
-    setAdjustOpen(false);
-    setStockContext(undefined);
   };
 
   const openImport = (stock?: InventoryStock) => {
     setStockContext(stock);
-    setImportOpen(true);
+    setOperation('import');
   };
 
-  const openAdjust = (stock: InventoryStock) => {
+  const openAdjust = (stock?: InventoryStock) => {
     setStockContext(stock);
-    setAdjustOpen(true);
+    setOperation('adjust');
   };
 
-  const recordTransaction = async (request: AdjustStockRequest, onSuccess: () => void) => {
-    if (!canWrite || transactionInFlight.current) return;
-
+  const recordTransaction = async (request: AdjustStockRequest & { expectedVersion: number }) => {
+    if (!canWrite || !actor || transactionInFlight.current) {
+      throw new StockIntentError('Chưa thể gửi yêu cầu. Kiểm tra quyền tồn kho hoặc chờ giao dịch đang chạy.');
+    }
     transactionInFlight.current = true;
-    const { expectedVersion: selectedVersion, ...changes } = request;
-    const input = JSON.stringify(changes);
     try {
-      if (adjustmentAttempt.current?.input !== input) {
-        const expectedVersion = selectedVersion ??
-          (stockContext?.variantId === request.variantId && stockContext.warehouseId === request.warehouseId
-            ? stockContext.version
-            : (await inventoryService.getStockDetail(request.variantId, request.warehouseId)).version);
-        adjustmentAttempt.current = {
-          input,
-          body: { ...request, expectedVersion },
-          key: crypto.randomUUID(),
-        };
-      }
-      const { body, key } = adjustmentAttempt.current;
-      await adjustStock.mutateAsync({ body, key });
-    } catch (error) {
-      if (error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION') {
-        if (stockContext) {
-          try {
-            setStockContext(await inventoryService.getStockDetail(request.variantId, request.warehouseId));
-          } catch {
-            void refetchStock();
-          }
-        }
-        adjustmentAttempt.current = undefined;
-      }
-      throw error;
+      const identity = await identifyStockIntent(actor, request);
+      await withStockIntentLock(identity, () => submitStockIntent({
+        storage: window.localStorage,
+        identity,
+        request,
+        now: Date.now(),
+        makeKey: () => crypto.randomUUID(),
+        send: (body, key) => adjustStock.mutateAsync({ body, key }),
+      }));
     } finally {
       transactionInFlight.current = false;
     }
-    onSuccess();
+    toast.success(request.movementType === 'IMPORT' ? 'Đã xác nhận nhập kho.' : 'Đã xác nhận điều chỉnh tồn kho.');
+    closeOperation();
   };
-
-  const handleImport = (values: ImportStockFormValues, expectedVersion?: number) =>
-    recordTransaction({ ...values, expectedVersion, movementType: 'IMPORT' }, () => {
-      toast.success('Đã nhập kho.');
-      closeImport();
-    });
-
-  const handleAdjust = (values: AdjustStockFormValues) =>
-    recordTransaction(values, () => {
-      toast.success('Đã điều chỉnh tồn kho.');
-      closeAdjust();
-    });
 
   const tabs: { id: ActiveTab; label: string }[] = [
     { id: 'stock', label: 'Tồn theo kho' },
@@ -339,6 +293,9 @@ export function StockPage() {
               onHistory={(stock) => showTab('movements', stock)}
               warehouses={warehouses}
               onImportNew={() => openImport()}
+              onAdjustNew={() => openAdjust()}
+              checkingAccess={checkingAccess}
+              accessError={accessError}
               exportSelection={canExport ? { ids: selectedIds, setSelected } : undefined}
             />
           </>
@@ -389,47 +346,17 @@ export function StockPage() {
         onReset={resetStockFilters}
       />
 
-      <ImportStockModal
-        open={canWrite && importOpen}
-        onClose={closeImport}
-        context={
-          stockContext
-            ? {
-                warehouseId: stockContext.warehouseId,
-                warehouseName: stockContext.warehouseName,
-                variantId: stockContext.variantId,
-                variantSku: stockContext.sku,
-                variantName: stockContext.variantName,
-                onHand: stockContext.onHand,
-                reserved: stockContext.reserved,
-              }
-            : undefined
-        }
-        warehouses={warehouses}
-        isSubmitting={adjustStock.isPending}
-        onSubmit={handleImport}
-      />
-
-      <AdjustStockModal
-        open={canWrite && adjustOpen}
-        onClose={closeAdjust}
-        context={
-          stockContext
-            ? {
-                warehouseId: stockContext.warehouseId,
-                warehouseName: stockContext.warehouseName,
-                variantId: stockContext.variantId,
-                variantSku: stockContext.sku,
-                variantName: stockContext.variantName,
-                onHand: stockContext.onHand,
-                reserved: stockContext.reserved,
-              }
-            : undefined
-        }
-        warehouses={warehouses}
-        isSubmitting={adjustStock.isPending}
-        onSubmit={handleAdjust}
-      />
+      {canWrite && actor && operation && (
+        <StockOperationModal
+          key={`${actor}:${operation}:${stockContext?.id ?? 'new'}`}
+          mode={operation}
+          actor={actor}
+          context={stockContext}
+          warehouses={warehouses}
+          onClose={closeOperation}
+          onSubmit={recordTransaction}
+        />
+      )}
     </AdminLayout>
   );
 }

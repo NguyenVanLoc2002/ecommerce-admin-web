@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Download, PackageSearch, Filter } from 'lucide-react';
+import { Download, PackageSearch, Filter, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
@@ -9,6 +9,7 @@ import { StockRowActions } from './StockRowActions';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { Pagination } from '@/shared/components/table/Pagination';
+import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { Button } from '@/shared/components/ui/Button';
 import { Select } from '@/shared/components/ui/Select';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
@@ -34,12 +35,19 @@ interface InventoryStockTableProps {
   onImport: (stock: InventoryStock) => void;
   onAdjust: (stock: InventoryStock) => void;
   onImportNew: () => void;
+  onAdjustNew: () => void;
+  checkingAccess: boolean;
+  accessError: boolean;
   onHistory: (stock: InventoryStock) => void;
   warehouses: Warehouse[];
   exportSelection?: {
     ids: ReadonlySet<string>;
     setSelected: (ids: string[], selected: boolean) => void;
   };
+}
+
+function matchedWarehouseName(data: PaginatedResponse<InventoryStock> | undefined, id: string) {
+  return data?.items.find((row) => row.warehouseId === id)?.warehouseName ?? 'Kho đã chọn';
 }
 
 function AvailabilityCell({ value }: { value: number }) {
@@ -51,6 +59,19 @@ function AvailabilityCell({ value }: { value: number }) {
       )}
     >
       {value}
+    </span>
+  );
+}
+
+export function StockAvailabilityBadge({ stock }: { stock: Pick<InventoryStock, 'onHand' | 'reserved' | 'available'> }) {
+  const available = stock.available > 0;
+  const held = stock.available === 0 && stock.onHand > 0 && stock.reserved === stock.onHand;
+  return (
+    <span className={cn(
+      'inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium',
+      available ? 'bg-success-50 text-success-700' : held ? 'bg-warning-50 text-gray-700' : 'bg-danger-50 text-danger-700',
+    )}>
+      {available ? 'Còn khả dụng' : held ? 'Đang giữ toàn bộ' : 'Hết tồn'}
     </span>
   );
 }
@@ -69,12 +90,18 @@ export function InventoryStockTable({
   onImport,
   onAdjust,
   onImportNew,
+  onAdjustNew,
+  checkingAccess,
+  accessError,
   onHistory,
   warehouses,
   exportSelection,
 }: InventoryStockTableProps) {
   const canReadProduct = usePermission('products', 'read');
   const hasActiveFilters = activeFilterCount > 0;
+  const viewedWarehouse = filters.warehouseId
+    ? warehouses.find(({ id }) => id === filters.warehouseId)?.name ?? matchedWarehouseName(data, filters.warehouseId)
+    : null;
   const matchedProduct = data?.items.find(({ productId }) => productId === filters.productId);
   const matchedVariant = data?.items.find(({ variantId }) => variantId === filters.variantId);
   const chips: FilterChip[] = [];
@@ -121,6 +148,15 @@ export function InventoryStockTable({
           ]
         : []),
       {
+        id: 'warehouse',
+        header: 'Kho',
+        enableSorting: true,
+        sortField: 'warehouse.name',
+        cell: ({ row }) => (
+          <span className="text-sm text-gray-700">{row.original.warehouseName}</span>
+        ),
+      },
+      {
         id: 'product',
         header: 'Sản phẩm / Biến thể',
         cell: ({ row }) => (
@@ -128,25 +164,21 @@ export function InventoryStockTable({
             {canReadProduct ? (
               <Link className="font-medium text-primary-700 hover:underline" to={routes.products.detail(row.original.productId)}>{row.original.productName}</Link>
             ) : <span className="font-medium">{row.original.productName}</span>}
-            <p className="text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-1 text-xs text-gray-500">
               {canReadProduct ? (
                 <Link className="font-mono text-primary-700 hover:underline" to={routes.products.variants(row.original.productId)}>{row.original.sku}</Link>
               ) : <span className="font-mono">{row.original.sku}</span>}
-              {' - '}
-              {row.original.variantName}
-            </p>
+              <span>· {row.original.variantName}</span>
+              {row.original.sku && (
+                <CopyValueButton value={row.original.sku} label="Sao chép SKU" copiedLabel="Đã sao chép SKU" className="p-1 [&>span]:sr-only" />
+              )}
+            </div>
           </div>
         ),
       },
       {
-        id: 'warehouse',
-        header: 'Kho',
-        cell: ({ row }) => (
-          <span className="text-sm text-gray-700">{row.original.warehouseName}</span>
-        ),
-      },
-      {
         id: 'onHand',
+        enableSorting: true,
         header: 'Tồn thực tế',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
@@ -154,6 +186,7 @@ export function InventoryStockTable({
       },
       {
         id: 'reserved',
+        enableSorting: true,
         header: 'Đang giữ',
         headerClassName: 'text-right',
         className: 'text-right tabular-nums',
@@ -161,10 +194,16 @@ export function InventoryStockTable({
       },
       {
         id: 'available',
+        enableSorting: true,
         header: 'Khả dụng',
         headerClassName: 'text-right',
         className: 'text-right',
         cell: ({ row }) => <AvailabilityCell value={row.original.available} />,
+      },
+      {
+        id: 'status',
+        header: 'Trạng thái',
+        cell: ({ row }) => <StockAvailabilityBadge stock={row.original} />,
       },
       {
         id: 'updatedAt',
@@ -232,13 +271,22 @@ export function InventoryStockTable({
         }
         actions={
           canWrite && (
-            <Button size="sm" onClick={onImportNew} leftIcon={<Download className="h-4 w-4" />}>
-              Nhập kho
-            </Button>
+            <>
+              <Button variant="secondary" size="sm" onClick={onAdjustNew} leftIcon={<SlidersHorizontal className="h-4 w-4" />}>
+                Điều chỉnh tồn
+              </Button>
+              <Button size="sm" onClick={onImportNew} leftIcon={<Download className="h-4 w-4" />}>
+                Nhập kho
+              </Button>
+            </>
           )
         }
       />
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700" aria-label="Phạm vi và quyền tồn kho">
+        <p><strong>Kho đang xem:</strong> {viewedWarehouse ?? 'Tất cả kho trong kết quả'}</p>
+        <p><strong>Quyền:</strong> {accessError ? 'Chưa xác minh quyền ghi' : checkingAccess ? 'Đang kiểm tra quyền' : canWrite ? 'Đọc và ghi tồn kho' : 'Chỉ đọc tồn kho'}</p>
+      </div>
       <FilterChips resetLabel="Đặt lại bộ lọc" removeLabel={(label) => `Bỏ bộ lọc ${label}`} chips={chips} onRemove={(key) => onFiltersChange(key === 'productId' ? { productId: undefined, variantId: undefined } : { [key]: undefined })} onReset={onReset} />
       <DataTable
         sort={parseSortParam(filters.sort)}

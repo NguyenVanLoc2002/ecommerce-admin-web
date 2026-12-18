@@ -67,6 +67,9 @@ export function buildCrumbs(pathname: string, labels: Record<string, string> = {
   }
 
   segments.forEach((segment, index) => {
+    // The inventory parent and stock leaf have the same label. The existing
+    // section heading still gives this screen its place in the navigation.
+    if (index === 0 && segment === 'inventory' && segments[1] === 'stock') return;
     const path = '/' + segments.slice(0, index + 1).join('/');
     const overrideLabel = labels[path];
     const label = overrideLabel

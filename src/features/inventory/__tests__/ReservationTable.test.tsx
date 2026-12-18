@@ -30,10 +30,12 @@ describe('ReservationTable', () => {
       <ReservationTable {...props} errorMessage="Invalid filters" onRetry={undefined} />,
     );
 
-    for (const text of ['ID đơn hàng', 'ID biến thể', 'Kho', 'Trạng thái', 'Đặt lại bộ lọc']) {
+    for (const text of ['ID đơn hàng', 'Biến thể / SKU', 'Kho', 'Trạng thái', 'Đặt lại bộ lọc']) {
       expect(markup).toContain(text);
     }
     expect(markup).toContain('value="EXPIRED"');
+    expect(markup).not.toContain('name="variantId"');
+    expect(markup).toContain('Đây là màn hình chỉ đọc.');
     expect(markup).not.toContain('FULFILLED');
     expect(markup).toContain('Invalid filters');
   });
@@ -79,6 +81,8 @@ describe('ReservationTable', () => {
     expect(markup).toContain('>—</span>');
     expect(markup).toContain('>Hết hạn</span>');
     expect(markup).toContain('SKU-1');
+    expect(markup).toContain('Mã giữ tồn');
+    expect(markup).toContain('Xem giữ tồn legacy-hold');
     expect(markup).not.toContain('#null');
   });
 });

@@ -10,13 +10,14 @@ import { AppError } from '@/shared/types/api.types';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { ReservationListPage } from '../pages/ReservationListPage';
 
-const { getReservationAccess, getReservations } = vi.hoisted(() => ({
+const { getReservationAccess, getReservations, getStock } = vi.hoisted(() => ({
   getReservationAccess: vi.fn(),
   getReservations: vi.fn(),
+  getStock: vi.fn(),
 }));
 
 vi.mock('../services/inventoryService', () => ({
-  inventoryService: { getReservationAccess, getReservations },
+  inventoryService: { getReservationAccess, getReservations, getStock },
 }));
 vi.mock('../hooks/useWarehouseOptions', () => ({
   useWarehouseOptions: () => ({
@@ -122,6 +123,65 @@ describe('Inventory Reservations capability', () => {
     expect(container.querySelector('#reservation-warehouse')?.textContent).not.toContain(
       'Outside warehouse',
     );
+  });
+
+
+  it('searches by SKU through the server in an eligible warehouse and submits a variant ID', async () => {
+    getReservationAccess.mockResolvedValue({ global: false, warehouseIds: ['allowed-warehouse'] });
+    getReservations.mockResolvedValue(page);
+    getStock.mockResolvedValue({
+      ...page,
+      items: [
+        { variantId: 'variant-authorized', warehouseId: 'allowed-warehouse', sku: 'SKU-SAFE', variantName: 'M', productName: 'Áo' },
+        { variantId: 'variant-denied', warehouseId: 'outside-warehouse', sku: 'SKU-OUTSIDE', variantName: 'M', productName: 'Áo' },
+      ],
+    });
+    await render();
+    await waitForText('SCOPED-HOLD');
+
+    const open = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Tìm biến thể')!;
+    await act(() => Promise.resolve().then(() => open.click()));
+    expect(getStock).not.toHaveBeenCalled();
+    const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'SKU');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 325));
+    });
+    await vi.waitFor(() => expect(getStock).toHaveBeenCalledWith(expect.objectContaining({
+      keyword: 'SKU',
+      warehouseId: 'allowed-warehouse',
+    })));
+    await vi.waitFor(() => expect(document.body.textContent).toContain('SKU-SAFE'));
+    expect(document.body.textContent).not.toContain('SKU-OUTSIDE');
+    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('SKU-SAFE'))!;
+    await act(() => Promise.resolve().then(() => button.click()));
+    await vi.waitFor(() => expect(getReservations).toHaveBeenCalledWith(
+      expect.objectContaining({ variantId: 'variant-authorized' }), expect.anything(),
+    ));
+  });
+
+  it('keeps separate immutable holds when one order is served by two warehouses', async () => {
+    getReservationAccess.mockResolvedValue({ global: false, warehouseIds: ['allowed-warehouse', 'outside-warehouse'] });
+    getReservations.mockResolvedValue({
+      ...page,
+      items: [
+        { ...page.items[0], id: 'hold-a', orderId: 'same-order', warehouseName: 'Kho A' },
+        { ...page.items[0], id: 'hold-b', orderId: 'same-order', warehouseId: 'outside-warehouse', warehouseName: 'Kho B' },
+      ],
+      totalItems: 2,
+    });
+    await render();
+    await waitForText('Kho B');
+    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem giữ tồn hold-b"]')!;
+    await act(() => Promise.resolve().then(() => hold.click()));
+    const detail = document.querySelector('[role="dialog"]')!;
+    expect(detail.textContent).toContain('hold-b');
+    expect(detail.textContent).toContain('Kho B');
+    expect(detail.textContent).not.toContain('hold-a');
+    expect(detail.querySelector('a[href="/orders/same-order"]')).toBeTruthy();
+    expect(detail.querySelector('a[href="/warehouses?warehouseId=outside-warehouse"]')).toBeTruthy();
+    expect(detail.textContent).not.toContain('Giải phóng');
   });
 
   it('never requests rows or shows the link when direct navigation is denied', async () => {

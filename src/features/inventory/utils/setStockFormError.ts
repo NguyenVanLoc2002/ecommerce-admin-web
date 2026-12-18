@@ -6,7 +6,7 @@ import { getPhase3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 export function isStockTransactionOutcomeUnknown(error: unknown) {
   return (
     (isAxiosError(error) && (!error.response || error.response.status >= 500)) ||
-    (error instanceof AppError && error.code === 'INTERNAL_SERVER_ERROR')
+    (error instanceof AppError && ['INTERNAL_SERVER_ERROR', 'STOCK_RESULT_UNCONFIRMED', 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'IDEMPOTENCY_REPLAY_NOT_AVAILABLE', 'IDEMPOTENCY_KEY_CONFLICT'].includes(error.code))
   );
 }
 
@@ -18,7 +18,7 @@ export function setStockFormError<T extends FieldValues>(
   if (isStockTransactionOutcomeUnknown(error)) {
     setError('root.server', {
       message:
-        'Could not confirm the transaction. Check stock and movements before submitting again.',
+        'Chưa xác định kết quả giao dịch. Không gửi một giao dịch mới; kiểm tra lại đúng yêu cầu này hoặc đối chiếu lịch sử biến động.',
     });
     return;
   }
