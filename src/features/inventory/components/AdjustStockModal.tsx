@@ -71,7 +71,10 @@ export function AdjustStockModal({
   useEffect(() => {
     if (open && !busy && quantityError) form.setFocus('quantity');
   }, [open, busy, quantityError, form]);
-  const quantity = form.watch('quantity');
+  const quantity = Number(form.watch('quantity'));
+  const quantityWithinRange = Number.isInteger(quantity) &&
+    quantity >= -2147483648 && quantity <= 2147483647 &&
+    (movementType === 'ADJUST' ? quantity !== 0 : quantity > 0);
   const { warehouseId, variantId } = context ?? {};
 
   useEffect(() => {
@@ -191,7 +194,7 @@ export function AdjustStockModal({
             {context?.onHand !== undefined && context.reserved !== undefined && (
               <p className="rounded-md bg-gray-50 px-4 py-3 text-sm tabular-nums text-gray-700">
                 Tồn thực tế {context.onHand}
-                {Number.isFinite(quantity) && quantity !== 0 && ` → ${context.onHand + (movementType === 'EXPORT' ? -quantity : quantity)}`}
+                {quantityWithinRange && ` → ${context.onHand + (movementType === 'EXPORT' ? -quantity : quantity)}`}
                 {' · '}Đang giữ {context.reserved}
               </p>
             )}

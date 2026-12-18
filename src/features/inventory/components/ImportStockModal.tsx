@@ -65,7 +65,7 @@ export function ImportStockModal({
   useEffect(() => {
     if (open && !busy && quantityError) form.setFocus('quantity');
   }, [open, busy, quantityError, form]);
-  const quantity = form.watch('quantity');
+  const quantity = Number(form.watch('quantity'));
   const { warehouseId, variantId } = context ?? {};
   const selectedWarehouse = form.watch('warehouseId');
   const selectedVariant = form.watch('variantId');
@@ -195,7 +195,7 @@ export function ImportStockModal({
             {balances?.onHand !== undefined && balances.reserved !== undefined && (
               <p className="rounded-md bg-gray-50 px-4 py-3 text-sm tabular-nums text-gray-700">
                 Tồn thực tế {balances.onHand}
-                {Number.isFinite(quantity) && quantity !== 0 && ` → ${balances.onHand + quantity}`}
+                {Number.isInteger(quantity) && quantity > 0 && quantity <= 2147483647 && ` → ${balances.onHand + quantity}`}
                 {' · '}Đang giữ {balances.reserved}
               </p>
             )}
