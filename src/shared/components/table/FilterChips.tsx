@@ -13,9 +13,18 @@ interface FilterChipsProps {
   onRemove: (key: string) => void;
   onReset: () => void;
   className?: string;
+  resetLabel?: string;
+  removeLabel?: (label: string) => string;
 }
 
-export function FilterChips({ chips, onRemove, onReset, className }: FilterChipsProps) {
+export function FilterChips({
+  chips,
+  onRemove,
+  onReset,
+  className,
+  resetLabel = 'Reset filters',
+  removeLabel = (label) => `Remove ${label} filter`,
+}: FilterChipsProps) {
   if (chips.length === 0) return null;
 
   return (
@@ -29,7 +38,7 @@ export function FilterChips({ chips, onRemove, onReset, className }: FilterChips
           <button
             type="button"
             onClick={() => onRemove(chip.key)}
-            aria-label={`Remove ${chip.label} filter`}
+            aria-label={removeLabel(chip.label)}
             className="ml-0.5 rounded-full p-0.5 hover:text-primary-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
           >
             <X className="h-3 w-3" />
@@ -37,7 +46,7 @@ export function FilterChips({ chips, onRemove, onReset, className }: FilterChips
         </span>
       ))}
       <Button variant="ghost" size="sm" onClick={onReset} className="text-xs text-gray-500">
-        Reset filters
+        {resetLabel}
       </Button>
     </div>
   );

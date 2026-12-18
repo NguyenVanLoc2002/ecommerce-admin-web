@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/constants/queryKeys';
+import { inventoryService } from '../services/inventoryService';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
@@ -27,7 +30,7 @@ interface ImportStockModalProps {
   context?: ImportStockContext;
   warehouses: Warehouse[];
   isSubmitting: boolean;
-  onSubmit: (values: ImportStockFormValues) => Promise<void>;
+  onSubmit: (values: ImportStockFormValues, expectedVersion?: number) => Promise<void>;
 }
 
 export function ImportStockModal({
@@ -59,6 +62,16 @@ export function ImportStockModal({
   const busy = isSubmitting || form.formState.isSubmitting;
   const quantity = form.watch('quantity');
   const { warehouseId, variantId } = context ?? {};
+  const selectedWarehouse = form.watch('warehouseId');
+  const selectedVariant = form.watch('variantId');
+  const canLookUp = Boolean(open && !hasContext && selectedWarehouse && selectedVariant);
+  const stock = useQuery({
+    queryKey: [...queryKeys.inventory.all, 'stock-detail', selectedVariant, selectedWarehouse],
+    queryFn: () => inventoryService.getStockDetail(selectedVariant, selectedWarehouse),
+    enabled: canLookUp,
+    refetchOnMount: 'always',
+  });
+  const balances = hasContext ? context : stock.data;
 
   useEffect(() => {
     if (!open) return;
@@ -101,7 +114,7 @@ export function ImportStockModal({
           <Button variant="secondary" onClick={handleClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" form="import-stock-form" isLoading={busy}>
+          <Button type="submit" form="import-stock-form" isLoading={busy} disabled={canLookUp && (!stock.isSuccess || stock.isFetching)}>
             {busy ? 'Đang nhập…' : 'Xác nhận nhập kho'}
           </Button>
         </>
@@ -117,8 +130,9 @@ export function ImportStockModal({
             }
 
             void form.handleSubmit(async (values) => {
+              if (!hasContext && (!stock.isSuccess || stock.isFetching)) return;
               try {
-                await onSubmit(values);
+                await onSubmit(values, hasContext ? undefined : stock.data?.version);
               } catch (error) {
                 setStockFormError(
                   error,
@@ -166,11 +180,18 @@ export function ImportStockModal({
               </>
             )}
 
-            {context?.onHand !== undefined && context.reserved !== undefined && (
+            {canLookUp && stock.isFetching && <p role="status" className="text-sm">Đang tải số tồn hiện tại…</p>}
+            {canLookUp && stock.isError && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert" className="text-sm text-danger-600">Không thể tải số tồn của biến thể tại kho đã chọn.</p>
+                <Button type="button" variant="secondary" size="sm" onClick={() => void stock.refetch()}>Thử lại</Button>
+              </div>
+            )}
+            {balances?.onHand !== undefined && balances.reserved !== undefined && (
               <p className="rounded-md bg-gray-50 px-4 py-3 text-sm tabular-nums text-gray-700">
-                Tồn thực tế {context.onHand}
-                {Number.isFinite(quantity) && quantity !== 0 && ` → ${context.onHand + quantity}`}
-                {' · '}Đang giữ {context.reserved}
+                Tồn thực tế {balances.onHand}
+                {Number.isFinite(quantity) && quantity !== 0 && ` → ${balances.onHand + quantity}`}
+                {' · '}Đang giữ {balances.reserved}
               </p>
             )}
             <FormField

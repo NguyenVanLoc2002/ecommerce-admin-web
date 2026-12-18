@@ -205,16 +205,17 @@ export function StockPage() {
     if (!canWrite || transactionInFlight.current) return;
 
     transactionInFlight.current = true;
-    const input = JSON.stringify(request);
+    const { expectedVersion: selectedVersion, ...changes } = request;
+    const input = JSON.stringify(changes);
     try {
       if (adjustmentAttempt.current?.input !== input) {
-        const current = stockContext?.variantId === request.variantId &&
-          stockContext.warehouseId === request.warehouseId
-          ? stockContext
-          : await inventoryService.getStockDetail(request.variantId, request.warehouseId);
+        const expectedVersion = selectedVersion ??
+          (stockContext?.variantId === request.variantId && stockContext.warehouseId === request.warehouseId
+            ? stockContext.version
+            : (await inventoryService.getStockDetail(request.variantId, request.warehouseId)).version);
         adjustmentAttempt.current = {
           input,
-          body: { ...request, expectedVersion: current.version },
+          body: { ...request, expectedVersion },
           key: crypto.randomUUID(),
         };
       }
@@ -238,8 +239,8 @@ export function StockPage() {
     onSuccess();
   };
 
-  const handleImport = (values: ImportStockFormValues) =>
-    recordTransaction({ ...values, movementType: 'IMPORT' }, () => {
+  const handleImport = (values: ImportStockFormValues, expectedVersion?: number) =>
+    recordTransaction({ ...values, expectedVersion, movementType: 'IMPORT' }, () => {
       toast.success('Đã nhập kho.');
       closeImport();
     });

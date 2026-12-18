@@ -178,6 +178,7 @@ export function InventoryStockTable({
         id: 'actions',
         header: 'Thao tác',
         className: 'w-14 text-right',
+        headerClassName: 'whitespace-nowrap',
         cell: ({ row: { original } }) => (
           <StockRowActions
             sku={original.sku}
@@ -222,7 +223,7 @@ export function InventoryStockTable({
                 </span>
               )}
             </Button>
-            {hasActiveFilters && (
+            {hasActiveFilters && chips.length === 0 && (
               <Button variant="ghost" size="sm" onClick={onReset}>
                 Đặt lại bộ lọc
               </Button>
@@ -238,7 +239,7 @@ export function InventoryStockTable({
         }
       />
 
-      <FilterChips chips={chips} onRemove={(key) => onFiltersChange(key === 'productId' ? { productId: undefined, variantId: undefined } : { [key]: undefined })} onReset={onReset} />
+      <FilterChips resetLabel="Đặt lại bộ lọc" removeLabel={(label) => `Bỏ bộ lọc ${label}`} chips={chips} onRemove={(key) => onFiltersChange(key === 'productId' ? { productId: undefined, variantId: undefined } : { [key]: undefined })} onReset={onReset} />
       <DataTable
         sort={parseSortParam(filters.sort)}
         onSortChange={(sort) => onFiltersChange({ sort: buildSortParam(sort), page: 0 })}
