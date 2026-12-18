@@ -57,7 +57,9 @@ describe('StockMovementsTable', () => {
   it('keeps backend balances visible and flags inconsistent historical data', () => {
     const markup = renderMovement({ ...movement, afterOnHand: 10, afterAvailable: 6 });
     expect(markup).toContain('>-1</span>');
-    expect(markup.match(/>10<\/td>/g)).toHaveLength(2);
+    const cells = new DOMParser().parseFromString(markup, 'text/html').querySelectorAll('tbody td');
+    expect(cells[5].textContent).toBe('10');
+    expect(cells[6].textContent).toContain('10');
     expect(markup).toContain('Snapshot không khớp số lượng đã ghi nhận');
   });
 
