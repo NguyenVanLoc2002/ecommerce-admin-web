@@ -10,14 +10,18 @@ import { AppError } from '@/shared/types/api.types';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { ReservationListPage } from '../pages/ReservationListPage';
 
-const { getReservationAccess, getReservations, getStock } = vi.hoisted(() => ({
+const { getReservationAccess, getReservations, getStock, getPermissions } = vi.hoisted(() => ({
   getReservationAccess: vi.fn(),
   getReservations: vi.fn(),
   getStock: vi.fn(),
+  getPermissions: vi.fn(),
 }));
 
 vi.mock('../services/inventoryService', () => ({
   inventoryService: { getReservationAccess, getReservations, getStock },
+}));
+vi.mock('../services/inventoryExcelService', () => ({
+  inventoryExcelService: { getPermissions },
 }));
 vi.mock('../hooks/useWarehouseOptions', () => ({
   useWarehouseOptions: () => ({
@@ -87,6 +91,10 @@ async function waitForText(value: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  getPermissions.mockResolvedValue({
+    active: true,
+    permissions: [{ code: 'inventory.read', allowed: true }, { code: 'product.read', allowed: false }],
+  });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   notifyManager.setNotifyFunction((notify) => act(notify));
   useAuthStore.setState({
@@ -159,6 +167,59 @@ describe('Inventory Reservations capability', () => {
     await vi.waitFor(() => expect(getReservations).toHaveBeenCalledWith(
       expect.objectContaining({ variantId: 'variant-authorized' }), expect.anything(),
     ));
+  });
+
+  it.each([false, true])('uses authorized visible reservation SKUs without inventory access (grant revoked during search=%s)', async (global) => {
+    getReservationAccess.mockResolvedValue({ global, warehouseIds: ['allowed-warehouse'] });
+    getReservations.mockResolvedValue(page);
+    getStock.mockRejectedValue(forbidden);
+    if (!global) getPermissions.mockResolvedValue({
+      active: true,
+      permissions: [{ code: 'inventory.read', allowed: false }, { code: 'product.read', allowed: true }],
+    });
+    await render();
+    await waitForText('SCOPED-HOLD');
+    const open = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Tìm biến thể')!;
+    await act(() => Promise.resolve().then(() => open.click()));
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const input = dialog.querySelector<HTMLInputElement>('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'sku');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 325));
+    });
+    const result = await vi.waitFor(() => {
+      const button = [...dialog.querySelectorAll('button')].find((item) => item.textContent === 'SKU-1');
+      expect(button).toBeTruthy();
+      return button!;
+    });
+    expect(dialog.textContent).toContain('trang đang xem');
+    expect(getStock).toHaveBeenCalledTimes(global ? 1 : 0);
+    await act(() => Promise.resolve().then(() => result.click()));
+    await vi.waitFor(() => expect(getReservations).toHaveBeenCalledWith(
+      expect.objectContaining({ variantId: 'variant' }), expect.anything(),
+    ));
+  });
+
+  it('links an authorized product from the exact inventory list row only after opening a reservation', async () => {
+    useAuthStore.setState({ role: 'ADMIN', user: { email: actor, roles: ['ADMIN'] } });
+    getPermissions.mockResolvedValue({
+      active: true,
+      permissions: [{ code: 'inventory.read', allowed: true }, { code: 'product.read', allowed: true }],
+    });
+    getReservationAccess.mockResolvedValue({ global: true, warehouseIds: ['allowed-warehouse'] });
+    getReservations.mockResolvedValue(page);
+    getStock.mockResolvedValue({ ...page, items: [{
+      variantId: 'variant', warehouseId: 'allowed-warehouse', productId: 'product', productName: 'Sản phẩm mẫu',
+    }] });
+    await render();
+    await waitForText('SCOPED-HOLD');
+    expect(getStock).not.toHaveBeenCalled();
+    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem giữ tồn hold"]')!;
+    await act(() => Promise.resolve().then(() => hold.click()));
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"] a[href="/products/product"]')).not.toBeNull());
+    expect(getStock).toHaveBeenCalledTimes(1);
+    expect(getStock).toHaveBeenCalledWith({ variantId: 'variant', warehouseId: 'allowed-warehouse', page: 0, size: 1 });
   });
 
   it('keeps separate immutable holds when one order is served by two warehouses', async () => {

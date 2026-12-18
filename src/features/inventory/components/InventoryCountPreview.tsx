@@ -38,6 +38,7 @@ function CountSummary({ summary }: { summary: InventoryCountSummary }) {
 
 const COLUMN_LABELS = [
   'Dòng XLSX',
+  'Trạng thái',
   'Mã kho',
   'SKU',
   'Tồn trước',
@@ -47,7 +48,7 @@ const COLUMN_LABELS = [
   'Tồn sau',
   'Khả dụng sau',
   'Lý do',
-  'Kết quả / Lỗi',
+  'Chi tiết lỗi',
 ];
 
 const ERROR_LABELS: Record<string, string> = {
@@ -67,10 +68,27 @@ const ERROR_LABELS: Record<string, string> = {
   WAREHOUSE_OUT_OF_SCOPE: 'Kho ngoài phạm vi truy cập',
 };
 
-function rowResult(status: InventoryCountJob['status'], delta: number | undefined) {
+const FIELD_LABELS: Record<string, string> = {
+  row: 'Dòng kiểm kê',
+  warehouse_code: 'Mã kho',
+  warehouse_name: 'Tên kho',
+  sku: 'SKU',
+  inventory_id: 'ID tồn kho',
+  variant_id: 'ID biến thể',
+  warehouse_id: 'ID kho',
+  on_hand: 'Tồn thực tế',
+  reserved: 'Đang giữ',
+  available: 'Khả dụng',
+  stock_version: 'Phiên bản tồn kho',
+  counted_on_hand: 'Số kiểm đếm',
+  reason: 'Lý do',
+};
+
+function rowResult(status: InventoryCountJob['status'], delta: number | undefined, hasErrors: boolean) {
+  if (hasErrors) return 'Lỗi';
+  if (delta === 0) return 'Không đổi';
   if (status === 'CONFLICT') return 'Chưa áp dụng';
   if (delta == null) return 'Chưa có dữ liệu';
-  if (delta === 0) return 'Không đổi';
   return status === 'COMMITTED' ? 'Đã áp dụng' : 'Hợp lệ';
 }
 
@@ -142,6 +160,9 @@ export function InventoryCountPreview({
                 {data.items.map(({ source, before, after, delta, errors }) => (
                   <tr key={source.row} className="align-top">
                     <td className="px-3 py-2">{source.row}</td>
+                    <td className={`whitespace-nowrap px-3 py-2 font-medium${errors.length ? ' text-danger-700' : ''}`}>
+                      {rowResult(job.status, delta, !!errors.length)}
+                    </td>
                     <td className="px-3 py-2">{source.warehouseCode ?? '—'}</td>
                     <td className="px-3 py-2 font-mono">{source.sku ?? '—'}</td>
                     <td className="px-3 py-2">{before?.onHand ?? '—'}</td>
@@ -156,12 +177,12 @@ export function InventoryCountPreview({
                     <td className="whitespace-nowrap px-3 py-2">
                       {errors.map(({ column, code }, index) => (
                         <p key={`${column}-${code}-${index}`} className="text-danger-700">
-                          <span className="font-mono">{column}</span>
+                          <span title={column}>{Object.prototype.hasOwnProperty.call(FIELD_LABELS, column) ? FIELD_LABELS[column] : column}</span>
                           {' · '}
-                          {Object.prototype.hasOwnProperty.call(ERROR_LABELS, code) ? ERROR_LABELS[code] : code}
+                          {Object.prototype.hasOwnProperty.call(ERROR_LABELS, code) ? ERROR_LABELS[code] : `Lỗi chưa phân loại (${code})`}
                         </p>
                       ))}
-                      {!errors.length && rowResult(job.status, delta)}
+                      {!errors.length && <span aria-hidden="true">—</span>}
                     </td>
                   </tr>
                 ))}

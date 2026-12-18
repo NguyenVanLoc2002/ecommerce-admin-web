@@ -152,6 +152,19 @@ describe('Wave 2 XLSX count wizard', () => {
     expect(button('Tải tệp kết quả')).toBeDefined();
   });
 
+  it('labels unchanged rows separately from valid and applied rows', async () => {
+    service.getCountRows.mockResolvedValue({
+      ...asPage(row), items: [row, { ...row, source: { ...row.source, row: 3 }, delta: 0 }],
+    });
+    await render(<CountHarness initial={batchId} />);
+    const visibleStatuses = () => Array.from(dialog().querySelectorAll('tbody td:nth-child(2)'),
+      (cell) => cell.textContent?.trim());
+    await vi.waitFor(() => expect(visibleStatuses()).toEqual(['Hợp lệ', 'Không đổi']));
+    await click('Xem lại lô kiểm kê');
+    await click('Xác nhận kiểm kê');
+    await vi.waitFor(() => expect(visibleStatuses()).toEqual(['Đã áp dụng', 'Không đổi']));
+  });
+
   it('never offers commit for invalid workbook rows and retains their outcome', async () => {
     service.getCountJob.mockResolvedValue({
       ...ready, status: 'INVALID', summary: { ...ready.summary, errors: 1, increases: 0 },
@@ -160,7 +173,9 @@ describe('Wave 2 XLSX count wizard', () => {
       ...asPage(row), items: [{ ...row, errors: [{ column: 'stock_version', code: 'STALE_STOCK' }] }],
     });
     await render(<CountHarness initial={batchId} />);
-    await vi.waitFor(() => expect(dialog().textContent).toContain('stock_version'));
+    await vi.waitFor(() => expect(dialog().textContent).toContain('Phiên bản tồn kho · Phiên bản tồn đã thay đổi'));
+    expect(dialog().querySelector('[title="stock_version"]')?.textContent).toBe('Phiên bản tồn kho');
+    expect(dialog().querySelector('tbody tr td:nth-child(2)')?.textContent?.trim()).toBe('Lỗi');
     step(3);
     expect(dialog().textContent).toContain('Chưa ghi tồn');
     expect(button('Xem lại lô kiểm kê')).toBeUndefined();

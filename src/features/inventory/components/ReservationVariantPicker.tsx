@@ -6,23 +6,36 @@ import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { queryKeys } from '@/constants/queryKeys';
+import { AppError } from '@/shared/types/api.types';
 import { inventoryService } from '../services/inventoryService';
-import type { InventoryStock, Warehouse } from '../types/inventory.types';
+import type { Reservation, Warehouse } from '../types/inventory.types';
+
+interface VariantOption {
+  variantId: string;
+  sku: string;
+  variantName?: string | null;
+  productName?: string;
+}
+
+const NO_RESERVATIONS: readonly Reservation[] = [];
 
 interface ReservationVariantPickerProps {
   actor?: string | null;
   warehouses: Pick<Warehouse, 'id' | 'name'>[];
   globalAccess: boolean;
+  canSearchInventory: boolean;
   warehouseId?: string;
-  onChoose: (row: InventoryStock) => void;
+  visibleReservations?: readonly Reservation[];
+  onChoose: (row: VariantOption) => void;
   onClose: () => void;
 }
 
 export function ReservationVariantPicker({
-  actor, warehouses, globalAccess, warehouseId, onChoose, onClose,
+  actor, warehouses, globalAccess, canSearchInventory, warehouseId, visibleReservations = NO_RESERVATIONS, onChoose, onClose,
 }: ReservationVariantPickerProps) {
   const id = useId();
   const [term, setTerm] = useState('');
+  const [inventorySearchDenied, setInventorySearchDenied] = useState(false);
   const [scope, setScope] = useState(
     warehouses.some((warehouse) => warehouse.id === warehouseId)
       ? warehouseId ?? ''
@@ -32,28 +45,53 @@ export function ReservationVariantPicker({
   const scopedWarehouse = warehouses.some(({ id }) => id === scope) ? scope : '';
   const eligible = globalAccess || Boolean(scopedWarehouse);
   const ready = eligible && keyword.length >= 2;
+  const usesInventorySearch = canSearchInventory && !inventorySearchDenied;
   const search = useQuery({
     queryKey: [...queryKeys.inventory.all, 'reservation-variant-picker', actor, scopedWarehouse, keyword],
-    queryFn: () => inventoryService.getStock({
-      keyword,
-      warehouseId: scopedWarehouse || undefined,
-      page: 0,
-      size: 20,
-      sort: 'updatedAt,desc',
-    }),
-    enabled: Boolean(actor && ready),
+    queryFn: async () => {
+      try {
+        return await inventoryService.getStock({
+          keyword,
+          warehouseId: scopedWarehouse || undefined,
+          page: 0,
+          size: 20,
+          sort: 'updatedAt,desc',
+        });
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'FORBIDDEN') setInventorySearchDenied(true);
+        throw error;
+      }
+    },
+    enabled: Boolean(actor && usesInventorySearch && ready),
     retry: false,
     gcTime: 0,
   });
-  const variants = new Map<string, InventoryStock>();
-  for (const row of search.data?.items ?? []) {
-    if ((!scopedWarehouse || row.warehouseId === scopedWarehouse) && !variants.has(row.variantId)) {
-      variants.set(row.variantId, row);
+  const variants = new Map<string, VariantOption>();
+  if (usesInventorySearch) {
+    for (const row of search.data?.items ?? []) {
+      if ((!scopedWarehouse || row.warehouseId === scopedWarehouse) && !variants.has(row.variantId)) {
+        variants.set(row.variantId, row);
+      }
+    }
+  } else if (ready) {
+    // Reserved rows were already authorized by the server. Warehouse-scoped
+    // reservation access does not imply the global inventory.read grant.
+    const needle = keyword.toLocaleLowerCase('vi');
+    for (const row of visibleReservations) {
+      if (!row.variantId || (scopedWarehouse && row.warehouseId !== scopedWarehouse) || variants.has(row.variantId)) continue;
+      if (![row.variantSku, row.variantName].some((value) => value?.toLocaleLowerCase('vi').includes(needle))) continue;
+      variants.set(row.variantId, {
+        variantId: row.variantId,
+        sku: row.variantSku || row.variantId,
+        variantName: row.variantName,
+      });
     }
   }
 
   return (
-    <Drawer open onClose={onClose} title="Tìm biến thể / SKU" description="Chọn một biến thể từ dữ liệu tồn kho để lọc bản ghi giữ tồn.">
+    <Drawer open onClose={onClose} title="Tìm biến thể / SKU" description={usesInventorySearch
+      ? 'Chọn một biến thể từ dữ liệu tồn kho để lọc bản ghi giữ tồn.'
+      : 'Chỉ tìm trong các bản ghi giữ tồn ở trang đang xem. Có thể đổi kho hoặc trang để tìm thêm.'}>
       <div className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-warehouse`} className="text-sm font-medium text-gray-700">Kho để tìm biến thể</label>
@@ -68,7 +106,7 @@ export function ReservationVariantPicker({
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-keyword`} className="text-sm font-medium text-gray-700">SKU, tên biến thể hoặc sản phẩm</label>
+          <label htmlFor={`${id}-keyword`} className="text-sm font-medium text-gray-700">{usesInventorySearch ? 'SKU, tên biến thể hoặc sản phẩm' : 'SKU hoặc tên biến thể'}</label>
           <Input
             id={`${id}-keyword`}
             type="search"
@@ -80,8 +118,8 @@ export function ReservationVariantPicker({
         </div>
         {!eligible ? <p className="text-sm text-gray-600">Chọn kho trong phạm vi được cấp quyền trước khi tìm.</p>
           : !ready ? <p className="text-sm text-gray-600">Nhập ít nhất hai ký tự để tìm.</p>
-            : term.trim() !== keyword || search.isFetching ? <p role="status" className="text-sm text-gray-600">Đang tìm biến thể…</p>
-              : search.isError ? (
+            : term.trim() !== keyword || (usesInventorySearch && search.isFetching) ? <p role="status" className="text-sm text-gray-600">Đang tìm biến thể…</p>
+              : usesInventorySearch && search.isError ? (
                 <div className="space-y-2">
                   <p role="alert" className="text-sm text-danger-700">Không thể tìm biến thể trong kho đã chọn.</p>
                   <Button variant="secondary" size="sm" onClick={() => void search.refetch()}>Thử lại</Button>
@@ -103,7 +141,7 @@ export function ReservationVariantPicker({
                         </li>
                       ))}
                     </ul>
-                    {search.data?.hasNext && <p className="text-xs text-gray-600">Còn kết quả. Hãy nhập SKU hoặc tên cụ thể hơn.</p>}
+                    {usesInventorySearch && search.data?.hasNext && <p className="text-xs text-gray-600">Còn kết quả. Hãy nhập SKU hoặc tên cụ thể hơn.</p>}
                   </div>
                 )}
       </div>

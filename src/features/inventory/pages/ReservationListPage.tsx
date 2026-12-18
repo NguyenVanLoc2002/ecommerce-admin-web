@@ -5,6 +5,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { AppError } from '@/shared/types/api.types';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useReservationAccess } from '../hooks/useReservationAccess';
 import { useReservations } from '../hooks/useReservations';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
@@ -31,6 +32,7 @@ export function ReservationListPage() {
     refetch: recheckAccess,
   } = useReservationAccess();
   const canRead = Boolean(access && !accessError);
+  const { canReadInventory, canReadProducts } = useInventoryExcelAccess(canRead);
   const reservations = useReservations(filters, actor, accessError ? null : (access ?? null));
   const { data: warehouseData } = useWarehouseOptions(canRead);
   const denied = reservations.data === null;
@@ -82,6 +84,8 @@ export function ReservationListPage() {
             onFiltersChange={setFilters}
             warehouses={warehouses}
             actor={actor}
+            canReadInventory={canReadInventory}
+            canReadProducts={canReadProducts}
             allowUnknownWarehouse={access?.global ?? false}
           />
         )}

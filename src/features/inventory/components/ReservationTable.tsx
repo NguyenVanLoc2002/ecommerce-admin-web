@@ -53,6 +53,8 @@ interface ReservationTableProps {
   onFiltersChange: (updates: Partial<ReservationParams>) => void;
   warehouses: Pick<Warehouse, 'id' | 'name'>[];
   allowUnknownWarehouse?: boolean;
+  canReadInventory?: boolean;
+  canReadProducts?: boolean;
   actor?: string | null;
 }
 
@@ -66,6 +68,8 @@ export function ReservationTable({
   onFiltersChange,
   warehouses,
   allowUnknownWarehouse = true,
+  canReadInventory = false,
+  canReadProducts = false,
   actor,
 }: ReservationTableProps) {
   const [selectedId, setSelectedId] = useState<string>();
@@ -73,7 +77,6 @@ export function ReservationTable({
   const [selectedVariantLabel, setSelectedVariantLabel] = useState<{ id: string; sku: string }>();
   const selected = data?.items.find(({ id }) => id === selectedId);
   const canReadOrder = usePermission('orders', 'read');
-  const canReadInventory = usePermission('inventory', 'read');
   const canReadWarehouses = usePermission('warehouses', 'read');
   const matchedVariant = data?.items.find(({ variantId }) => variantId === filters.variantId);
   const activeVariantLabel = matchedVariant?.variantSku
@@ -200,7 +203,9 @@ export function ReservationTable({
           actor={actor}
           warehouses={warehouses}
           globalAccess={allowUnknownWarehouse}
+          canSearchInventory={canReadInventory}
           warehouseId={filters.warehouseId}
+          visibleReservations={!isLoading && !errorMessage ? data?.items : undefined}
           onClose={() => setVariantPickerOpen(false)}
           onChoose={(row) => {
             setSelectedVariantLabel({ id: row.variantId, sku: row.sku });
@@ -254,7 +259,7 @@ export function ReservationTable({
                   </Link>
                 ) : selected.variantSku ?? selected.variantId}
                 {selected.variantName && <p className="text-gray-600">{selected.variantName}</p>}
-                {actor && selected.warehouseId && (allowUnknownWarehouse || warehouses.some(({ id }) => id === selected.warehouseId)) && (
+                {canReadInventory && canReadProducts && actor && selected.variantId && selected.warehouseId && (allowUnknownWarehouse || warehouses.some(({ id }) => id === selected.warehouseId)) && (
                   <ReservationProductLink actor={actor} variantId={selected.variantId} warehouseId={selected.warehouseId} />
                 )}
               </dd>
@@ -385,18 +390,18 @@ function ReservationProductLink({ actor, variantId, warehouseId }: {
   variantId: string;
   warehouseId: string;
 }) {
-  const canReadProducts = usePermission('products', 'read');
-  const canReadInventory = usePermission('inventory', 'read');
-  const canResolveProduct = Boolean(canReadProducts && canReadInventory && variantId);
   const stock = useQuery({
     queryKey: [...queryKeys.inventory.all, 'reservation-product', actor, variantId, warehouseId],
-    queryFn: () => inventoryService.getStockDetail(variantId, warehouseId),
-    enabled: canResolveProduct,
+    // The inventory detail contract omits productId; the list projection
+    // includes it and supports filtering by this exact stock pair.
+    queryFn: () => inventoryService.getStock({ variantId, warehouseId, page: 0, size: 1 }),
     retry: false,
     gcTime: 0,
   });
-  const product = canResolveProduct && !stock.isError ? stock.data : undefined;
-  if (product?.variantId !== variantId || product.warehouseId !== warehouseId || !product.productId) return null;
+  const product = !stock.isError
+    ? stock.data?.items.find((row) => row.variantId === variantId && row.warehouseId === warehouseId)
+    : undefined;
+  if (!product?.productId) return null;
 
   return (
     <Link className="mt-1 inline-block text-primary-700 hover:underline" to={routes.products.detail(product.productId)}>
