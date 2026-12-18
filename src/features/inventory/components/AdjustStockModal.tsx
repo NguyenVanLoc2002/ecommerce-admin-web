@@ -65,7 +65,8 @@ export function AdjustStockModal({
 
   const movementType = form.watch('movementType');
 
-  const busy = isSubmitting || form.formState.isSubmitting;
+  const { isDirty, isSubmitting: isFormSubmitting } = form.formState;
+  const busy = isSubmitting || isFormSubmitting;
   const quantityError = form.formState.errors.quantity?.message;
   useEffect(() => {
     if (open && !busy && quantityError) form.setFocus('quantity');
@@ -87,7 +88,7 @@ export function AdjustStockModal({
 
   const handleClose = () => {
     if (busy) return;
-    if (!form.formState.isDirty) {
+    if (!isDirty) {
       onClose();
       return;
     }
@@ -113,7 +114,7 @@ export function AdjustStockModal({
       footer={
         <>
           <Button variant="secondary" onClick={handleClose} disabled={busy}>
-            Cancel
+            Hủy
           </Button>
           <Button type="submit" form="adjust-stock-form" isLoading={busy}>
             {busy ? 'Đang áp dụng…' : 'Áp dụng điều chỉnh'}

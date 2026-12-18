@@ -59,7 +59,8 @@ export function ImportStockModal({
     },
   });
 
-  const busy = isSubmitting || form.formState.isSubmitting;
+  const { isDirty, isSubmitting: isFormSubmitting } = form.formState;
+  const busy = isSubmitting || isFormSubmitting;
   const quantityError = form.formState.errors.quantity?.message;
   useEffect(() => {
     if (open && !busy && quantityError) form.setFocus('quantity');
@@ -90,7 +91,7 @@ export function ImportStockModal({
 
   const handleClose = () => {
     if (busy) return;
-    if (!form.formState.isDirty) {
+    if (!isDirty) {
       onClose();
       return;
     }
@@ -116,7 +117,7 @@ export function ImportStockModal({
       footer={
         <>
           <Button variant="secondary" onClick={handleClose} disabled={busy}>
-            Cancel
+            Hủy
           </Button>
           <Button type="submit" form="import-stock-form" isLoading={busy} disabled={canLookUp && (!stock.isSuccess || stock.isFetching)}>
             {busy ? 'Đang nhập…' : 'Xác nhận nhập kho'}
