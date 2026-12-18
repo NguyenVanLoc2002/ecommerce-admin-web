@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { SlidersHorizontal, Truck, Plus } from 'lucide-react';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
-import { safeTrackingUrl, shipmentStatusLabels } from '../utils/shipmentDisplay';
+import { carrierProviderLabel, safeTrackingUrl, shipmentStatusLabels } from '../utils/shipmentDisplay';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
 import { Pagination } from '@/shared/components/table/Pagination';
@@ -13,7 +13,6 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { routes } from '@/constants/routes';
 import type { ColumnDef, SortState } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
@@ -108,7 +107,7 @@ export function ShipmentTable({
                 {[
                   row.original.carrierCode,
                   row.original.carrierProviderType
-                    ? formatEnumLabel(row.original.carrierProviderType)
+                    ? carrierProviderLabel(row.original.carrierProviderType)
                     : null,
                 ]
                   .filter(Boolean)

@@ -79,7 +79,7 @@ export function ReturnRefundSettlement({ entry, refund, canWrite, canReadPayment
   return (
     <section aria-label="Khoản hoàn đổi trả" className="space-y-2 border-t border-gray-200 pt-3">
       <h4 className="font-medium">Khoản hoàn đổi trả</h4>
-      <p>{refund.refundCode} · {formatMoney(refund.amount)} · {refundStatus[refund.status] ?? refund.status}</p>
+      <p>{refund.refundCode} · {formatMoney(refund.amount)} · {refundStatus[refund.status] ?? 'Chưa xác định trạng thái'}</p>
       {refund.refundedAt && refund.status === 'COMPLETED' && <p>Đã hoàn lúc {formatDateTime(refund.refundedAt)}</p>}
       {canReadPayment && <Link className="text-primary-700 underline" to={routes.payments.detail(refund.paymentId)}>Chi tiết thanh toán</Link>}
       {canSubmitEvidence && (

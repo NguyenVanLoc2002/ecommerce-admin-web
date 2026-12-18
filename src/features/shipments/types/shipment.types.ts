@@ -1,3 +1,4 @@
+import type { AdminOrderFulfillment } from '@/shared/utils/orderShipmentEligibility';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
 import type {
   CarrierProviderType,
@@ -44,6 +45,7 @@ export interface ShipmentCustomer {
 }
 
 export interface ShipmentOrderReference {
+  adminFulfillment?: AdminOrderFulfillment | null;
   id: EntityId;
   orderCode: string;
   status: OrderStatus;

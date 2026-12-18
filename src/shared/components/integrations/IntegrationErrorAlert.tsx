@@ -5,12 +5,14 @@ interface IntegrationErrorAlertProps {
   title: string;
   message: string;
   onRetry?: () => void;
+  retryLabel?: string;
 }
 
 export function IntegrationErrorAlert({
   title,
   message,
   onRetry,
+  retryLabel = 'Retry',
 }: IntegrationErrorAlertProps) {
   return (
     <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-4 text-danger-900">
@@ -28,7 +30,7 @@ export function IntegrationErrorAlert({
                 onClick={onRetry}
                 leftIcon={<RefreshCw className="h-4 w-4" />}
               >
-                Retry
+                {retryLabel}
               </Button>
             </div>
           )}

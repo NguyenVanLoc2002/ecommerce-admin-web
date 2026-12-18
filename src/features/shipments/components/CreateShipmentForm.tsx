@@ -9,8 +9,9 @@ import { Select } from '@/shared/components/ui/Select';
 import { FormField } from '@/shared/components/form/FormField';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { AppError } from '@/shared/types/api.types';
+import { getPhase3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 import { cn } from '@/shared/utils/cn';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { carrierProviderLabel, overrideReasonLabels } from '../utils/shipmentDisplay';
 import { Modal } from '@/shared/components/ui/Modal';
 import {
   createShipmentSchema,
@@ -130,10 +131,7 @@ export function CreateShipmentForm({
   const carrierOptions = carrierOptionsData?.items ?? [];
   const selectedCarrier = carrierOptions.find((carrier) => carrier.id === selectedCarrierId);
   const rootError = errors.root?.server?.message;
-  const eligibilityMessage = order && getOrderShipmentEligibilityMessage(order)
-    ? order.status !== 'PROCESSING' ? 'Chỉ được tạo vận đơn cho đơn đang xử lý.'
-      : 'Đơn thanh toán trực tuyến phải ở trạng thái đã thanh toán đầy đủ trước khi giao.'
-    : null;
+  const eligibilityMessage = order ? getOrderShipmentEligibilityMessage(order) : null;
   const orderUnavailable = Boolean(defaultOrderId) && (!order || orderError);
   const cannotSubmit = isSubmitting || orderLoading || orderUnavailable || Boolean(eligibilityMessage);
 
@@ -181,7 +179,7 @@ export function CreateShipmentForm({
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getPhase3AdminErrorMessage(error, 'Không thể tạo vận đơn.') });
         return;
       }
 
@@ -251,7 +249,7 @@ export function CreateShipmentForm({
                         <ModeButton
                           active={field.value === 'orderSnapshot'}
                           title="Dùng đơn vị lúc đặt hàng"
-                          description="Dùng đơn vị ghi trong snapshot lúc đặt."
+                          description="Dùng hãng vận chuyển đã lưu lúc đặt đơn."
                           onClick={() => field.onChange('orderSnapshot')}
                         />
                       )}
@@ -282,16 +280,16 @@ export function CreateShipmentForm({
                     </span>
                     {order.carrierCode && <Badge variant="default">{order.carrierCode}</Badge>}
                     {order.carrierProviderType && (
-                      <Badge variant="info">{formatEnumLabel(order.carrierProviderType)}</Badge>
+                      <Badge variant="info">{carrierProviderLabel(order.carrierProviderType)}</Badge>
                     )}
                   </div>
                   <p className="mt-2 text-xs text-gray-500">
-                    The backend will resolve the carrier from this order when you leave carrier fields blank.
+                    Nếu để trống thông tin hãng, hệ thống sẽ dùng hãng đã lưu trên đơn.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-3 text-xs text-gray-600">
-                    <span>Order #{order.orderCode}</span>
-                    <span>Checkout shipping fee {formatMoney(order.shippingFee)}</span>
-                    {orderLoading && <span>Refreshing order snapshot...</span>}
+                    <span>Đơn #{order.orderCode}</span>
+                    <span>Phí vận chuyển lúc đặt đơn: {formatMoney(order.shippingFee)}</span>
+                    {orderLoading && <span>Đang tải lại thông tin lúc đặt đơn…</span>}
                   </div>
                 </div>
               ) : carrierMode === 'configured' ? (
@@ -314,14 +312,14 @@ export function CreateShipmentForm({
                           { value: '', label: carriersLoading ? 'Đang tải đơn vị…' : 'Chọn đơn vị' },
                           ...carrierOptions.map((carrier) => ({
                             value: carrier.id,
-                            label: `${carrier.name} (${formatEnumLabel(carrier.providerType)})${carrier.configEnabled ? '' : ' · cấu hình tắt'}`,
+                            label: `${carrier.name} (${carrierProviderLabel(carrier.providerType)})${carrier.configEnabled ? '' : ' · cấu hình tắt'}`,
                             disabled: !carrier.configEnabled,
                           })),
                         ]}
                       />
                       {selectedCarrier && (
                         <div className="flex flex-wrap gap-2 pt-1">
-                          <Badge variant="info">{formatEnumLabel(selectedCarrier.providerType)}</Badge>
+                          <Badge variant="info">{carrierProviderLabel(selectedCarrier.providerType)}</Badge>
                           <Badge variant={selectedCarrier.configEnabled ? 'success' : 'warning'}>
                             {selectedCarrier.configEnabled ? 'Cấu hình hoạt động' : 'Cấu hình tắt'}
                           </Badge>
@@ -329,7 +327,7 @@ export function CreateShipmentForm({
                       )}
                       {!fieldState.error && (
                         <p className="text-xs text-gray-500">
-                          Active carriers come from the carrier catalog. Unconfigured ones remain visible but cannot be selected here.
+                          Chỉ chọn được hãng đang hoạt động và đã bật cấu hình.
                         </p>
                       )}
                       {fieldState.error && (
@@ -343,8 +341,8 @@ export function CreateShipmentForm({
                   name="carrier"
                   label="Tên đơn vị vận chuyển"
                   required
-                  placeholder="e.g. ViettelPost, GHTK, GHN"
-                  hint="Vận chuyển thủ công name for the legacy shipment flow."
+                  placeholder="Ví dụ: Viettel Post, GHTK, GHN"
+                  hint="Nhập tên hãng để theo dõi vận đơn nội bộ."
                   disabled={isSubmitting}
                 />
               )}
@@ -371,11 +369,7 @@ export function CreateShipmentForm({
                           disabled={isSubmitting}
                           options={[
                             { value: '', label: 'Chọn lý do' },
-                            { value: 'CHECKOUT_CARRIER_UNAVAILABLE', label: 'Đơn vị lúc đặt không khả dụng' },
-                            { value: 'CUSTOMER_REQUEST', label: 'Yêu cầu của khách' },
-                            { value: 'SERVICE_ISSUE', label: 'Sự cố dịch vụ' },
-                            { value: 'COST_CHANGE', label: 'Thay đổi chi phí' },
-                            { value: 'OTHER', label: 'Khác' },
+                            ...Object.entries(overrideReasonLabels).map(([value, label]) => ({ value, label })),
                           ]}
                         />
                         {fieldState.error && <p className="text-xs text-danger-600">{fieldState.error.message}</p>}
@@ -400,7 +394,7 @@ export function CreateShipmentForm({
                 placeholder={
                   carrierMode === 'configured'
                     ? 'Có thể để trống nếu hãng hỗ trợ cấp mã'
-                    : 'e.g. VT123456789VN'
+                    : 'Ví dụ: VT123456789VN'
                 }
                 hint={
                   carrierMode === 'configured'
@@ -461,7 +455,7 @@ export function CreateShipmentForm({
         </div>
       </form>
       <Modal open={review !== undefined} onClose={() => setReview(undefined)} closeDisabled={isSubmitting}
-        closeOnBackdropClick={false} title="Xác nhận tạo vận đơn" description="Kiểm tra đơn và thông tin sẽ gửi. Không thay đổi snapshot lúc đặt hàng."
+        closeOnBackdropClick={false} title="Xác nhận tạo vận đơn" description="Kiểm tra đơn và thông tin sẽ gửi. Thông tin đã lưu lúc đặt đơn không thay đổi."
         footer={<>
           <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => setReview(undefined)}>Quay lại</Button>
           <Button type="button" disabled={cannotSubmit} isLoading={isSubmitting} onClick={() => { if (review && !cannotSubmit) void handleConfirm(review); }}>Xác nhận tạo</Button>

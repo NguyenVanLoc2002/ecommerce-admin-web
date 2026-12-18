@@ -22,20 +22,28 @@ export const PHASE3_ADMIN_ERROR_MESSAGES: Record<string, string> = {
     'Dữ liệu đã được thay đổi bởi thao tác khác. Vui lòng tải lại.',
   SHIPMENT_ALREADY_EXISTS:
     'Đơn hàng này đã có vận đơn. Vui lòng tải lại dữ liệu.',
+  SHIPMENT_STATUS_INVALID:
+    'Không thể chuyển sang trạng thái vận đơn này. Hãy tải lại và kiểm tra trạng thái hiện tại.',
+  INVOICE_STATUS_INVALID:
+    'Hóa đơn không còn đủ điều kiện cho thao tác này. Hãy tải lại và kiểm tra trạng thái.',
+  PAYMENT_CONFIG_DISABLED:
+    'Đối tác thanh toán đang tắt. Hãy kiểm tra cấu hình đối tác.',
+  PAYMENT_CURRENCY_UNSUPPORTED:
+    'Đối tác không hỗ trợ loại tiền tệ này.',
   CARRIER_NOT_FOUND:
-    'Carrier no longer exists. Please refresh and try again.',
+    'Không còn tìm thấy hãng vận chuyển. Hãy tải lại rồi thử lại.',
   CARRIER_CONFIG_MISSING:
-    'This carrier is not fully configured yet. Open carrier settings and complete its config first.',
+    'Hãng vận chuyển chưa đủ cấu hình. Hãy bổ sung trong phần cấu hình hãng.',
   CARRIER_CONFIG_DISABLED:
-    'This carrier config is disabled. Re-enable it in carrier settings before using provider-backed shipment flows.',
+    'Cấu hình hãng vận chuyển đang tắt. Hãy bật lại trước khi thao tác với vận đơn qua hãng.',
   CARRIER_REQUEST_FAILED:
-    'The carrier provider rejected the request. Review the carrier config and try again.',
+    'Hãng vận chuyển đã từ chối yêu cầu. Hãy kiểm tra cấu hình hãng trước khi thử lại.',
   PAYMENT_CONFIG_MISSING:
-    'This payment provider is missing required effective config. Add the missing values or disable the provider before saving.',
+    'Đối tác thanh toán chưa đủ cấu hình. Hãy bổ sung thông tin bắt buộc hoặc tắt đối tác trước khi lưu.',
   CARRIER_PROVIDER_STATUS_UNKNOWN:
-    'The provider returned a status the admin app does not interpret. Refresh the shipment to inspect the raw provider status.',
+    'Hãng trả về trạng thái chưa được hỗ trợ. Hãy tải lại vận đơn để xem trạng thái gốc của hãng.',
   CARRIER_PROVIDER_NOT_SUPPORTED:
-    'This carrier provider is not supported by the backend environment.',
+    'Môi trường hiện tại không hỗ trợ hãng vận chuyển này.',
 };
 
 const CONCURRENCY_ERROR_CODES = new Set([

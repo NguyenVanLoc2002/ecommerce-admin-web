@@ -19,6 +19,7 @@ describe('OrderCarrierSnapshotCard', () => {
           currentCustomerEmail: null,
           currentCustomerProfileAvailable: null,
           status: 'PROCESSING',
+          adminFulfillment: { shipmentCreationEligible: true },
           paymentMethod: 'COD',
           paymentStatus: 'PENDING',
           receiverName: 'Jane Doe',
@@ -76,7 +77,7 @@ describe('OrderCarrierSnapshotCard', () => {
     );
 
     expect(markup).toContain('disabled=""');
-    expect(markup).toContain('requires an order in Processing');
+    expect(markup).toContain('Chỉ được tạo vận đơn cho đơn đang xử lý.');
   });
   it.each(['PARTIALLY_REFUNDED', 'PAID'] as const)('ships an online order only after full payment: %s', (status) => {
     const markup = renderToStaticMarkup(
@@ -93,6 +94,7 @@ describe('OrderCarrierSnapshotCard', () => {
           currentCustomerEmail: null,
           currentCustomerProfileAvailable: null,
           status: 'PROCESSING',
+          adminFulfillment: { shipmentCreationEligible: true },
           paymentMethod: 'ONLINE',
           paymentStatus: status,
           receiverName: 'Jane Doe',
@@ -123,7 +125,7 @@ describe('OrderCarrierSnapshotCard', () => {
 
     if (status === 'PARTIALLY_REFUNDED') {
       expect(markup).toContain('disabled=""');
-      expect(markup).toContain('Online payment must be paid before this order can be shipped.');
+      expect(markup).toContain('Đơn thanh toán trực tuyến phải được thanh toán đầy đủ trước khi giao.');
     } else {
       expect(markup).not.toContain('disabled=""');
     }

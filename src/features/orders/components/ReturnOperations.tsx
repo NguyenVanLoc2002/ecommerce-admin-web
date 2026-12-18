@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
 import { ReturnRefundSettlement } from './ReturnRefundSettlement';
 import { ReturnExchangePanel } from './ReturnExchangePanel';
@@ -9,11 +9,11 @@ import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { AppError } from '@/shared/types/api.types';
-import { getReturnDetail, submitReturnHandling, type OrderReturn, type ReturnHandlingRequest } from '../services/orderReturnService';
-import { isReturnClosed, returnError, returnStatusLabels, type ReturnOrderItemSnapshot } from './returnDisplay';
+import { submitReturnHandling, type ReturnDetail, type ReturnHandlingRequest } from '../services/orderReturnService';
+import { isReturnClosed, returnError, returnLineName, returnStatusLabels, type ReturnOrderItemSnapshot } from './returnDisplay';
 
 interface ReturnOperationsProps {
-  entry: OrderReturn;
+  detail: ReturnDetail;
   canWrite: boolean;
   canReadOrder: boolean;
   canReadPayment: boolean;
@@ -21,19 +21,20 @@ interface ReturnOperationsProps {
   onForbidden: () => void;
 }
 
-export function ReturnOperations({ entry, canWrite, canReadOrder, canReadPayment, snapshots, onForbidden }: ReturnOperationsProps) {
+export function ReturnOperations({ detail, canWrite, canReadOrder, canReadPayment, snapshots, onForbidden }: ReturnOperationsProps) {
+  const { request, receipt, inspection, refund } = detail;
   const queryClient = useQueryClient();
-  const detailKey = queryKeys.orders.returnDetail(entry.id);
-  const detail = useQuery({ queryKey: detailKey, queryFn: () => getReturnDetail(entry), retry: false });
+  const detailKey = queryKeys.orders.returnDetail(request.id);
   const { confirm } = useConfirmDialog();
   const [validation, setValidation] = useState('');
   const [reviewing, setReviewing] = useState(false);
+  const [decisionFailure, setDecisionFailure] = useState('');
   const inFlight = useRef(false);
   const attempt = useRef<{ fingerprint: string; key: string }>();
   const mutation = useMutation({
     mutationFn: ({ action, body, key }: {
       action: 'receive' | 'inspect' | 'refund'; body?: ReturnHandlingRequest; key: string;
-    }) => submitReturnHandling(entry, action, body, key),
+    }) => submitReturnHandling(request, action, body, key),
     onError: (error) => { if (error instanceof AppError && error.code === 'FORBIDDEN') onForbidden(); },
     onSettled: async () => {
       await Promise.all([
@@ -45,19 +46,10 @@ export function ReturnOperations({ entry, canWrite, canReadOrder, canReadPayment
     },
   });
 
-  if (detail.isPending) return <p role="status">Đang tải chi tiết đổi trả…</p>;
-  if (detail.isError) return (
-    <div role="alert" className="space-y-2">
-      <p>{returnError(detail.error)}</p>
-      <Button variant="secondary" onClick={() => void detail.refetch()}>Tải lại chi tiết</Button>
-    </div>
-  );
-
-  const { request, receipt, inspection, refund } = detail.data;
   const writable = canWrite && !isReturnClosed(request.status);
   const isInspection = request.status === 'RECEIVED' && receipt !== null;
   const canReceive = request.status === 'APPROVED';
-  const exchangeBlocksRefund = detail.data.exchanges?.some((exchange) =>
+  const exchangeBlocksRefund = detail.exchanges?.some((exchange) =>
     exchange.status === 'RESERVED' || exchange.status === 'REPLACEMENT_CREATED');
   const lines = isInspection ? receipt.items : request.items;
 
@@ -127,17 +119,21 @@ export function ReturnOperations({ entry, canWrite, canReadOrder, canReadPayment
           {' · '}Hư hỏng {inspection.items.reduce((sum, line) => sum + line.damaged, 0)}</p>}
         {!writable && <p className="text-sm text-gray-600">Hồ sơ chỉ đọc theo trạng thái và quyền hiện tại.</p>}
       </section>
+      {decisionFailure && <p role="alert" className="text-sm text-danger-700">{decisionFailure}</p>}
       {writable && (request.status === 'REQUESTED' || request.status === 'PENDING_DELIVERY_VERIFICATION') && (
-        <ReturnDecisionForm entry={request} onForbidden={onForbidden} />
+        <section className="space-y-2 border-t border-gray-200 pt-3" aria-label="Duyệt hoặc từ chối">
+          <h4 className="font-semibold">Duyệt hoặc từ chối</h4>
+          <ReturnDecisionForm entry={request} onForbidden={onForbidden} onFailure={setDecisionFailure} />
+        </section>
       )}
       {writable && (canReceive || isInspection) && (
         <form key={request.status} className="space-y-2" onSubmit={handleSubmit}>
           <fieldset disabled={reviewing || mutation.isPending} className="min-w-0 space-y-2">
             <legend className="font-medium">{isInspection ? 'Kiểm hàng' : 'Nhận hàng hoàn'}</legend>
-            {lines.map((line) => (
+            {lines.map((line, index) => (
               <label key={line.orderItemId} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {isInspection ? 'Nhập lại kho' : 'Đã nhận'} · {snapshots.get(line.orderItemId)?.sku ?? line.orderItemId} (tối đa {line.quantity})
+                  {isInspection ? 'Nhập lại kho' : 'Đã nhận'} · {snapshots.get(line.orderItemId)?.sku || returnLineName(snapshots.get(line.orderItemId), index)} (tối đa {line.quantity})
                 </span>
                 <input className="w-20 rounded border px-2" name={line.orderItemId}
                   type="number" min={0} max={line.quantity} defaultValue={isInspection ? 0 : line.quantity} required />
@@ -155,11 +151,16 @@ export function ReturnOperations({ entry, canWrite, canReadOrder, canReadPayment
           </fieldset>
         </form>
       )}
-      {writable && request.status === 'INSPECTED' && !refund && !exchangeBlocksRefund && (
-        <Button disabled={reviewing} isLoading={mutation.isPending} onClick={() => void submit('refund')}>Chuẩn bị khoản hoàn</Button>
+      {((writable && request.status === 'INSPECTED' && !exchangeBlocksRefund) || refund) && (
+        <section className="space-y-2 border-t border-gray-200 pt-3" aria-label="Hoàn tiền và hoàn tất">
+          <h4 className="font-semibold">Hoàn tiền và hoàn tất</h4>
+          {writable && request.status === 'INSPECTED' && !refund && !exchangeBlocksRefund && (
+            <Button disabled={reviewing} isLoading={mutation.isPending} onClick={() => void submit('refund')}>Chuẩn bị khoản hoàn</Button>
+          )}
+          {refund && <ReturnRefundSettlement entry={request} refund={refund} canWrite={writable} canReadPayment={canReadPayment} onForbidden={onForbidden} />}
+        </section>
       )}
-      {refund && <ReturnRefundSettlement entry={request} refund={refund} canWrite={writable} canReadPayment={canReadPayment} onForbidden={onForbidden} />}
-      <ReturnExchangePanel detail={detail.data} canWrite={writable} canReadOrder={canReadOrder} onForbidden={onForbidden} />
+      <ReturnExchangePanel detail={detail} canWrite={writable} canReadOrder={canReadOrder} snapshots={snapshots} onForbidden={onForbidden} />
       <ReturnDocumentsPanel entry={request} canWrite={writable} onForbidden={onForbidden} />
       {mutation.isSuccess && <p role="status">Đã ghi nhận thao tác.</p>}
       {validation && <p role="alert">{validation}</p>}

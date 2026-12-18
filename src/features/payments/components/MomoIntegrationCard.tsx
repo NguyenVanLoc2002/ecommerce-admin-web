@@ -92,14 +92,14 @@ export function MomoIntegrationCard() {
 
     const payload = buildMomoIntegrationPayload(values, form.formState.dirtyFields);
     if (Object.keys(payload).length === 0) {
-      toast.info('No MoMo changes to save.');
+      toast.info('Không có thay đổi nào trong cấu hình MoMo.');
       return;
     }
 
     try {
       const savedIntegration = await updateIntegration.mutateAsync(payload);
       form.reset(mapMomoIntegrationToFormValues(savedIntegration));
-      toast.success('MoMo configuration saved.');
+      toast.success('Đã lưu cấu hình MoMo.');
     } catch (error) {
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
@@ -110,12 +110,12 @@ export function MomoIntegrationCard() {
         }
 
         setError('root.server', {
-          message: getPhase3AdminErrorMessage(error, 'Failed to save MoMo configuration.'),
+          message: getPhase3AdminErrorMessage(error, 'Không lưu được cấu hình MoMo.'),
         });
         return;
       }
 
-      setError('root.server', { message: 'Failed to save MoMo configuration.' });
+      setError('root.server', { message: 'Không lưu được cấu hình MoMo.' });
     }
   });
 
@@ -127,10 +127,10 @@ export function MomoIntegrationCard() {
     return (
       <IntegrationCard
         title="MoMo"
-        description="Runtime configuration for MoMo order creation, redirects, and IPN callbacks."
+        description="Cấu hình tạo giao dịch, chuyển hướng và thông báo giao dịch (IPN) của MoMo."
       >
         <ErrorCard
-          message="Failed to load the MoMo integration configuration."
+          message="Không tải được cấu hình tích hợp MoMo."
           onRetry={() => void integrationQuery.refetch()}
         />
       </IntegrationCard>
@@ -140,7 +140,7 @@ export function MomoIntegrationCard() {
   return (
     <IntegrationCard
       title="MoMo"
-      description="Runtime configuration for MoMo order creation, redirects, and IPN callbacks."
+      description="Cấu hình tạo giao dịch, chuyển hướng và thông báo giao dịch (IPN) của MoMo."
       badges={
         <ProviderStateBadges
           enabled={integration.enabled}
@@ -150,13 +150,12 @@ export function MomoIntegrationCard() {
     >
       {!integration.managedInDatabase ? (
         <IntegrationNotice>
-          This provider is currently running from backend environment fallback. Saving this form will
-          create a DB-managed override, and any blank DB fields can still fall back to backend env values.
+          Đối tác đang dùng cấu hình từ biến môi trường máy chủ. Khi lưu, cấu hình trong cơ sở dữ liệu được ưu tiên; trường để trống vẫn có thể dùng giá trị từ biến môi trường.
         </IntegrationNotice>
       ) : (
         <IntegrationNotice variant="warning">
-          This provider is DB-managed. Leaving a secret input blank keeps the current value. Clearing a secret
-          removes only the DB override, not any backend env fallback.
+          Đối tác dùng cấu hình trong cơ sở dữ liệu. Để trống ô thông tin xác thực để giữ nguyên giá trị hiện tại. Xóa thông tin xác thực
+          chỉ xóa giá trị trong cơ sở dữ liệu, không xóa giá trị từ biến môi trường.
         </IntegrationNotice>
       )}
 
@@ -174,39 +173,39 @@ export function MomoIntegrationCard() {
             render={({ field }) => (
               <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-900">Provider enabled</p>
+                  <p className="text-sm font-medium text-gray-900">Bật đối tác thanh toán</p>
                   <p className="text-xs text-gray-500">
-                    Enabling requires a complete effective config after DB and env merge.
+                    Chỉ bật khi cấu hình từ cơ sở dữ liệu và biến môi trường đã có đủ thông tin bắt buộc.
                   </p>
                 </div>
                 <Toggle
                   checked={field.value}
                   onChange={field.onChange}
                   disabled={updateIntegration.isPending}
-                  label={field.value ? 'Enabled' : 'Disabled'}
+                  label={field.value ? 'Đang bật' : 'Đang tắt'}
                 />
               </div>
             )}
           />
 
           <IntegrationSection
-            title="Secrets"
-            description="Secret values are write-only. Leave the input blank to keep the current value."
+            title="Thông tin xác thực"
+            description="Không hiển thị giá trị xác thực đã lưu. Để trống để giữ giá trị hiện tại."
           >
             <div className="grid gap-3 md:grid-cols-3">
-              <SecretStatusCard label="Partner code" configured={integration.hasPartnerCode} />
-              <SecretStatusCard label="Access key" configured={integration.hasAccessKey} />
-              <SecretStatusCard label="Secret key" configured={integration.hasSecretKey} />
+              <SecretStatusCard label="Mã đối tác" configured={integration.hasPartnerCode} />
+              <SecretStatusCard label="Khóa truy cập" configured={integration.hasAccessKey} />
+              <SecretStatusCard label="Khóa bí mật" configured={integration.hasSecretKey} />
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
                 <FormField
                   name="partnerCode"
-                  label="Partner Code"
+                  label="Mã đối tác"
                   type="password"
-                  placeholder="Enter a new partner code"
-                  hint={clearPartnerCode ? 'This DB override will be cleared on save.' : 'Leave blank to keep the current value.'}
+                  placeholder="Nhập mã đối tác mới"
+                  hint={clearPartnerCode ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
                   disabled={updateIntegration.isPending || clearPartnerCode}
                   autoComplete="new-password"
                 />
@@ -218,7 +217,7 @@ export function MomoIntegrationCard() {
                       checked={field.value}
                       onChange={(checked) => handleClearToggle('partnerCode', 'clearPartnerCode', checked)}
                       disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Clear DB override on save"
+                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
                     />
                   )}
                 />
@@ -227,10 +226,10 @@ export function MomoIntegrationCard() {
               <div className="space-y-2">
                 <FormField
                   name="accessKey"
-                  label="Access Key"
+                  label="Khóa truy cập"
                   type="password"
-                  placeholder="Enter a new access key"
-                  hint={clearAccessKey ? 'This DB override will be cleared on save.' : 'Leave blank to keep the current value.'}
+                  placeholder="Nhập khóa truy cập mới"
+                  hint={clearAccessKey ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
                   disabled={updateIntegration.isPending || clearAccessKey}
                   autoComplete="new-password"
                 />
@@ -242,7 +241,7 @@ export function MomoIntegrationCard() {
                       checked={field.value}
                       onChange={(checked) => handleClearToggle('accessKey', 'clearAccessKey', checked)}
                       disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Clear DB override on save"
+                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
                     />
                   )}
                 />
@@ -251,10 +250,10 @@ export function MomoIntegrationCard() {
               <div className="space-y-2">
                 <FormField
                   name="secretKey"
-                  label="Secret Key"
+                  label="Khóa bí mật"
                   type="password"
-                  placeholder="Enter a new secret key"
-                  hint={clearSecretKey ? 'This DB override will be cleared on save.' : 'Leave blank to keep the current value.'}
+                  placeholder="Nhập khóa bí mật mới"
+                  hint={clearSecretKey ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
                   disabled={updateIntegration.isPending || clearSecretKey}
                   autoComplete="new-password"
                 />
@@ -266,7 +265,7 @@ export function MomoIntegrationCard() {
                       checked={field.value}
                       onChange={(checked) => handleClearToggle('secretKey', 'clearSecretKey', checked)}
                       disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Clear DB override on save"
+                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
                     />
                   )}
                 />
@@ -275,20 +274,20 @@ export function MomoIntegrationCard() {
           </IntegrationSection>
 
           <IntegrationSection
-            title="Core settings"
-            description="These fields are prefilled with the current effective runtime values."
+            title="Cấu hình chính"
+            description="Các trường hiển thị cấu hình đang được áp dụng."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="environment"
-                label="Environment"
-                placeholder="e.g. test"
-                hint="Use the backend-supported MoMo environment value."
+                label="Môi trường"
+                placeholder="Ví dụ: test"
+                hint="Nhập tên môi trường MoMo mà hệ thống hỗ trợ."
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="requestType"
-                label="Request Type"
+                label="Loại yêu cầu"
                 placeholder="captureWallet"
                 disabled={updateIntegration.isPending}
               />
@@ -297,13 +296,13 @@ export function MomoIntegrationCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="createUrl"
-                label="Create URL"
+                label="URL tạo giao dịch"
                 placeholder="https://test-payment.momo.vn/v2/gateway/api/create"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="redirectUrl"
-                label="Redirect URL"
+                label="URL chuyển hướng"
                 placeholder="https://admin.example.com/payments/momo/return"
                 disabled={updateIntegration.isPending}
               />
@@ -312,13 +311,13 @@ export function MomoIntegrationCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="ipnUrl"
-                label="IPN URL"
+                label="URL nhận thông báo IPN"
                 placeholder="https://api.example.com/api/v1/payments/callback"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="lang"
-                label="Language"
+                label="Ngôn ngữ"
                 placeholder="vi"
                 disabled={updateIntegration.isPending}
               />
@@ -326,20 +325,20 @@ export function MomoIntegrationCard() {
           </IntegrationSection>
 
           <IntegrationSection
-            title="Timeouts"
-            description="Leave blank to rely on the backend fallback for timeouts."
+            title="Thời gian chờ"
+            description="Để trống để dùng thời gian chờ mặc định của máy chủ."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="connectTimeoutMs"
-                label="Connect Timeout (ms)"
+                label="Thời gian chờ kết nối (ms)"
                 type="number"
                 placeholder="15000"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="readTimeoutMs"
-                label="Read Timeout (ms)"
+                label="Thời gian chờ đọc phản hồi (ms)"
                 type="number"
                 placeholder="15000"
                 disabled={updateIntegration.isPending}
@@ -349,7 +348,7 @@ export function MomoIntegrationCard() {
 
           <div className="flex justify-end">
             <Button type="submit" isLoading={updateIntegration.isPending}>
-              {updateIntegration.isPending ? 'Saving...' : 'Save MoMo configuration'}
+              {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình MoMo'}
             </Button>
           </div>
         </form>

@@ -60,13 +60,15 @@ export function ShipmentDetailPage() {
   const cancellationQuery = useQuery({
     queryKey: ['orders', orderId ?? '', 'cancellation'],
     queryFn: () => orderService.getCancellation(orderId ?? ''),
-    enabled: Boolean(orderId && shipment?.carrierId && shipment.carrierProviderType !== 'MANUAL'),
+    enabled: Boolean(orderId),
     retry: false,
   });
   const cancellation = cancellationQuery.data ?? cancelProvider.data;
   const [uncertainShipmentId, setUncertainShipmentId] = useState<string>();
   const cancellationUncertain = uncertainShipmentId === shipmentId &&
     (!cancellation || cancellation.status === 'PENDING' || cancellation.status === 'UNKNOWN');
+  const cancellationBlocksManualStatus = cancellationUncertain || Boolean(cancellation && cancellation.status !== 'REJECTED') ||
+    Boolean(orderId && !cancellationQuery.isSuccess);
   const commandRunning = useRef(false);
   const actionPending = updateStatus.isPending || updateShipment.isPending || syncProvider.isPending
     || reconcileBooking.isPending || cancelProvider.isPending;
@@ -86,7 +88,7 @@ export function ShipmentDetailPage() {
   );
 
   const handleUpdateStatus = async (values: UpdateStatusFormValues) => {
-    if (!canWrite || !acquireCommand()) return;
+    if (!canWrite || cancellationBlocksManualStatus || !acquireCommand()) return;
     try {
       await updateStatus.mutateAsync({ status: values.status, description: values.note });
       toast.success('Đã cập nhật trạng thái vận đơn.');
@@ -263,7 +265,7 @@ export function ShipmentDetailPage() {
       />
 
       <ShipmentStatusUpdateModal
-        open={canWrite && statusModalOpen}
+        open={canWrite && !cancellationBlocksManualStatus && statusModalOpen}
         onClose={() => setStatusModalOpen(false)}
         currentStatus={shipment.status}
         shipmentCode={shipment.shipmentCode}

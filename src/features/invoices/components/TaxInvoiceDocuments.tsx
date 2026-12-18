@@ -24,7 +24,7 @@ type Preparation = {
 
 const fieldClass = 'block w-full rounded-md border border-gray-300 p-2 text-sm';
 const errorText = (error: unknown) => {
-  if (error instanceof AppError && error.code === 'NOT_FOUND') return 'Chưa có snapshot thuế chính thức cho hóa đơn này.';
+  if (error instanceof AppError && error.code === 'NOT_FOUND') return 'Chưa có bản ghi thuế chính thức của hóa đơn này.';
   if (error instanceof AppError && error.code !== 'FORBIDDEN') return error.message;
   return 'Không thể truy cập dữ liệu kế toán. Kiểm tra quyền truy cập hoặc thử lại.';
 };
@@ -69,7 +69,7 @@ export function TaxInvoiceDocuments({ invoiceId, canWrite }: { invoiceId: string
         {preparation.isError ? <p role="alert">{errorText(preparation.error)}</p> : null}
         {data ? (
           <>
-            <p>Dữ liệu từ snapshot thuế chính thức của hóa đơn nội bộ {data.invoice.invoiceCode}.</p>
+            <p>Dữ liệu từ bản ghi thuế chính thức của hóa đơn nội bộ {data.invoice.invoiceCode}.</p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={() => saveFile(
                 new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'json', invoiceId)}>Xuất JSON</Button>

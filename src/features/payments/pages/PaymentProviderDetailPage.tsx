@@ -17,12 +17,12 @@ const PROVIDER_META = {
   momo: {
     label: 'MoMo',
     description:
-      'Review credentials, checkout defaults, IPN readiness, and runtime timeout behavior for MoMo.',
+      'Xem cấu hình xác thực, thanh toán, thông báo IPN và thời gian chờ của MoMo.',
   },
   paypal: {
     label: 'PayPal',
     description:
-      'Review credentials, checkout defaults, webhook readiness, and runtime timeout behavior for PayPal.',
+      'Xem cấu hình xác thực, thanh toán, webhook và thời gian chờ của PayPal.',
   },
 } as const;
 
@@ -46,10 +46,10 @@ export function PaymentProviderDetailPage() {
         <div className="p-6">
           <EmptyState
             icon={<CreditCard className="h-10 w-10" />}
-            title="Payment provider not found"
-            message="This provider route is not available in the current admin build."
+            title="Không tìm thấy đối tác thanh toán"
+            message="Phiên bản quản trị này chưa hỗ trợ đối tác đó."
             action={{
-              label: 'Back to Payment Providers',
+              label: 'Về danh sách đối tác thanh toán',
               onClick: () => navigate(routes.integrations.paymentProviders.list),
             }}
           />
@@ -69,7 +69,7 @@ export function PaymentProviderDetailPage() {
             variant="ghost"
             size="icon-sm"
             onClick={() => navigate(routes.integrations.paymentProviders.list)}
-            aria-label="Back to payment providers"
+            aria-label="Về danh sách đối tác thanh toán"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -78,7 +78,7 @@ export function PaymentProviderDetailPage() {
             description={providerMeta.description}
             actions={
               <Badge variant="default">
-                {normalizedCode === 'momo' ? 'Payment provider' : 'Checkout provider'}
+                {normalizedCode === 'momo' ? 'Đối tác thanh toán' : 'Cổng thanh toán'}
               </Badge>
             }
           />
@@ -86,8 +86,9 @@ export function PaymentProviderDetailPage() {
 
         {selectedQuery.isError ? (
           <IntegrationErrorAlert
-            title={`Unable to load ${providerMeta.label} configuration.`}
-            message="Retry after the provider configuration endpoint is available again."
+            title={`Không tải được cấu hình ${providerMeta.label}.`}
+            message="Hãy thử tải lại cấu hình."
+            retryLabel="Thử lại"
             onRetry={() => void selectedQuery.refetch()}
           />
         ) : normalizedCode === 'momo' ? (

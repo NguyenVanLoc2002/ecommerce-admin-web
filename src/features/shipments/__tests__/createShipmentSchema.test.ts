@@ -30,7 +30,7 @@ describe('createShipmentSchema', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.carrierId).toContain('Carrier selection is required');
+    expect(result.error?.flatten().fieldErrors.carrierId).toContain('Chọn hãng vận chuyển');
   });
 
   it('requires manual carrier text in manual mode', () => {
@@ -46,7 +46,7 @@ describe('createShipmentSchema', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.carrier).toContain('Carrier name is required');
+    expect(result.error?.flatten().fieldErrors.carrier).toContain('Nhập tên hãng vận chuyển');
   });
 
   it('accepts a configured carrier without a manual carrier name', () => {

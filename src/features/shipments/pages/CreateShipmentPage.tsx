@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
+import { AppError } from '@/shared/types/api.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
@@ -14,6 +15,11 @@ import { CreateShipmentForm } from '../components/CreateShipmentForm';
 import type { CreateShipmentFormValues } from '../schemas/createShipmentSchema';
 import { mapShipmentFormToCreateRequest } from '../utils/shipmentPayload';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { getOrderShipmentEligibilityMessage } from '@/shared/utils/orderShipmentEligibility';
+
+function eligibilityError(message: string) {
+  return new AppError({ success: false, code: 'ORDER_STATUS_INVALID', message, path: '', timestamp: '' });
+}
 
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
@@ -39,6 +45,12 @@ export function CreateShipmentPage() {
     if (!canCreate || !order || order.id !== values.orderId || createShipment.isPending || submitLock.current) return;
     submitLock.current = true;
     try {
+      const latest = await refetchOrder();
+      if (!latest.isSuccess || latest.data.id !== values.orderId) {
+        throw eligibilityError('Chưa xác minh được trạng thái đơn. Hãy tải lại trước khi gửi.');
+      }
+      const blocker = getOrderShipmentEligibilityMessage(latest.data);
+      if (blocker) throw eligibilityError(blocker);
       const shipment = await createShipment.mutateAsync(mapShipmentFormToCreateRequest(values));
       if (shipment.bookingStatus === 'UNKNOWN' || shipment.bookingStatus === 'PENDING') {
         toast.warning('Vận đơn đã được ghi nhận nhưng hãng chưa xác nhận. Hãy đối soát thay vì tạo lại.');
@@ -103,7 +115,7 @@ export function CreateShipmentPage() {
             </div>
             {order && (
               <section className="min-w-0 rounded-lg border border-gray-200 bg-white p-4">
-                <h2 className="mb-3 text-sm font-semibold">Snapshot giao hàng lúc đặt</h2>
+                <h2 className="mb-3 text-sm font-semibold">Thông tin giao hàng lúc đặt đơn</h2>
                 <dl className="space-y-2 break-words text-sm">
                   <div className="grid grid-cols-2 gap-2"><dt className="text-gray-500">Đơn</dt><dd><Link className="font-mono text-primary-700 hover:underline" to={routes.orders.detail(order.id)}>{order.orderCode}</Link></dd></div>
                   <div className="grid grid-cols-2 gap-2"><dt className="text-gray-500">Đơn vị lúc đặt</dt><dd>{order.carrierName ?? '—'}</dd></div>

@@ -14,7 +14,9 @@ const schema = z.object({
   deliveredAt: z.string().optional(),
 });
 
-export function ReturnDecisionForm({ entry, onForbidden }: { entry: OrderReturn; onForbidden: () => void }) {
+export function ReturnDecisionForm({ entry, onForbidden, onFailure }: {
+  entry: OrderReturn; onForbidden: () => void; onFailure: (message: string) => void;
+}) {
   const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { reason: '' },
@@ -28,6 +30,7 @@ export function ReturnDecisionForm({ entry, onForbidden }: { entry: OrderReturn;
   async function submit(action: ReturnDecision, reason: string, localDeliveryTime?: string) {
     if (inFlight.current || mutation.isPending) return;
     clearErrors('deliveredAt');
+    onFailure('');
     let deliveredAt: string | undefined;
     if (action === 'verify-delivery') {
       const value = localDeliveryTime ?? '';
@@ -50,6 +53,7 @@ export function ReturnDecisionForm({ entry, onForbidden }: { entry: OrderReturn;
         request.current = { action, reason, key: crypto.randomUUID(), deliveredAt };
       }
       await mutation.mutateAsync(request.current).catch((error: unknown) => {
+        onFailure(returnError(error));
         if (error instanceof AppError && error.code === 'FORBIDDEN') onForbidden();
       });
     } finally { inFlight.current = false; }
@@ -71,7 +75,7 @@ export function ReturnDecisionForm({ entry, onForbidden }: { entry: OrderReturn;
       {entry.status === 'PENDING_DELIVERY_VERIFICATION' && (
         <div>
           <label className="block text-sm font-medium" htmlFor={`${reasonId}-date`}>Đã giao lúc (giờ Việt Nam)</label>
-          <input id={`${reasonId}-date`} type="datetime-local" className="rounded border p-2"
+          <input id={`${reasonId}-date`} type="datetime-local" className="max-w-full rounded border p-2"
             disabled={isSubmitting || mutation.isPending} aria-invalid={Boolean(errors.deliveredAt)}
             aria-describedby={errors.deliveredAt ? `${reasonId}-date-error` : undefined} {...register('deliveredAt')} />
           {errors.deliveredAt && <p id={`${reasonId}-date-error`} role="alert">{errors.deliveredAt.message}</p>}
@@ -93,7 +97,6 @@ export function ReturnDecisionForm({ entry, onForbidden }: { entry: OrderReturn;
         }}>Từ chối đổi trả</Button>
       </div>
       {mutation.isPending && <p role="status">Đang ghi quyết định…</p>}
-      {mutation.isError && <p role="alert">{returnError(mutation.error)}</p>}
     </div>
   );
 }

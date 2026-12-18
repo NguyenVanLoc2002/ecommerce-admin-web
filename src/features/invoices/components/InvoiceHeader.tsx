@@ -30,7 +30,7 @@ export function InvoiceHeader({ invoice }: InvoiceHeaderProps) {
           <div>
             <p className="font-mono text-lg font-semibold text-gray-900">{invoice.invoiceCode}</p>
             <p className="text-xs text-gray-500">
-              Order{' '}
+              Đơn hàng{' '}
               <Link
                 to={routes.orders.detail(invoice.orderId)}
                 className="font-mono text-primary-600 hover:text-primary-700 hover:underline"
@@ -43,23 +43,23 @@ export function InvoiceHeader({ invoice }: InvoiceHeaderProps) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-        <MetaItem icon={<Calendar className="h-3.5 w-3.5" />} label="Issued">
+        <MetaItem icon={<Calendar className="h-3.5 w-3.5" />} label="Ngày phát hành">
           {formatDateTime(invoice.issuedAt)}
         </MetaItem>
-        <MetaItem label="Created">{formatDateTime(invoice.createdAt)}</MetaItem>
-        <MetaItem label="Due">{invoice.dueDate ? formatDateTime(invoice.dueDate) : 'N/A'}</MetaItem>
+        <MetaItem label="Ngày tạo">{formatDateTime(invoice.createdAt)}</MetaItem>
+        <MetaItem label="Hạn thanh toán">{invoice.dueDate ? formatDateTime(invoice.dueDate) : '—'}</MetaItem>
       </div>
 
       <div className="mt-4 grid gap-4 border-t border-gray-100 pt-4 md:grid-cols-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Customer</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Khách hàng</p>
           <p className="mt-1 text-sm font-medium text-gray-900">{invoice.customerName}</p>
-          <p className="text-xs text-gray-500">{invoice.customerEmail ?? 'N/A'}</p>
-          <p className="text-xs text-gray-500">{invoice.customerPhone ?? 'N/A'}</p>
+          <p className="text-xs text-gray-500">{invoice.customerEmail ?? '—'}</p>
+          <p className="text-xs text-gray-500">{invoice.customerPhone ?? '—'}</p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Bill to</p>
-          <p className="mt-1 text-sm text-gray-700">{billingAddress || 'N/A'}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Địa chỉ xuất hóa đơn</p>
+          <p className="mt-1 text-sm text-gray-700">{billingAddress || '—'}</p>
         </div>
       </div>
     </div>

@@ -6,7 +6,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { queryKeys } from '@/constants/queryKeys';
 import { AppError } from '@/shared/types/api.types';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { returnError } from './returnDisplay';
+import { returnError, returnLineName, type ReturnOrderItemSnapshot } from './returnDisplay';
 import { routes } from '@/constants/routes';
 import {
   submitReturnExchange, type ExchangeSelection, type ReturnDetail,
@@ -24,8 +24,10 @@ const exchangeLabels: Record<string, string> = {
   CANCELLED: 'Đã hủy',
 };
 
-export function ReturnExchangePanel({ detail, canWrite, canReadOrder, onForbidden }: {
-  detail: ReturnDetail; canWrite: boolean; canReadOrder: boolean; onForbidden: () => void;
+export function ReturnExchangePanel({ detail, canWrite, canReadOrder, snapshots, onForbidden }: {
+  detail: ReturnDetail; canWrite: boolean; canReadOrder: boolean;
+  snapshots: ReadonlyMap<string, ReturnOrderItemSnapshot>;
+  onForbidden: () => void;
 }) {
   const { request, inspection, refund } = detail;
   const exchanges = detail.exchanges ?? [];
@@ -108,7 +110,7 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, onForbidde
       <ul className="space-y-3">
         {exchanges.map((exchange) => (
           <li key={exchange.id} className="space-y-2 rounded border border-gray-200 p-3">
-            <p>{exchangeLabels[exchange.status] ?? exchange.status} · Số lượng {exchange.quantity}</p>
+            <p>{exchangeLabels[exchange.status] ?? 'Chưa xác định trạng thái'} · Số lượng {exchange.quantity}</p>
             <p className="break-all text-sm">Biến thể {exchange.variantId}</p>
             {exchange.status === 'RESERVED' && exchange.expiresAt && (
               <p className="text-sm">Hạn giữ đến {formatDateTime(exchange.expiresAt)}</p>
@@ -139,8 +141,13 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, onForbidde
         <form className="space-y-3" onSubmit={reserve}>
           <fieldset className="space-y-2" disabled={mutation.isPending || checking}>
             <label className="block">Sản phẩm trả
-              <select className="block w-full rounded border p-1" value={selected.orderItemId} onChange={(event) => setSelectedItem(event.target.value)}>
-                {available.map((line) => <option key={line.orderItemId} value={line.orderItemId}>{line.orderItemId}</option>)}
+              <select className="block w-full min-w-0 rounded border p-1" value={selected.orderItemId} onChange={(event) => setSelectedItem(event.target.value)}>
+                {available.map((line, index) => {
+                  const snapshot = snapshots.get(line.orderItemId);
+                  return <option key={line.orderItemId} value={line.orderItemId}>
+                    {returnLineName(snapshot, index)}{snapshot?.sku ? ` · ${snapshot.sku}` : ''}
+                  </option>;
+                })}
               </select>
             </label>
             <label className="block">ID biến thể thay thế
@@ -161,7 +168,7 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, onForbidde
         </form>
       )}
       {mutation.isPending && <p role="status">Đang xử lý lượt đổi…</p>}
-      {mutation.isSuccess && <p role="status">Trạng thái đổi: {exchangeLabels[mutation.data.status] ?? mutation.data.status}</p>}
+      {mutation.isSuccess && <p role="status">Trạng thái đổi: {exchangeLabels[mutation.data.status] ?? 'Chưa xác định'}</p>}
       {mutation.isError && <p role="alert">{returnError(mutation.error)}</p>}
     </section>
   );

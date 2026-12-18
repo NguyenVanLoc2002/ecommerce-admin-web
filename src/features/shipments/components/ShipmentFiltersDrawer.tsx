@@ -4,8 +4,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { Select } from '@/shared/components/ui/Select';
 import { Input } from '@/shared/components/ui/Input';
 import { useShipmentCarrierOptions } from '../hooks/useShipmentCarrierOptions';
-import { shipmentStatusLabels } from '../utils/shipmentDisplay';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { carrierProviderLabel, shipmentStatusLabels } from '../utils/shipmentDisplay';
 import type { ShipmentStatus } from '@/shared/types/enums';
 import type { ShipmentListParams } from '../types/shipment.types';
 
@@ -108,7 +107,7 @@ export function ShipmentFiltersDrawer({
               { value: '', label: 'Tất cả đơn vị' },
               ...(carrierOptionsData?.items ?? []).map((carrier) => ({
                 value: carrier.id,
-                label: `${carrier.name} (${formatEnumLabel(carrier.providerType)})`,
+                label: `${carrier.name} (${carrierProviderLabel(carrier.providerType)})`,
               })),
             ]}
             value={merged.carrierId ?? ''}

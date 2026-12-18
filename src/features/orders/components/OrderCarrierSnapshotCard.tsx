@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { carrierProviderLabel } from '@/features/shipments/utils/shipmentDisplay';
 import { getOrderShipmentEligibilityMessage } from '@/shared/utils/orderShipmentEligibility';
 import { routes } from '@/constants/routes';
 import type { Order } from '../types/order.types';
@@ -41,7 +41,7 @@ export function OrderCarrierSnapshotCard({
             </span>
             {order.carrierCode && <Badge variant="default">{order.carrierCode}</Badge>}
             {order.carrierProviderType && (
-              <Badge variant="info">{formatEnumLabel(order.carrierProviderType)}</Badge>
+              <Badge variant="info">{carrierProviderLabel(order.carrierProviderType)}</Badge>
             )}
           </div>
           <div className="space-y-1 text-sm text-gray-600">
@@ -53,13 +53,13 @@ export function OrderCarrierSnapshotCard({
             <p>Phí vận chuyển: {formatMoney(order.shippingFee)}</p>
           </div>
           <p className="text-xs text-gray-500">
-            Khi tạo vận đơn, Backend có thể dùng lại hãng đã lưu nếu không chọn hãng khác.
+            Nếu không chọn hãng khác, hệ thống có thể dùng hãng đã lưu lúc đặt đơn.
           </p>
         </div>
       ) : (
         <div className="space-y-2">
           <p className="text-sm text-gray-600">
-            Đơn này chưa có snapshot hãng vận chuyển.
+            Chưa lưu thông tin hãng vận chuyển lúc đặt đơn.
           </p>
           <p className="text-xs text-gray-500">
             Nếu đơn đủ điều kiện tạo vận đơn, hãy chọn hãng đã cấu hình hoặc nhập tên hãng thủ công.

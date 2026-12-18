@@ -5,6 +5,7 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/form/FormField';
 import { AppError } from '@/shared/types/api.types';
+import { getPhase3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 import {
   createShipmentSchema,
   type CreateShipmentFormValues,
@@ -86,7 +87,7 @@ export function ShipmentEditModal({
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getPhase3AdminErrorMessage(error, 'Không thể lưu chi tiết vận đơn.') });
         return;
       }
 

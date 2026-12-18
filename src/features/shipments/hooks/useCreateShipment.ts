@@ -14,7 +14,9 @@ export function useCreateShipment() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.detail(shipment.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.lists() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.byOrder(variables.orderId) });
-      // Creating a shipment auto-advances the linked order to SHIPPED.
+      // A persisted shipment changes booking eligibility even if the order is still processing.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.orders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.orderReference(variables.orderId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(variables.orderId) });
     },
@@ -23,7 +25,7 @@ export function useCreateShipment() {
         return;
       }
 
-      if (error.code === 'SHIPMENT_ALREADY_EXISTS' || isConcurrencyErrorCode(error.code)) {
+      if (error.code === 'SHIPMENT_ALREADY_EXISTS' || error.code === 'ORDER_STATUS_INVALID' || isConcurrencyErrorCode(error.code)) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.all });
         void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.byOrder(variables.orderId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });

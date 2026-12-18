@@ -40,7 +40,7 @@ export function ShipmentDetail({
   const canSyncProvider = canWrite && isProviderBacked && !bookingNeedsReconciliation && Boolean(shipment.carrierShipmentId?.trim());
   const cancellationPending = cancellationUncertain || cancellation?.status === 'PENDING' || cancellation?.status === 'UNKNOWN';
   const canRequestProviderCancellation = canMaintain && isProviderBacked && !bookingNeedsReconciliation &&
-    !cancellationPending && !cancellationUnavailable && cancellation?.status !== 'CONFIRMED' &&
+    !cancellationPending && !cancellationUnavailable && !cancellation &&
     (shipment.status === 'PENDING' || shipment.status === 'PICKING');
   const showActions = canWrite || (canMaintain && isProviderBacked);
 
@@ -54,7 +54,7 @@ export function ShipmentDetail({
       </dl>
       {cancellationPending && (
         <p role="status" className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-          Yêu cầu hủy chưa có kết quả xác nhận. Không gửi lại yêu cầu hủy.
+          Cần xác minh kết quả hủy. Không cập nhật vận đơn thủ công hoặc gửi lại yêu cầu hủy.
           {canReadOrder && <> <Link to={routes.orders.detail(shipment.orderId)} className="underline">Mở đơn để đối soát</Link>.</>}
         </p>
       )}
@@ -72,7 +72,7 @@ export function ShipmentDetail({
               <Button size="sm" variant="secondary" disabled={actionPending} leftIcon={<Pencil className="h-4 w-4" />} onClick={onEdit}>Sửa chi tiết</Button>
             )}
             {canWrite && allowedShipmentTransitions(shipment.status).length > 0 && (
-              <Button size="sm" disabled={actionPending} leftIcon={<RefreshCw className="h-4 w-4" />} onClick={onUpdateStatus}>Cập nhật trạng thái</Button>
+              <Button size="sm" disabled={actionPending || cancellationPending || cancellation?.status === 'CONFIRMED' || cancellationUnavailable} leftIcon={<RefreshCw className="h-4 w-4" />} onClick={onUpdateStatus}>Cập nhật trạng thái</Button>
             )}
             {canSyncProvider && (
               <Button size="sm" variant="secondary" leftIcon={<RotateCw className="h-4 w-4" />} onClick={onSyncProvider} isLoading={providerSyncPending} disabled={actionPending}>Đồng bộ hãng</Button>

@@ -1,3 +1,4 @@
+import type { AdminOrderFulfillment } from '@/shared/utils/orderShipmentEligibility';
 import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
 import type {
@@ -52,6 +53,7 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: OrderPaymentStatus | null;
+  adminFulfillment?: AdminOrderFulfillment | null;
   receiverName: string;
   receiverPhone: string;
   shippingStreet: string;
@@ -89,6 +91,7 @@ export interface OrderSummary {
   paymentStatus: OrderPaymentStatus | null;
   paymentMethod: PaymentMethod | null;
   shipmentStatus: string | null;
+  shipmentCreationEligible?: boolean;
   carrier: string | null;
   trackingNumber: string | null;
   attention: string | null;

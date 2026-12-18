@@ -36,6 +36,13 @@ export const orderService = {
     return normalizeOrder(response);
   },
 
+  async getByCode(code: string, signal?: AbortSignal): Promise<Order> {
+    const response = await apiClient.get<unknown>(`/admin/orders/code/${encodeURIComponent(code)}`, { signal });
+    const order = normalizeOrder(response);
+    if (!order.id || !order.orderCode) throw new Error('Unexpected order lookup response');
+    return order;
+  },
+
   confirm: (id: EntityId) =>
     apiClient.post<Order>(`/admin/orders/${id}/confirm`),
 
@@ -131,6 +138,7 @@ function normalizeOrderSummary(input: unknown): OrderSummary {
     paymentStatus: asNullableString(record.paymentStatus) as OrderSummary['paymentStatus'],
     paymentMethod: asNullableString(record.paymentMethod) as OrderSummary['paymentMethod'],
     shipmentStatus: asNullableString(record.shipmentStatus),
+    shipmentCreationEligible: record.shipmentCreationEligible === true,
     carrier: asNullableString(record.carrier),
     trackingNumber: asNullableString(record.trackingNumber),
     attention: asNullableString(record.attention),
@@ -142,6 +150,7 @@ function normalizeOrderSummary(input: unknown): OrderSummary {
 
 function normalizeOrder(input: unknown): Order {
   const record = toRecord(input);
+  const fulfillment = toRecord(record.adminFulfillment);
   const snapshot = toRecord(record.freeShippingSnapshot);
   const policyRevision = asNumber(snapshot.policyRevision);
   const threshold = asNumber(snapshot.threshold);
@@ -163,6 +172,13 @@ function normalizeOrder(input: unknown): Order {
     status: asString(record.status) as Order['status'],
     paymentMethod: asString(record.paymentMethod) as Order['paymentMethod'],
     paymentStatus: asNullableString(record.paymentStatus) as Order['paymentStatus'],
+    adminFulfillment: typeof fulfillment.shipmentCreationEligible === 'boolean' ? {
+      shipmentStatus: asNullableString(fulfillment.shipmentStatus),
+      cancellationStatus: isCancellationStatus(fulfillment.cancellationStatus) ? fulfillment.cancellationStatus : null,
+      shipmentCreationEligible: fulfillment.shipmentCreationEligible,
+      attention: asNullableString(fulfillment.attention),
+      attentionReason: asNullableString(fulfillment.attentionReason),
+    } : null,
     receiverName: asString(record.receiverName),
     receiverPhone: asString(record.receiverPhone),
     shippingStreet: asString(record.shippingStreet),

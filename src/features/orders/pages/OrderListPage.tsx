@@ -54,7 +54,7 @@ export function OrderListPage() {
 
   return (
     <AdminLayout>
-      <div className="min-w-0 space-y-4 p-4 sm:space-y-5 sm:p-6">
+      <div className="min-w-0 space-y-4 sm:space-y-5">
         <PageHeader
           title="Đơn hàng"
           actions={canViewReturns ? <Link className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50" to={routes.orders.returns}>Yêu cầu đổi trả</Link> : undefined}

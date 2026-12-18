@@ -17,6 +17,9 @@ export function useCancelShipmentProvider(shipmentId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.byOrder(operation.orderId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.lists() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(operation.orderId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.lists() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.orders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.orderReference(operation.orderId) });
       queryClient.setQueryData(['orders', operation.orderId, 'cancellation'], operation);
       void queryClient.invalidateQueries({ queryKey: ['orders', operation.orderId, 'cancellation'] });
     },

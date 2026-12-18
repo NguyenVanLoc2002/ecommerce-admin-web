@@ -1,9 +1,8 @@
 import { Truck, Hash, Calendar, Clock, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/Badge';
 import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { bookingLabels, safeTrackingUrl } from '../utils/shipmentDisplay';
+import { bookingLabels, carrierProviderLabel, overrideReasonLabels, safeTrackingUrl } from '../utils/shipmentDisplay';
 import type { Shipment, ShipmentOrderReference } from '../types/shipment.types';
 
 interface ShipmentInfoCardProps {
@@ -37,7 +36,7 @@ export function ShipmentInfoCard({ shipment, order }: ShipmentInfoCardProps) {
                 <div className="flex flex-wrap justify-end gap-1">
                   {shipment.carrierCode && <Badge variant="default">{shipment.carrierCode}</Badge>}
                   {shipment.carrierProviderType && (
-                    <Badge variant="info">{formatEnumLabel(shipment.carrierProviderType)}</Badge>
+                    <Badge variant="info">{carrierProviderLabel(shipment.carrierProviderType)}</Badge>
                   )}
                 </div>
               )}
@@ -120,7 +119,7 @@ export function ShipmentInfoCard({ shipment, order }: ShipmentInfoCardProps) {
         {shipment.overrideReasonCode && (
           <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Lý do đổi hãng">
             <div className="text-right">
-              <span className="text-sm text-gray-700">{formatEnumLabel(shipment.overrideReasonCode)}</span>
+              <span className="text-sm text-gray-700">{overrideReasonLabels[shipment.overrideReasonCode] ?? shipment.overrideReasonCode}</span>
               <p className="text-xs text-gray-500">
                 {shipment.overrideFromCarrierId ?? 'Lúc đặt hàng'} → {shipment.overrideToCarrierId ?? 'Vận chuyển thủ công'}
               </p>

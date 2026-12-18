@@ -7,6 +7,9 @@ export interface DashboardOrder {
   customerEmail: string;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
+  attention?: string | null;
+  attentionReason?: string | null;
+  shipmentCreationEligible?: boolean;
   totalAmount: number;
   createdAt: string;
 }

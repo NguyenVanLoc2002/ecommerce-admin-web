@@ -16,8 +16,8 @@ import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { AppError } from '@/shared/types/api.types';
 import { OrderStatus } from '@/shared/types/enums';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { orderStage } from '../utils/orderPresentation';
 import { useOrders } from '../hooks/useOrders';
 import type { OrderListParams, OrderSummary } from '../types/order.types';
 
@@ -38,14 +38,14 @@ const DEFAULT_FILTERS: HistoryFilters = {
 const FILTER_OPTIONS = { preserveLocationState: true };
 const ORDER_STATUSES = Object.values(OrderStatus);
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  ...ORDER_STATUSES.map((value) => ({ value, label: formatEnumLabel(value) })),
+  { value: '', label: 'Tất cả trạng thái' },
+  ...ORDER_STATUSES.map((value) => ({ value, label: orderStage('order', value).label })),
 ];
 
 const COLUMNS: ColumnDef<OrderSummary>[] = [
   {
     id: 'orderCode',
-    header: 'Order',
+    header: 'Đơn hàng',
     cell: ({ row: { original } }) => (
       <Link
         to={routes.orders.detail(original.id)}
@@ -57,22 +57,22 @@ const COLUMNS: ColumnDef<OrderSummary>[] = [
   },
   {
     id: 'status',
-    header: 'Status',
-    cell: ({ row }) => <StatusBadge type="order" status={row.original.status} />,
+    header: 'Trạng thái',
+    cell: ({ row }) => <StatusBadge type="order" status={row.original.status} label={orderStage('order', row.original.status).label} />,
   },
   {
     id: 'paymentStatus',
-    header: 'Payment',
+    header: 'Thanh toán',
     cell: ({ row }) =>
       row.original.paymentStatus ? (
-        <StatusBadge type="order-payment" status={row.original.paymentStatus} />
+        <StatusBadge type="order-payment" status={row.original.paymentStatus} label={orderStage('payment', row.original.paymentStatus, row.original.paymentMethod).label} />
       ) : (
         '—'
       ),
   },
   {
     id: 'total',
-    header: 'Total',
+    header: 'Tổng giá trị',
     cell: ({ row }) => (
       <span className="whitespace-nowrap tabular-nums">
         {formatMoney(row.original.totalAmount)}
@@ -81,7 +81,7 @@ const COLUMNS: ColumnDef<OrderSummary>[] = [
   },
   {
     id: 'createdAt',
-    header: 'Created',
+    header: 'Ngày tạo',
     cell: ({ row }) => (
       <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span>
     ),
@@ -117,21 +117,21 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
   const forbidden = isError && error instanceof AppError && error.code === 'FORBIDDEN';
 
   return (
-    <section aria-label="Customer orders" className="space-y-4">
+    <section aria-label="Đơn hàng của khách hàng" className="space-y-4">
       {!forbidden && (
         <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_repeat(3,minmax(9rem,1fr))_auto]">
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Order code
+            Mã đơn
             <Input
               type="search"
-              placeholder="Search order code"
+              placeholder="Tìm mã đơn"
               value={filters.keyword ?? ''}
               onChange={(event) => setFilters({ keyword: event.target.value || undefined })}
               leftIcon={<Search className="h-4 w-4" aria-hidden />}
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Order status
+            Trạng thái đơn
             <Select
               options={STATUS_OPTIONS}
               value={status ?? ''}
@@ -141,7 +141,7 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Created from
+            Tạo từ ngày
             <Input
               type="date"
               value={from ?? ''}
@@ -149,7 +149,7 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Created through
+            Tạo đến ngày
             <Input
               type="date"
               value={to ?? ''}
@@ -162,16 +162,16 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             onClick={resetFilters}
             disabled={!hasFilters && page === 0 && size === DEFAULT_FILTERS.size}
           >
-            Reset filters
+            Xóa bộ lọc
           </Button>
         </div>
       )}
       {invalidRange ? (
         <p role="alert" className="text-sm text-danger-700">
-          The end date must be on or after the start date.
+          Ngày kết thúc không được trước ngày bắt đầu.
         </p>
       ) : isLoading || isSearching ? (
-        <div role="status" aria-label="Loading customer orders">
+        <div role="status" aria-label="Đang tải đơn hàng của khách hàng">
           <SkeletonTable rows={4} />
         </div>
       ) : isError ? (
@@ -179,8 +179,8 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
           <ErrorCard
             message={
               forbidden
-                ? 'You do not have permission to view these orders.'
-                : 'Could not load customer orders.'
+                ? 'Bạn không có quyền xem các đơn hàng này.'
+                : 'Không tải được đơn hàng của khách hàng.'
             }
             onRetry={forbidden ? undefined : () => void refetch()}
           />
@@ -194,11 +194,11 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             emptyState={
               <EmptyState
                 icon={<ShoppingBag className="h-10 w-10" />}
-                title={hasFilters ? 'No matching orders' : 'No orders yet'}
+                title={hasFilters ? 'Không có đơn phù hợp' : 'Chưa có đơn hàng'}
                 message={
                   hasFilters
-                    ? 'Try changing the order code, status, or dates.'
-                    : 'Orders placed by this customer will appear here.'
+                    ? 'Thử đổi mã đơn, trạng thái hoặc khoảng ngày.'
+                    : 'Các đơn do khách hàng này đặt sẽ hiển thị tại đây.'
                 }
               />
             }

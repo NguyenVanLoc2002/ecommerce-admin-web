@@ -18,6 +18,8 @@ export function useCancellationOperation(orderId: string) {
       queryClient.setQueryData(cancellationKey(orderId), operation);
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.lists() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.orders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.orderReference(orderId) });
       if (operation.shipmentId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.detail(operation.shipmentId) });
         void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.byOrder(orderId) });

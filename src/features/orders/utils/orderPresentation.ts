@@ -44,6 +44,7 @@ const method = {
 } as const;
 
 const attentionMap = {
+  CANCELLATION_REQUIRES_VERIFICATION: { label: 'Cần xác minh kết quả hủy', tone: 'text-warning-800' },
   REFUND_REQUIRED: { label: 'Cần đối soát và hoàn tiền', tone: 'text-danger-700' },
   PAYMENT_FAILED: { label: 'Thanh toán thất bại', tone: 'text-danger-700' },
   DELIVERY_FAILED: { label: 'Giao hàng thất bại', tone: 'text-danger-700' },
@@ -66,6 +67,14 @@ export function orderStage(kind: 'order' | 'payment' | 'shipment', status: strin
 
 export function orderPaymentMethod(methodCode: string): string {
   return get<string>(method, methodCode) ?? formatEnumLabel(methodCode);
+}
+
+export function visibleOrderAttention(summary?: {
+  attention?: string | null;
+  shipmentCreationEligible?: boolean;
+} | null) {
+  if (summary?.attention === 'READY_TO_SHIP' && summary.shipmentCreationEligible !== true) return null;
+  return summary?.attention ?? null;
 }
 
 export function orderAttention(code: string) {

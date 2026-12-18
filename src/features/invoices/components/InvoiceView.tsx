@@ -77,8 +77,8 @@ export function InvoiceView({
             <h2 className="mb-3 text-sm font-semibold">Giá trị và thanh toán</h2>
             <PricingSummary subTotal={invoice.subTotal} discountAmount={invoice.discountAmount} shippingFee={invoice.shippingFee} totalAmount={invoice.totalAmount} />
             <dl className="mt-3 space-y-2">
-              {invoice.voucherCode && <InfoRow label="Voucher" value={<span className="font-mono">{invoice.voucherCode}</span>} />}
-              <InfoRow label="Phương thức" value={invoice.paymentMethod ? methods[invoice.paymentMethod] ?? invoice.paymentMethod : '—'} />
+              {invoice.voucherCode && <InfoRow label="Mã giảm giá" value={<span className="font-mono">{invoice.voucherCode}</span>} />}
+              <InfoRow label="Phương thức" value={invoice.paymentMethod ? methods[invoice.paymentMethod] ?? 'Không xác định' : '—'} />
               <InfoRow label="Trạng thái thanh toán" value={invoice.paymentStatus ? (
                 <StatusBadge type="order-payment" status={invoice.paymentStatus} label={invoicePaymentLabels[invoice.paymentStatus]} />
               ) : '—'} />

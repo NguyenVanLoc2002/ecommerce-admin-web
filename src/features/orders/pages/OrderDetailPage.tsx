@@ -23,7 +23,7 @@ import { OrderItemsTable } from '../components/OrderItemsTable';
 import { OrderPaymentSummary } from '../components/OrderPaymentSummary';
 import { OrderTaxSnapshots } from '@/features/tax/OrderTaxSnapshots';
 import { OrderShipmentPanel } from '@/features/shipments';
-import { useOrders } from '../hooks/useOrders';
+import { visibleOrderAttention } from '../utils/orderPresentation';
 import { OrderStageBadge } from '../components/OrderStageBadge';
 import { OrderAttention } from '../components/OrderTable';
 
@@ -62,8 +62,8 @@ export function OrderDetailPage() {
   const [copyState, setCopyState] = useState<'ready' | 'copied' | 'error'>('ready');
 
   const { data: order, isLoading, isError, error, refetch } = useOrder(orderId);
-  const summary = useOrders({ page: 0, size: 20, sort: 'createdAt,desc', keyword: order?.orderCode }, Boolean(order?.orderCode));
-  const match = summary.data?.items.find((item) => item.id === orderId);
+  const fulfillment = order?.adminFulfillment;
+  const attention = visibleOrderAttention(fulfillment);
   const primaryVariant = order?.items.length === 1 ? order.items[0].variantId : undefined;
   const statusForbidden = error instanceof AppError && error.code === 'FORBIDDEN';
 
@@ -103,14 +103,10 @@ export function OrderDetailPage() {
           <dl aria-label="Tóm tắt đơn hàng" className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-line bg-white px-4 py-3 lg:grid-cols-4">
             <SummaryCell label="Đơn hàng"><OrderStageBadge kind="order" status={order.status} /></SummaryCell>
             <SummaryCell label="Thanh toán"><OrderStageBadge kind="payment" status={order.paymentStatus} paymentMethod={order.paymentMethod} /></SummaryCell>
-            <SummaryCell label="Vận đơn">{summary.isLoading ? 'Đang tải…' : summary.isError ? 'Chưa tải được' : <OrderStageBadge kind="shipment" status={match?.shipmentStatus} />}</SummaryCell>
+            <SummaryCell label="Vận đơn">{fulfillment ? <OrderStageBadge kind="shipment" status={fulfillment.shipmentStatus} /> : 'Chưa xác minh được'}</SummaryCell>
             <SummaryCell label="Tổng giá trị đơn hàng"><span className="break-words text-lg font-bold tabular-nums text-primary-700 sm:text-xl">{formatMoney(order.totalAmount)}</span></SummaryCell>
           </dl>
-          {match?.attention && <OrderAttention code={match.attention} reason={match.attentionReason} />}
-          {summary.isError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-            <span>Không thể xem trạng thái vận đơn và việc cần xử lý từ danh sách.</span>
-            <Button size="sm" variant="secondary" onClick={() => void summary.refetch()}>Thử lại</Button>
-          </div>}
+          {attention && <OrderAttention code={attention} reason={fulfillment?.attentionReason} />}
 
           <OrderActionPanel order={order} refetch={() => { void refetch(); }}
             canWrite={allowed('order.write')} canCancel={allowed('order.write.restricted')}
@@ -151,7 +147,7 @@ export function OrderDetailPage() {
                 {order.customerSnapshotAvailable ? <div className="space-y-1 [overflow-wrap:anywhere]">
                   <p className="text-sm font-semibold text-gray-900">{order.customerNameSnapshot ?? 'Chưa có tên'}</p>
                   {order.customerEmailSnapshot && <p className="text-sm text-gray-600">{order.customerEmailSnapshot}</p>}
-                </div> : <p className="text-sm text-gray-600">Chưa có snapshot khách hàng.</p>}
+                </div> : <p className="text-sm text-gray-600">Chưa lưu thông tin khách hàng lúc đặt đơn.</p>}
                 {canViewCustomer && order.currentCustomerProfileAvailable &&
                   <Link className="mt-2 block text-sm text-primary-700 hover:underline [overflow-wrap:anywhere]" to={routes.customers.detail(order.customerId)}>
                     Hồ sơ hiện tại: {order.currentCustomerName ?? order.currentCustomerEmail ?? order.customerId}
@@ -172,7 +168,7 @@ export function OrderDetailPage() {
               {canViewTax && <OrderTaxSnapshots orderId={order.id} />}
               {canViewInvoices && <Section title="Hóa đơn"><Link className={ACTION_LINK} to={linked(routes.invoices.list, { orderCode: order.orderCode })}>Xem hóa đơn của đơn</Link></Section>}
               {(canViewShipment || canCreateShipment) && <OrderCarrierSnapshotCard order={order}
-                canCreateShipment={canCreateShipment && summary.isSuccess && Boolean(match) && !match?.shipmentStatus}
+                canCreateShipment={canCreateShipment && !fulfillment?.shipmentStatus}
                 canReadShipments={canViewShipment} onCreateShipment={() => navigate(routes.shipments.createForOrder(order.id))} />}
             </div>
           </div>

@@ -22,6 +22,18 @@ export const returnStatusLabels: Record<ReturnStatus, string> = {
   CANCELLED: 'Đã hủy',
 };
 
+export function returnStatusVariant(status: ReturnStatus) {
+  if (status === 'COMPLETED') return 'success';
+  if (status === 'REJECTED') return 'danger';
+  if (status === 'CANCELLED') return 'default';
+  if (status === 'PENDING_DELIVERY_VERIFICATION' || status === 'REQUESTED') return 'warning';
+  return 'primary';
+}
+
+export function returnLineName(snapshot: ReturnOrderItemSnapshot | undefined, index: number) {
+  return snapshot?.productName || `Dòng sản phẩm ${index + 1} · chưa có tên từ đơn gốc`;
+}
+
 const reasons: Record<string, string> = {
   DEFECTIVE: 'Hàng lỗi',
   WRONG_ITEM: 'Nhận sai hàng',
@@ -31,7 +43,7 @@ const reasons: Record<string, string> = {
 };
 
 export function returnReasonLabel(reason: string) {
-  return reasons[reason] ?? reason;
+  return reasons[reason] ?? 'Chưa xác định lý do';
 }
 
 export function isReturnClosed(status: ReturnStatus) {
@@ -45,10 +57,12 @@ export function returnError(error: unknown) {
     if (/CONFLICT|MODIFICATION|DECISION_INVALID|QUANTITY_UNAVAILABLE/.test(error.code)) {
       return 'Trạng thái đã thay đổi hoặc thao tác không còn hợp lệ. Hãy tải lại hồ sơ và kiểm tra trước khi thử.';
     }
+    if (error.code === 'RETURN_NOT_ELIGIBLE') return 'Đơn hàng hoặc sản phẩm chưa đủ điều kiện đổi trả.';
+    if (error.code === 'RETURN_REFUND_REVIEW_REQUIRED') return 'Cần đối chiếu dữ liệu thanh toán lúc mua trước khi chuẩn bị khoản hoàn.';
     if (error.code === 'STORAGE_CONFIGURATION_INVALID') return 'Kho chứng từ không khả dụng ở môi trường này.';
     if (error.code === 'STORAGE_METADATA_MISMATCH') return 'Thông tin hoặc nội dung tệp không đúng định dạng.';
-    if (error.fieldErrors?.length) return 'Một số dữ liệu không hợp lệ. Kiểm tra lại nội dung nhập.';
-    return error.message;
+    if (error.code === 'BAD_REQUEST' || error.code === 'VALIDATION_ERROR' || error.fieldErrors?.length) return 'Một số dữ liệu không hợp lệ. Kiểm tra lại nội dung nhập.';
+    return 'Không xử lý được yêu cầu đổi trả. Hãy kiểm tra lại hồ sơ trước khi thử lại.';
   }
   return 'Không xác định được kết quả. Hãy tải lại hồ sơ trước khi thử lại.';
 }
