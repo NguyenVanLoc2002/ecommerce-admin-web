@@ -10,8 +10,8 @@ import { WarehouseAddressSuggestions } from './WarehouseAddressSuggestions';
 import { WarehousePickupCopy } from './WarehousePickupCopy';
 
 const PICKUP_COORDINATE_FIELDS = [
-  { name: 'pickupLat', label: 'Pickup latitude', placeholder: '10.77689' },
-  { name: 'pickupLng', label: 'Pickup longitude', placeholder: '106.70081' },
+  { name: 'pickupLat', label: 'Vĩ độ điểm lấy hàng', placeholder: '10.77689' },
+  { name: 'pickupLng', label: 'Kinh độ điểm lấy hàng', placeholder: '106.70081' },
 ] as const;
 
 export function WarehousePickupFields({
@@ -45,10 +45,10 @@ export function WarehousePickupFields({
   const pin = readPickupCoordinates(latitude, longitude);
   const verified = Boolean(address.trim() && pin && confirmed);
   const missing = [
-    !address.trim() && 'pickup address',
-    !name.trim() && 'contact name',
-    !phone.trim() && 'contact phone',
-    !verified && 'confirmed pin',
+    !address.trim() && 'địa chỉ lấy hàng',
+    !name.trim() && 'người liên hệ',
+    !phone.trim() && 'số điện thoại liên hệ',
+    !verified && 'tọa độ đã xác nhận',
   ].filter(Boolean);
   const addressField = register('pickupAddress');
   const setConfirmed = (value: boolean) =>
@@ -86,7 +86,7 @@ export function WarehousePickupFields({
           disabled={disabled || !location.trim()}
           onClick={() => changeAddress(location)}
         >
-          Use this warehouse’s location
+          Dùng địa chỉ của kho này
         </Button>
         <WarehousePickupCopy
           warehouseId={warehouseId}
@@ -151,8 +151,7 @@ export function WarehousePickupFields({
         })}
       </div>
       <p className="text-sm text-gray-600">
-        Check that the coordinates match the pickup address before confirming. Saving without
-        confirmation keeps the address as a draft without a pin.
+        Kiểm tra tọa độ khớp với địa chỉ lấy hàng trước khi xác nhận. Nếu lưu khi chưa xác nhận, địa chỉ vẫn được lưu nhưng không kèm tọa độ.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -161,7 +160,7 @@ export function WarehousePickupFields({
           disabled={disabled || !pin || !address.trim() || verified}
           onClick={() => setConfirmed(true)}
         >
-          Confirm pickup pin
+          Xác nhận tọa độ lấy hàng
         </Button>
         <Button
           type="button"
@@ -169,19 +168,19 @@ export function WarehousePickupFields({
           disabled={disabled || (!latitude && !longitude)}
           onClick={clearPin}
         >
-          Clear pin
+          Xóa tọa độ
         </Button>
       </div>
       <div
         role="status"
         className="space-y-1 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700"
       >
-        <p className="font-medium">{verified ? 'Pin verified' : 'Pin unverified'}</p>
+        <p className="font-medium">{verified ? 'Đã xác nhận tọa độ' : 'Chưa xác nhận tọa độ'}</p>
         {status !== 'ACTIVE' && (
           <p>Kho đã ngừng hoạt động nên không thể đặt chuyến AhaMove.</p>
         )}
         {status === 'ACTIVE' && missing.length > 0 && (
-          <p>AhaMove booking unavailable. Complete the {missing.join(', ')}.</p>
+          <p>Chưa thể đặt chuyến AhaMove. Cần bổ sung: {missing.join(', ')}.</p>
         )}
       </div>
     </section>

@@ -83,10 +83,10 @@ async function waitForText(expected: string) {
 }
 
 async function previewSource() {
-  await click('Copy pickup from another warehouse');
+  await click('Sao chép điểm lấy hàng từ kho khác');
   await waitForText('Source (SRC)');
-  await interact(() => select('Source warehouse', donor.id));
-  await waitForText('source has no pin');
+  await interact(() => select('Kho nguồn', donor.id));
+  await waitForText('kho nguồn chưa có tọa độ');
 }
 
 const onPayload = vi.fn();
@@ -131,9 +131,9 @@ afterEach(async () => {
 
 describe('Warehouse pickup form', () => {
   it('uses this warehouse’s location and clears its old pin before saving', async () => {
-    expect(container.textContent).toContain('Pin verified');
-    await click('Use this warehouse’s location');
-    expect(container.textContent).toContain('Pin unverified');
+    expect(container.textContent).toContain('Đã xác nhận tọa độ');
+    await click('Dùng địa chỉ của kho này');
+    expect(container.textContent).toContain('Chưa xác nhận tọa độ');
     expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.value).toBe(
       '49 Storage Street',
     );
@@ -150,7 +150,7 @@ describe('Warehouse pickup form', () => {
     expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.value).toBe(
       '1 Old Street',
     );
-    await click('Apply snapshot');
+    await click('Áp dụng thông tin đã sao chép');
     await click('Lưu thay đổi');
     expect(onPayload).toHaveBeenCalledWith({
       pickupAddress: '2 Source Street',
@@ -169,8 +169,8 @@ describe('Warehouse pickup form', () => {
       } else {
         getById.mockRejectedValueOnce(new Error('Warehouse not found'));
       }
-      await click('Apply snapshot');
-      expect(container.textContent).toContain('This source is unavailable');
+      await click('Áp dụng thông tin đã sao chép');
+      expect(container.textContent).toContain('Kho nguồn không khả dụng');
       expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.value).toBe(
         '1 Old Street',
       );
@@ -184,12 +184,12 @@ describe('Warehouse pickup form', () => {
       { code: '00002', name: 'Phường Trùng' },
     ]);
 
-    await click('Suggest address from province and ward');
+    await click('Gợi ý địa chỉ theo tỉnh và phường/xã');
     await waitForText('Thành phố Hà Nội (01)');
-    await interact(() => select('Province or city', '01'));
+    await interact(() => select('Tỉnh/thành phố', '01'));
     await waitForText('Phường Trùng · Thành phố Hà Nội (00001)');
     await waitForText('Phường Trùng · Thành phố Hà Nội (00002)');
-    await interact(() => select('Ward or commune', '00002'));
+    await interact(() => select('Phường/xã', '00002'));
     expect(
       container.querySelector<HTMLOptionElement>('select option[value="00002"]')?.selected,
     ).toBe(true);
@@ -199,12 +199,12 @@ describe('Warehouse pickup form', () => {
     getProvinces.mockRejectedValueOnce(new Error('Request timed out'));
     getProvinces.mockResolvedValueOnce([{ code: '01', name: 'Thành phố Hà Nội' }]);
     getWards.mockResolvedValue([]);
-    await click('Suggest address from province and ward');
-    await waitForText('Address suggestions could not be loaded');
-    await click('Retry suggestions');
+    await click('Gợi ý địa chỉ theo tỉnh và phường/xã');
+    await waitForText('Không thể tải gợi ý địa chỉ');
+    await click('Tải lại gợi ý');
     await waitForText('Thành phố Hà Nội (01)');
-    await interact(() => select('Province or city', '01'));
-    await waitForText('No matching wards');
+    await interact(() => select('Tỉnh/thành phố', '01'));
+    await waitForText('Không có phường/xã phù hợp');
     expect(container.querySelector<HTMLTextAreaElement>('#pickupAddress')?.disabled).toBe(false);
   });
 });

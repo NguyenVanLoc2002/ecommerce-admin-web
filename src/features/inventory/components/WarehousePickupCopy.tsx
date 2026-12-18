@@ -36,13 +36,13 @@ export function WarehousePickupCopy({
     try {
       const latest = await source.refetch({ cancelRefetch: false });
       if (latest.isError || latest.data?.status !== 'ACTIVE' || latest.data.isDeleted) {
-        setFeedback('This source is unavailable. Choose another active warehouse or retry.');
+        setFeedback('Kho nguồn không khả dụng. Hãy chọn kho đang hoạt động khác hoặc thử lại.');
       } else if (latest.data.updatedAt !== preview.updatedAt) {
-        setFeedback('The source changed. Review the updated fields before applying.');
+        setFeedback('Kho nguồn đã thay đổi. Hãy kiểm tra thông tin mới trước khi áp dụng.');
       } else if (!disabledRef.current) {
         onApply(latest.data, keepContact);
         setFeedback(
-          'Pickup fields copied into this form. Save the warehouse to keep the snapshot.',
+          'Đã sao chép thông tin lấy hàng vào biểu mẫu. Hãy lưu kho để giữ thông tin này.',
         );
         setOpen(false);
       }
@@ -63,7 +63,7 @@ export function WarehousePickupCopy({
           setOpen(!open);
         }}
       >
-        Copy pickup from another warehouse
+        Sao chép điểm lấy hàng từ kho khác
       </Button>
       {feedback && (
         <p role="status" className="text-sm text-gray-700">
@@ -73,18 +73,18 @@ export function WarehousePickupCopy({
       {open && (
         <fieldset
           disabled={disabled || applying}
-          aria-label="Copy pickup profile"
+          aria-label="Sao chép thông tin lấy hàng"
           className="min-w-0 space-y-3 rounded-md border p-4"
         >
           <label className="block text-sm">
-            Source warehouse
+            Kho nguồn
             <Select
               value={sourceId}
               onChange={(event) => {
                 setSourceId(event.target.value);
                 setFeedback('');
               }}
-              placeholder="Select an active warehouse"
+              placeholder="Chọn kho đang hoạt động"
               options={options.map(({ id, name, code }) => ({
                 value: id,
                 label: `${name} (${code})`,
@@ -93,25 +93,25 @@ export function WarehousePickupCopy({
             />
           </label>
           {(sources.isLoading || source.isLoading) && (
-            <p role="status">Loading warehouse pickup information…</p>
+            <p role="status">Đang tải thông tin lấy hàng…</p>
           )}
           {sources.isSuccess && options.length === 0 && (
-            <p role="status">No other active warehouses are available.</p>
+            <p role="status">Không có kho khác đang hoạt động.</p>
           )}
           {sources.isError && (
             <>
-              <p role="alert">Unable to load warehouses.</p>
+              <p role="alert">Không thể tải danh sách kho.</p>
               <Button type="button" variant="secondary" onClick={() => void sources.refetch()}>
-                Retry warehouse list
+                Tải lại danh sách kho
               </Button>
             </>
           )}
           {(source.isError || (source.isSuccess && !preview)) && (
             <>
-              <p role="alert">This source is unavailable or inactive. Choose another warehouse.</p>
+              <p role="alert">Kho nguồn không khả dụng hoặc đã ngừng hoạt động. Hãy chọn kho khác.</p>
               {source.isError && (
                 <Button type="button" variant="secondary" onClick={() => void source.refetch()}>
-                  Retry source
+                  Tải lại kho nguồn
                 </Button>
               )}
             </>
@@ -124,23 +124,23 @@ export function WarehousePickupCopy({
                   checked={keepContact}
                   onChange={(event) => setKeepContact(event.target.checked)}
                 />
-                Keep this warehouse’s contact name and phone
+                Giữ tên và số điện thoại liên hệ của kho này
               </label>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 break-words text-sm">
-                <dt>Pickup address</dt>
-                <dd>{snapshot.pickupAddress || 'Cleared'}</dd>
-                <dt>Short address</dt>
-                <dd>{snapshot.pickupShortAddress || 'Cleared'}</dd>
-                <dt>Pin</dt>
+                <dt>Địa chỉ lấy hàng</dt>
+                <dd>{snapshot.pickupAddress || 'Để trống'}</dd>
+                <dt>Địa chỉ rút gọn</dt>
+                <dd>{snapshot.pickupShortAddress || 'Để trống'}</dd>
+                <dt>Tọa độ</dt>
                 <dd>
                   {snapshot.pickupLat
-                    ? `${snapshot.pickupLat}, ${snapshot.pickupLng} (confirm after copying)`
-                    : 'Cleared · source has no pin'}
+                    ? `${snapshot.pickupLat}, ${snapshot.pickupLng} (xác nhận sau khi sao chép)`
+                    : 'Để trống vì kho nguồn chưa có tọa độ'}
                 </dd>
-                <dt>Contact name</dt>
-                <dd>{keepContact ? 'Kept' : snapshot.pickupContactName || 'Cleared'}</dd>
-                <dt>Contact phone</dt>
-                <dd>{keepContact ? 'Kept' : snapshot.pickupContactPhone || 'Cleared'}</dd>
+                <dt>Người liên hệ</dt>
+                <dd>{keepContact ? 'Giữ nguyên' : snapshot.pickupContactName || 'Để trống'}</dd>
+                <dt>Số điện thoại liên hệ</dt>
+                <dd>{keepContact ? 'Giữ nguyên' : snapshot.pickupContactPhone || 'Để trống'}</dd>
               </dl>
               <Button
                 type="button"
@@ -148,7 +148,7 @@ export function WarehousePickupCopy({
                 isLoading={applying}
                 onClick={() => void applySnapshot()}
               >
-                Apply snapshot
+                Áp dụng thông tin đã sao chép
               </Button>
             </>
           )}

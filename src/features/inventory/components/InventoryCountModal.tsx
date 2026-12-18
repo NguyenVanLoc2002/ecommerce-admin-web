@@ -414,7 +414,7 @@ export function InventoryCountModal({
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-gray-300 p-4">
                 <FileSpreadsheet aria-hidden="true" className="size-6 shrink-0 text-primary-700" />
                 <div className="min-w-0 flex-1 text-sm">
-                  <p className="break-all font-medium">{file?.name || 'Workbook kiểm kê XLSX'}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{file?.name || 'Workbook kiểm kê XLSX'}</p>
                   <p className="text-gray-600">Định dạng .xlsx · tối đa 10 MiB và 10.000 dòng.</p>
                 </div>
                 <input

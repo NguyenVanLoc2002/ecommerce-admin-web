@@ -4,7 +4,10 @@ const stockFields = z
   .object({
     warehouseId: z.string().min(1, 'Chọn kho.'),
     variantId: z.string().min(1, 'Chọn biến thể.'),
-    quantity: z.coerce.number().int().min(-2147483648).max(2147483647),
+    quantity: z.coerce.number({ invalid_type_error: 'Nhập số lượng hợp lệ.' })
+      .int('Số lượng phải là số nguyên.')
+      .min(-2147483648, 'Số lượng vượt giới hạn cho phép.')
+      .max(2147483647, 'Số lượng vượt giới hạn cho phép.'),
     movementType: z.enum(['ADJUST', 'EXPORT', 'RETURN', 'IMPORT']),
     note: z.string().trim().max(500, 'Lý do tối đa 500 ký tự.').default(''),
   });
