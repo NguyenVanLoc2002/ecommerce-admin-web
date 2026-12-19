@@ -7,6 +7,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
 
 export interface CustomerAccess {
+  actorId: string;
   canWrite: boolean;
   canReadAddresses: boolean;
   canReadOrders: boolean;
@@ -39,6 +40,7 @@ export function CustomerReadGate({ children }: { children: (access: CustomerAcce
   }
 
   return children({
+    actorId: permission.data.userId,
     canReadAddresses: allowed('customer.address.read'),
     canReadOrders: allowed('order.read'),
     canWrite: roleCanWrite && allowed('customer.write'),

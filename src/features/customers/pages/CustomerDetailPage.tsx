@@ -45,7 +45,7 @@ export function CustomerDetailPage() {
   );
 }
 
-function CustomerDetailContent({ canWrite, canReadAddresses, canReadOrders, recheckWrite }: CustomerAccess) {
+function CustomerDetailContent({ actorId, canWrite, canReadAddresses, canReadOrders, recheckWrite }: CustomerAccess) {
   const { customerId } = useParams<'customerId'>();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -164,7 +164,7 @@ function CustomerDetailContent({ canWrite, canReadAddresses, canReadOrders, rech
             ? <CustomerAddresses customerId={profile.id} />
             : <ErrorCard message="Bạn không có quyền xem địa chỉ của khách này." />)}
           {activeTab === 'summary' && <CustomerSummary customerId={profile.id} />}
-          {activeTab === 'membership' && <CustomerMembership key={profile.id} customer={profile} canReadOrders={canReadOrders} />}
+          {activeTab === 'membership' && <CustomerMembership key={profile.id} customer={profile} actorId={actorId} canReadOrders={canReadOrders} />}
           {canWrite && editingCustomer?.id === profile.id && (
             <CustomerFormModal
               open customer={editingCustomer} recheckWrite={recheckWrite}

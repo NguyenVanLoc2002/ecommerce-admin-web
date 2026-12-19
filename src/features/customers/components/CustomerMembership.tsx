@@ -1,8 +1,8 @@
 import { Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePermission } from '@/constants/permissions';
+import { isLoyaltyPilotEnabled } from '@/constants/features';
 import { routes } from '@/constants/routes';
-import { useAuthStore } from '@/shared/stores/authStore';
 import { firstMembershipPage, useMembershipHistory } from '../hooks/useCustomerMembership';
 import type { AdminCustomer } from '../types/customer.types';
 import { membershipTierLabels } from '../types/membership.types';
@@ -10,9 +10,10 @@ import { MembershipAdjustments } from './MembershipAdjustments';
 import { MembershipHistory } from './MembershipHistory';
 import { formatMembershipTime, formatPoints } from './membershipFormatting';
 
-export function CustomerMembership({ customer, canReadOrders }: { customer: AdminCustomer; canReadOrders: boolean }) {
+export function CustomerMembership({ customer, canReadOrders, actorId }: {
+  customer: AdminCustomer; canReadOrders: boolean; actorId: string;
+}) {
   const canAdjust = usePermission('membership', 'adjust');
-  const actorId = useAuthStore((state) => state.user?.id == null ? undefined : String(state.user.id));
   const membership = customer.membership;
   const latest = useMembershipHistory(customer.id, firstMembershipPage, !!membership && !customer.isDeleted);
   const occurredAt = latest.isSuccess ? latest.data.items[0]?.occurredAt : undefined;
@@ -78,7 +79,7 @@ export function CustomerMembership({ customer, canReadOrders }: { customer: Admi
               {occurredAt ? <time dateTime={occurredAt}>{formatMembershipTime(occurredAt)}</time> :
                 latest.isLoading ? 'Đang tải…' : 'Không có dữ liệu'}
             </p>
-            {latest.isSuccess && (
+            {latest.isSuccess && isLoyaltyPilotEnabled() && (
               <Link className="font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary-500"
                 to={`${routes.loyalty.redemptions}?customerId=${encodeURIComponent(customer.id)}`}>
                 Lượt đổi của khách

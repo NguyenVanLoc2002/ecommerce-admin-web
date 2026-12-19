@@ -10,6 +10,7 @@ import { Pagination } from '@/shared/components/table/Pagination';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { Modal } from '@/shared/components/ui/Modal';
+import { staffPermissionService } from '@/features/users/services/staffPermissionService';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { AppError } from '@/shared/types/api.types';
 import {
@@ -250,8 +251,7 @@ function AdjustmentDialog({ customer, actorId, dialog, onClose, onSuccess }: {
     const action = approval ? { action: 'approve' as const, id: approval.id, body } :
       'availableDelta' in body ? { action: 'propose' as const, body } : null;
     if (!action) return;
-    if (String(useAuthStore.getState().user?.id) !== actorId ||
-        !hasPermission('membership', approval ? 'approve' : 'adjust')) {
+    if (!hasPermission('membership', approval ? 'approve' : 'adjust')) {
       setSubmitError('Phiên hoặc quyền đã thay đổi. Chưa gửi yêu cầu từ phiên này.');
       return;
     }
@@ -265,8 +265,17 @@ function AdjustmentDialog({ customer, actorId, dialog, onClose, onSuccess }: {
         operation: approval ? `approve:${approval.id}` : 'propose',
         body,
         openedAt: dialog.openedAt,
-        authorize: () => {
-          if (String(useAuthStore.getState().user?.id) !== actorId ||
+        authorize: async () => {
+          const before = useAuthStore.getState();
+          const current = await staffPermissionService.getOwn(AbortSignal.timeout(7000)).catch(() => {
+            throw new MembershipIntentError('Không xác minh được phiên hiện tại. Chưa gửi yêu cầu.');
+          });
+          const after = useAuthStore.getState();
+          const mayAct = approval ? current.roles.includes('SUPER_ADMIN') :
+            current.roles.some((role) => role === 'ADMIN' || role === 'SUPER_ADMIN');
+          if (!before.user || !after.user || before.user.email !== after.user.email ||
+              before.user.id !== after.user.id || current.userId !== actorId || !current.active || !mayAct ||
+              !current.permissions.some(({ code, allowed }) => code === 'customer.read' && allowed) ||
               !hasPermission('membership', approval ? 'approve' : 'adjust')) {
             throw new MembershipIntentError('Phiên hoặc quyền đã thay đổi. Chưa gửi yêu cầu từ phiên này.');
           }

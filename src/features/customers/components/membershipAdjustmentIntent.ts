@@ -64,7 +64,7 @@ export async function submitMembershipIntent<T>({
   operation: string;
   body: unknown;
   openedAt: number;
-  authorize?: () => void;
+  authorize?: () => void | Promise<void>;
   send: (key: string) => Promise<T>;
 }): Promise<T> {
   // Names and values contain no actor/customer IDs, payloads, evidence or tokens.
@@ -89,7 +89,7 @@ export async function submitMembershipIntent<T>({
     if (seen && seen.completedAt !== null && seen.completedAt >= openedAt && seen.fingerprint === fingerprint) {
       throw new MembershipIntentError('Yêu cầu này đã được xử lý từ tab khác. Hãy đóng hộp thoại và kiểm tra danh sách.');
     }
-    authorize?.();
+    await authorize?.();
     const intent = pending ?? { fingerprint, key: crypto.randomUUID(), completedAt: null };
     if (!pending) writeIntent(storage, storageKey, intent);
     let result: T;

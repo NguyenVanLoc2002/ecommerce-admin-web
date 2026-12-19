@@ -514,8 +514,9 @@ describe('Customer routes', () => {
     expect(window.location.search).toContain('ledger.documentRef=GIFT-71');
   });
 
-  it('validates adjustment evidence and reuses the original key after an unconfirmed response', async () => {
-    useAuthStore.setState({ role: 'ADMIN', user: { id: U_A, roles: ['ADMIN'] } });
+  it('uses the effective actor after refresh and reuses the adjustment key after an unconfirmed response', async () => {
+    // A cookie refresh may reconstruct email/role but no ID from the token.
+    useAuthStore.setState({ role: 'ADMIN', user: { email: 'admin@example.test', roles: ['ADMIN'] } });
     vi.stubGlobal('crypto', webcrypto);
     Object.defineProperty(navigator, 'locks', { configurable: true, value: {
       request: (_key: string, _options: unknown, callback: (lock: object) => unknown) => Promise.resolve(callback({})),
@@ -545,6 +546,7 @@ describe('Customer routes', () => {
     );
     await open(routes.customers.detail(A) + '?tab=membership');
     await check(() => expect(container.textContent).toContain('Chưa có giao dịch điểm'));
+    expect(link('Lượt đổi của khách')).toBeUndefined();
     await check(() => expect(button('Đề nghị điều chỉnh')).toBeTruthy());
     await click(button('Đề nghị điều chỉnh'));
     await click(button('Xem lại'));
