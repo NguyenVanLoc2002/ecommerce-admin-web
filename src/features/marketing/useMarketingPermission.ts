@@ -7,12 +7,12 @@ import type { AuthUser } from '@/shared/types/auth.types';
 export type MarketingResource = 'promotion' | 'voucher';
 
 export function marketingGrant(data: StaffPermissions | undefined, code: string) {
-  return Boolean(data?.active && data.permissions.some((entry) => entry.code === code && entry.allowed));
+  return Boolean(data?.active && Array.isArray(data.permissions) && data.permissions.some((entry) => entry.code === code && entry.allowed));
 }
 
 export function marketingWrite(data: StaffPermissions | undefined, resource: MarketingResource, role: Role | null) {
   return (role === Role.ADMIN || role === Role.SUPER_ADMIN)
-    && Boolean(data?.roles.some((name) => name === Role.ADMIN || name === Role.SUPER_ADMIN))
+    && Boolean(data && Array.isArray(data.roles) && data.roles.some((name) => name === Role.ADMIN || name === Role.SUPER_ADMIN))
     && marketingGrant(data, `${resource}.read`)
     && marketingGrant(data, `${resource}.write`);
 }
@@ -41,5 +41,19 @@ export function useMarketingPermission(resource: MarketingResource, monitor = fa
       const session = useAuthStore.getState();
       return actor(session.user) === actorKey && next.isSuccess && marketingWrite(next.data, resource, session.role);
     },
+  };
+}
+
+/** STAFF need discovery; retain existing admin links until a snapshot is already available.
+ *  MarketingGuard independently verifies current effective permissions on entry. */
+export function useMarketingNavigation() {
+  const role = useAuthStore((state) => state.role);
+  const isAdmin = role === Role.ADMIN || role === Role.SUPER_ADMIN;
+  const query = useStaffSessionPermissions({ enabled: role === Role.STAFF });
+  const data = query.isSuccess ? query.data : undefined;
+  const legacyAdminLinks = isAdmin && query.isPending;
+  return {
+    canReadPromotions: legacyAdminLinks || marketingGrant(data, 'promotion.read'),
+    canReadVouchers: legacyAdminLinks || marketingGrant(data, 'voucher.read'),
   };
 }

@@ -19,6 +19,7 @@ export function useStaffPermissions(id: string) {
 }
 
 export function useStaffSessionPermissions(options?: {
+  enabled?: boolean;
   refetchOnWindowFocus?: boolean;
   refetchInterval?: number;
 }) {
@@ -29,10 +30,10 @@ export function useStaffSessionPermissions(options?: {
   return useQuery({
     queryKey: queryKeys.users.sessionPermissions(actorKey ?? ''),
     queryFn: ({ signal }) => staffPermissionService.getOwn(signal),
-    enabled: actorKey != null,
     staleTime: 0,
     retry: false,
     ...options,
+    enabled: actorKey != null && options?.enabled !== false,
   });
 }
 

@@ -6,7 +6,7 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { Role } from '@/shared/types/auth.types';
 import { useReservationAccess } from '@/features/inventory/hooks/useReservationAccess';
-import { useMarketingPermission } from '@/features/marketing/useMarketingPermission';
+import { useMarketingNavigation } from '@/features/marketing/useMarketingPermission';
 import { Drawer } from '@/shared/components/ui/Drawer';
 import { dashboardNavItem, sidebarNavGroups, type SidebarNavItem } from './navigation';
 
@@ -49,8 +49,7 @@ export function Sidebar({
   const isAdmin = role === Role.ADMIN || role === Role.SUPER_ADMIN;
   const reservationAccess = useReservationAccess();
   const canReadReservations = reservationAccess.isSuccess && reservationAccess.data !== null;
-  const canReadPromotions = useMarketingPermission('promotion').canRead;
-  const canReadVouchers = useMarketingPermission('voucher').canRead;
+  const { canReadPromotions, canReadVouchers } = useMarketingNavigation();
   const visibleGroups = useMemo(
     () => sidebarNavGroups
       .map((group) => ({
