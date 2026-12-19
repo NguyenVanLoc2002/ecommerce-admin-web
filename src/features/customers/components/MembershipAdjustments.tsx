@@ -20,6 +20,7 @@ import {
 } from '../hooks/useCustomerMembership';
 import type { AdminCustomer } from '../types/customer.types';
 import type { AdjustmentInput, MembershipAdjustment } from '../types/membership.types';
+import { customerName } from './customerDisplay';
 import { formatDelta, formatPoints } from './membershipFormatting';
 import {
   isMembershipOutcomeUnconfirmed,
@@ -45,10 +46,6 @@ const DEFAULT_VALUES: FormValues = { availableDelta: '0', qualifyingDelta: '0', 
 type Dialog = { type: 'propose'; openedAt: number } |
   { type: 'approve'; adjustment: MembershipAdjustment; openedAt: number };
 type Provisional = { available: number; qualifying: number | null };
-
-function customerName(customer: AdminCustomer) {
-  return [customer.lastName, customer.firstName].filter(Boolean).join(' ');
-}
 
 export function MembershipAdjustments({ customer, actorId }: { customer: AdminCustomer; actorId: string }) {
   const [dialog, setDialog] = useState<Dialog>();
