@@ -7,6 +7,7 @@ export function useUpdatePromotion(id: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    retry: false,
     mutationFn: (body: UpdatePromotionRequest) => promotionService.update(id, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.lists() });

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
@@ -7,99 +7,92 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDate';
+import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import { routes } from '@/constants/routes';
 import type { ColumnDef } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { VoucherUsage } from '../types/voucher.types';
+import { classifyVoucherWriteError, voucherReadError } from '../lib/voucherModel';
 
 interface VoucherUsageTableProps {
   data: PaginatedResponse<VoucherUsage> | undefined;
   isLoading: boolean;
-  isError: boolean;
+  error: Error | null;
   onRetry: () => void;
+  sort: string;
+  onSortChange: (sort: string) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  canOpenOrder: boolean;
+  canOpenCustomer: boolean;
+}
+
+function LinkedRecord({ id, href, type }: { id: string; href?: string; type: string }) {
+  if (!id) return <span>—</span>;
+  const className = 'block max-w-48 break-words [overflow-wrap:anywhere] text-xs';
+  return href ? (
+    <Link to={href} className={`${className} font-medium text-primary-700 hover:underline`} aria-label={`Xem ${type} ${id}`}>{id}</Link>
+  ) : <span className={className}>{id}</span>;
 }
 
 export function VoucherUsageTable({
-  data,
-  isLoading,
-  isError,
-  onRetry,
-  onPageChange,
-  onPageSizeChange,
+  data, isLoading, error, onRetry, sort, onSortChange, onPageChange, onPageSizeChange, canOpenOrder, canOpenCustomer,
 }: VoucherUsageTableProps) {
-  const navigate = useNavigate();
-
   const columns = useMemo<ColumnDef<VoucherUsage>[]>(
     () => [
       {
-        id: 'orderCode',
-        header: 'Order',
-        cell: ({ row }) => (
-          <button
-            type="button"
-            onClick={() => navigate(routes.orders.detail(row.original.orderId))}
-            className="font-mono text-sm font-medium text-primary-600 hover:text-primary-700 hover:underline"
-          >
-            #{row.original.orderCode}
-          </button>
-        ),
+        id: 'orderId',
+        header: 'ID đơn hàng',
+        className: 'min-w-28',
+        cell: ({ row: { original } }) => <LinkedRecord id={original.orderId} type="đơn hàng"
+          href={original.orderId && canOpenOrder ? routes.orders.detail(original.orderId) : undefined} />,
       },
       {
-        id: 'customer',
-        header: 'Customer',
-        cell: ({ row }) => (
-          <span className="text-sm text-gray-700">{row.original.customerName}</span>
-        ),
+        id: 'customerId',
+        header: 'ID khách hàng',
+        className: 'min-w-28',
+        cell: ({ row: { original } }) => <LinkedRecord id={original.customerId} type="khách hàng"
+          href={original.customerId && canOpenCustomer ? routes.customers.detail(original.customerId) : undefined} />,
       },
       {
         id: 'usedAt',
-        header: 'Used At',
-        cell: ({ row }) => (
-          <span className="text-xs text-gray-500 whitespace-nowrap">
-            {formatDateTime(row.original.usedAt)}
-          </span>
-        ),
+        header: 'Thời điểm dùng',
+        enableSorting: true,
+        className: 'min-w-24',
+        cell: ({ row }) => <time className="text-xs text-muted">{formatDateTime(row.original.usedAt)}</time>,
       },
       {
         id: 'discountAmount',
-        header: 'Discount Applied',
-        cell: ({ row }) => (
-          <span className="text-sm font-medium text-gray-900 tabular-nums">
-            {formatMoney(row.original.discountAmount)}
-          </span>
-        ),
+        header: 'Đã giảm',
+        headerClassName: 'text-right whitespace-nowrap',
+        className: 'text-right whitespace-nowrap font-semibold tabular-nums',
+        cell: ({ row }) => <span data-historical-discount>{formatMoney(row.original.discountAmount)}</span>,
       },
     ],
-    [navigate],
+    [canOpenOrder, canOpenCustomer],
   );
 
   if (isLoading) return <SkeletonTable rows={6} />;
-  if (isError) return <ErrorCard onRetry={onRetry} />;
+  if (error) {
+    const kind = classifyVoucherWriteError(error);
+    return <ErrorCard message={voucherReadError(error)} onRetry={kind === 'missing' || kind === 'forbidden' ? undefined : onRetry} />;
+  }
 
   return (
-    <div className="space-y-4">
-      <DataTable
-        data={data?.items ?? []}
-        columns={columns}
-        getRowId={(row) => String(row.id)}
-        emptyState={
-          <EmptyState
-            icon={null}
-            title="No usages yet"
-            message="This voucher has not been redeemed by any customer."
-          />
-        }
-      />
-
-      {data && data.totalPages > 1 && (
-        <Pagination
-          pagination={data}
-          onPageChange={onPageChange}
-          onPageSizeChange={onPageSizeChange}
+    <div className="min-w-0 space-y-3">
+      <div role="region" aria-label="Bảng lịch sử dùng voucher" tabIndex={0}
+        className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:outline-primary-600">
+        <DataTable
+          className="!overflow-visible"
+          data={data?.items ?? []}
+          columns={columns}
+          getRowId={(row) => row.id}
+          sort={parseSortParam(sort)}
+          onSortChange={(next) => onSortChange(buildSortParam(next))}
+          emptyState={<EmptyState icon={null} title="Chưa có lượt sử dụng" message="Voucher này chưa được dùng cho đơn hàng nào." />}
         />
-      )}
+      </div>
+      {data && <Pagination pagination={data} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />}
     </div>
   );
 }

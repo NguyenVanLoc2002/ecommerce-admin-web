@@ -27,9 +27,9 @@ export interface Voucher extends SoftDeletableRecord {
 export interface VoucherUsage {
   id: EntityId;
   orderId: EntityId;
-  orderCode: string;
+  voucherId: EntityId;
+  voucherCode: string;
   customerId: EntityId;
-  customerName: string;
   usedAt: string;
   discountAmount: number;
 }

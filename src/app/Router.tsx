@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useMarketingPermission, type MarketingResource } from '@/features/marketing/useMarketingPermission';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { useAuthStore } from '@/shared/stores/authStore';
@@ -109,6 +110,16 @@ function ReturnQueueGuard() {
   return <Outlet />;
 }
 
+function MarketingGuard({ resource, write = false }: { resource: MarketingResource; write?: boolean }) {
+  const permission = useMarketingPermission(resource, true);
+  if (permission.pending) return <p className="p-4" role="status">Đang kiểm tra quyền tiếp thị…</p>;
+  if (permission.error) {
+    return <ErrorCard message="Không xác minh được quyền tiếp thị." onRetry={() => void permission.refetch()} />;
+  }
+  if (!permission.canRead || (write && !permission.canWrite)) return <Navigate to="/403" replace />;
+  return <Outlet />;
+}
+
 function LegacyCarrierDetailRedirect() {
   const { providerId } = useParams<{ providerId: string }>();
 
@@ -210,15 +221,20 @@ export function Router() {
             <Route path={routes.shippingCalendars} element={<Suspense fallback={shippingConfigLoading}><ShippingCalendarPage /></Suspense>} />
             <Route path={routes.freeShipping} element={<Suspense fallback={shippingConfigLoading}><FreeShippingPage /></Suspense>} />
             <Route path={routes.shippingPolicy} element={<ShippingPolicyPage />} />
-            <Route path={routes.promotions.list} element={<PromotionListPage />} />
-            <Route path={routes.promotions.create} element={<PromotionEditPage />} />
-            <Route path={routes.promotions.edit(':id')} element={<PromotionEditPage />} />
           </Route>
 
-          <Route path={routes.vouchers.list} element={<VoucherListPage />} />
-          <Route path={routes.vouchers.usages(':id')} element={<VoucherUsagesPage />} />
-
-          <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
+          <Route element={<MarketingGuard resource="promotion" />}>
+            <Route path={routes.promotions.list} element={<PromotionListPage />} />
+            <Route path={routes.promotions.edit(':id')} element={<PromotionEditPage />} />
+          </Route>
+          <Route element={<MarketingGuard resource="promotion" write />}>
+            <Route path={routes.promotions.create} element={<PromotionEditPage />} />
+          </Route>
+          <Route element={<MarketingGuard resource="voucher" />}>
+            <Route path={routes.vouchers.list} element={<VoucherListPage />} />
+            <Route path={routes.vouchers.usages(':id')} element={<VoucherUsagesPage />} />
+          </Route>
+          <Route element={<MarketingGuard resource="voucher" write />}>
             <Route path={routes.vouchers.create} element={<VoucherEditPage />} />
             <Route path={routes.vouchers.edit(':id')} element={<VoucherEditPage />} />
           </Route>

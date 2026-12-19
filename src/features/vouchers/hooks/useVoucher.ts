@@ -6,7 +6,8 @@ export function useVoucher(id?: string) {
   return useQuery({
     queryKey: queryKeys.vouchers.detail(id ?? ''),
     queryFn: () => voucherService.getById(id ?? ''),
-    staleTime: 60_000,
+    retry: false,
+    staleTime: 0,
     enabled: Boolean(id),
   });
 }

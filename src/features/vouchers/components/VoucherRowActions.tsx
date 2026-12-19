@@ -1,73 +1,88 @@
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2, ReceiptText } from 'lucide-react';
+import { MoreHorizontal, Pencil, ReceiptText, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
-import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
+import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
+import { Modal } from '@/shared/components/ui/Modal';
 import { toast } from '@/shared/stores/uiStore';
-import { usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
 import type { Voucher } from '../types/voucher.types';
 import { useDeleteVoucher } from '../hooks/useDeleteVoucher';
+import { classifyVoucherWriteError, voucherWriteMessages } from '../lib/voucherModel';
 
 interface VoucherRowActionsProps {
   voucher: Voucher;
+  canWrite: boolean;
+  recheckWrite: () => Promise<boolean>;
+  onReconcile: () => Promise<boolean>;
 }
 
-export function VoucherRowActions({ voucher }: VoucherRowActionsProps) {
+export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile }: VoucherRowActionsProps) {
   const navigate = useNavigate();
-  const { confirm } = useConfirmDialog();
-  const canWrite = usePermission('vouchers', 'write');
-  const deleteVoucher = useDeleteVoucher();
+  const anchor = useRef<HTMLButtonElement>(null);
+  const busy = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState<keyof typeof voucherWriteMessages>();
+  const remove = useDeleteVoucher();
+  const itemClass = 'flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-primary-50';
 
   const handleDelete = async () => {
-    const ok = await confirm({
-      title: 'Delete voucher?',
-      description: 'This voucher will be marked as deleted and hidden from active lists.',
-      confirmLabel: 'Delete',
-      variant: 'destructive',
-    });
-    if (!ok) return;
-
-    deleteVoucher.mutate(voucher.id, {
-      onSuccess: () => {
-        toast.success('Voucher deleted successfully.');
-      },
-      onError: (error) => {
-        toast.error(error.message ?? 'Failed to delete voucher.');
-      },
-    });
+    if (!canWrite || busy.current || issue) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      if (!await recheckWrite()) {
+        setIssue('forbidden');
+        return;
+      }
+      await remove.mutateAsync(voucher.id);
+      setDeleting(false);
+      toast.success('Đã xóa mềm voucher.');
+    } catch (error) {
+      setIssue(classifyVoucherWriteError(error));
+    } finally {
+      setPending(false);
+      busy.current = false;
+    }
   };
 
   return (
-    <div className="flex items-center gap-1">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={() => navigate(routes.vouchers.usages(voucher.id))}
-        title="View usages"
-        aria-label="View voucher usages"
-      >
-        <ReceiptText className="h-4 w-4" />
+    <>
+      <Button ref={anchor} variant="ghost" size="icon-sm" type="button" onClick={() => setOpen(!open)}
+        aria-label={`Thao tác voucher ${voucher.code}`} aria-haspopup="menu" aria-expanded={open}>
+        <MoreHorizontal className="size-4" aria-hidden />
       </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={() => navigate(routes.vouchers.edit(voucher.id))}
-        disabled={!canWrite}
-        title={canWrite ? 'Edit voucher' : 'Requires Admin role'}
-        aria-label="Edit voucher"
+      <DropdownMenu open={open} anchorRef={anchor} onClose={() => setOpen(false)}>
+        <button type="button" className={itemClass} onClick={() => { setOpen(false); navigate(routes.vouchers.usages(voucher.id)); }}>
+          <ReceiptText className="size-4" aria-hidden /> Lượt sử dụng
+        </button>
+        {canWrite && <button type="button" className={itemClass} onClick={() => { setOpen(false); navigate(routes.vouchers.edit(voucher.id)); }}>
+          <Pencil className="size-4" aria-hidden /> Chỉnh sửa
+        </button>}
+        {canWrite && <button type="button" className={`${itemClass} text-danger-700`} onClick={() => { setOpen(false); setDeleting(true); }}>
+          <Trash2 className="size-4" aria-hidden /> Xóa mềm
+        </button>}
+      </DropdownMenu>
+      <Modal open={deleting} onClose={() => setDeleting(false)} closeDisabled={pending} title="Xóa mềm voucher?"
+        footer={<>
+          <Button type="button" variant="secondary" disabled={pending} onClick={() => setDeleting(false)}>Hủy</Button>
+          {issue ? (
+            <Button type="button" variant="secondary" onClick={() => { setDeleting(false); void onReconcile().then((success) => { if (success) setIssue(undefined); }); }}>Tải lại danh sách</Button>
+          ) : (
+            <Button type="button" variant="danger" disabled={!canWrite} isLoading={pending} onClick={() => void handleDelete()}>Xóa mềm</Button>
+          )}
+        </>}
       >
-        <Pencil className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={() => void handleDelete()}
-        disabled={!canWrite || deleteVoucher.isPending}
-        title={canWrite ? 'Delete voucher' : 'Requires Admin role'}
-        aria-label="Delete voucher"
-      >
-        <Trash2 className="h-4 w-4 text-danger-500" />
-      </Button>
-    </div>
+        <div data-frame="IND-EX-OVL-053" className="space-y-2">
+          <p className="font-semibold break-words [overflow-wrap:anywhere]">{voucher.code}</p>
+          <p className="text-sm text-muted">
+            Bản ghi sẽ chuyển sang trạng thái đã xóa. Khoản giảm trên các đơn đã tạo không thay đổi.
+          </p>
+          {issue && <p role="alert" className="text-sm text-danger-700">{voucherWriteMessages[issue]}</p>}
+        </div>
+      </Modal>
+    </>
   );
 }

@@ -1,175 +1,264 @@
-import { useForm, FormProvider } from 'react-hook-form';
+import { useEffect, useRef, useState } from 'react';
+import { useForm, FormProvider, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { RefreshCw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { FormField } from '@/shared/components/form/FormField';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { FormToggle } from '@/shared/components/form/FormToggle';
-import { FormActions } from '@/shared/components/form/FormActions';
+import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
+import { Input } from '@/shared/components/ui/Input';
+import { Modal } from '@/shared/components/ui/Modal';
 import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
 import { toast } from '@/shared/stores/uiStore';
-import type { AppError } from '@/shared/types/api.types';
+import { formatMoney } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDate';
+import { AppError } from '@/shared/types/api.types';
 import { voucherSchema, type VoucherFormValues } from '../schemas/voucherSchema';
 import type { Voucher } from '../types/voucher.types';
 import { useCreateVoucher } from '../hooks/useCreateVoucher';
 import { useUpdateVoucher } from '../hooks/useUpdateVoucher';
+import { useVoucherPromotionOptions, type VoucherPromotionOption } from '../hooks/useVoucherPromotionOptions';
+import { classifyVoucherWriteError, voucherDiscount, voucherWriteMessages } from '../lib/voucherModel';
+import { VoucherFacts, VoucherPanel } from './VoucherPanel';
+import { VoucherDateInput } from './VoucherDateInput';
+import { voucherFormDefaults, voucherPatch, voucherWindow } from '../lib/voucherEditor';
+
+const SCOPE_LABELS: Record<string, string> = {
+  ORDER: 'Toàn đơn', PRODUCT: 'Sản phẩm', CATEGORY: 'Danh mục', BRAND: 'Thương hiệu', SHIPPING: 'Phí vận chuyển',
+};
+const API_FIELDS = {
+  startDate: 'startDay', endDate: 'endDay', code: 'code', promotionId: 'promotionId',
+  usageLimit: 'usageLimit', usageLimitPerUser: 'usageLimitPerUser',
+} as const;
 
 interface VoucherFormProps {
   voucher?: Voucher;
-  promotionOptions: { value: string; label: string }[];
+  canWrite: boolean;
+  canReadPromotion: boolean;
+  recheckWrite: () => Promise<boolean>;
   onSuccess: () => void;
+  onCancel: () => void;
+  onReconcile: () => void;
 }
 
-export function VoucherForm({ voucher, promotionOptions, onSuccess }: VoucherFormProps) {
+export function VoucherForm({ voucher, canWrite, canReadPromotion, recheckWrite, onSuccess, onCancel, onReconcile }: VoucherFormProps) {
   const isEditMode = voucher !== undefined;
-
-  const defaultValues: VoucherFormValues = voucher
-    ? {
-        code: voucher.code,
-        promotionId: voucher.promotionId,
-        usageLimit: voucher.usageLimit ?? undefined,
-        usageLimitPerUser: voucher.usageLimitPerUser ?? undefined,
-        startDate: voucher.startDate.slice(0, 16),
-        endDate: voucher.endDate.slice(0, 16),
-        active: voucher.active,
-      }
-    : {
-        code: null,
-        promotionId: '',
-        usageLimit: undefined,
-        usageLimitPerUser: undefined,
-        startDate: '',
-        endDate: '',
-        active: true,
-      };
-
   const form = useForm<VoucherFormValues>({
-    resolver: zodResolver(voucherSchema),
-    defaultValues,
+    resolver: zodResolver(voucherSchema(voucher)),
+    defaultValues: voucherFormDefaults(voucher),
   });
-
-  useBeforeUnload(form.formState.isDirty, 'Leave without saving?');
-
+  const [review, setReview] = useState<VoucherFormValues | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [commitBusy, setCommitBusy] = useState(false);
+  const [issue, setIssue] = useState<keyof typeof voucherWriteMessages | 'unchanged'>();
+  const committing = useRef(false);
+  const [promoPage, setPromoPage] = useState(0);
+  const [promoSearch, setPromoSearch] = useState('');
+  const [pickedPromo, setPickedPromo] = useState<VoucherPromotionOption>();
+  const promotions = useVoucherPromotionOptions(!isEditMode && canReadPromotion, promoPage, promoSearch, true);
+  const promoRows = promotions.isSuccess ? promotions.data.items.filter(({ scope }) => scope !== 'SHIPPING') : [];
+  const displayedPromos = pickedPromo && !promoRows.some(({ id }) => id === pickedPromo.id)
+    ? [pickedPromo, ...promoRows] : promoRows;
+  const selectedId = useWatch({ control: form.control, name: 'promotionId' });
+  const selectedPromo = promoRows.find(({ id }) => id === selectedId);
+  useEffect(() => {
+    if (selectedPromo) setPickedPromo(selectedPromo);
+    else if (!selectedId) setPickedPromo(undefined);
+  }, [selectedId, selectedPromo]);
+  const preferenceActive = useWatch({ control: form.control, name: 'active' });
+  const context = voucher ?? (canReadPromotion && !promotions.isError ? pickedPromo : undefined);
+  const blockedSave = issue === 'conflict' || issue === 'uncertain' || issue === 'missing' || issue === 'forbidden';
+  const canReview = canWrite && !blockedSave && (isEditMode || canReadPromotion && !promotions.isError);
   const createVoucher = useCreateVoucher();
   const updateVoucher = useUpdateVoucher(voucher?.id ?? '');
 
-  const handleSubmit = form.handleSubmit((values) => {
-    const onSuccess_ = () => {
-      toast.success(isEditMode ? 'Voucher updated.' : 'Voucher created.');
-      onSuccess();
-    };
+  useBeforeUnload(form.formState.isDirty, 'Bạn có thay đổi chưa lưu.');
 
-    const onError_ = (error: Error) => {
-      const appError = error as AppError;
-      if (appError.fieldErrors?.length) {
-        appError.fieldErrors.forEach(({ field, message }) => {
-          form.setError(field as keyof VoucherFormValues, { message });
-        });
-      } else if ((appError as AppError & { code?: string }).code === 'VOUCHER_CODE_ALREADY_EXISTS') {
-        form.setError('code', { message: 'This code is already in use.' });
-      } else {
-        toast.error(appError.message ?? 'Something went wrong.');
+  const confirm = async () => {
+    if (!review || !canReview || committing.current) return;
+    const [startDate, endDate] = voucherWindow(review, voucher);
+    if (!startDate || !endDate) return;
+
+    committing.current = true;
+    setCommitBusy(true);
+    try {
+      if (!await recheckWrite()) {
+        setIssue('forbidden');
+        setReview(null);
+        return;
       }
-    };
-
-    if (isEditMode) {
-      updateVoucher.mutate(
-        {
-          usageLimit: values.usageLimit,
-          usageLimitPerUser: values.usageLimitPerUser,
-          startDate: values.startDate,
-          endDate: values.endDate,
-          active: values.active,
-        },
-        { onSuccess: onSuccess_, onError: onError_ },
-      );
-    } else {
-      createVoucher.mutate(
-        {
-          code: values.code ?? null,
-          promotionId: values.promotionId,
-          usageLimit: values.usageLimit,
-          usageLimitPerUser: values.usageLimitPerUser,
-          startDate: values.startDate,
-          endDate: values.endDate,
-        },
-        { onSuccess: onSuccess_, onError: onError_ },
-      );
+      if (voucher) {
+        const payload = voucherPatch(review, voucher, startDate, endDate);
+        if (!Object.keys(payload).length) {
+          setReview(null);
+          setIssue('unchanged');
+          return;
+        }
+        await updateVoucher.mutateAsync(payload);
+      } else {
+        await createVoucher.mutateAsync({
+          code: review.code || null,
+          promotionId: review.promotionId,
+          usageLimit: review.usageLimit,
+          usageLimitPerUser: review.usageLimitPerUser,
+          startDate,
+          endDate,
+        });
+      }
+      toast.success(voucher ? 'Đã lưu thay đổi voucher.' : 'Đã tạo voucher.');
+      onSuccess();
+    } catch (error) {
+      const outcome = classifyVoucherWriteError(error);
+      setReview(null);
+      setIssue(outcome);
+      if (outcome === 'duplicate') {
+        form.setError('code', { message: voucherWriteMessages.duplicate });
+      } else if (error instanceof AppError && error.fieldErrors) {
+        for (const { field } of error.fieldErrors) {
+          if (Object.prototype.hasOwnProperty.call(API_FIELDS, field)) {
+            form.setError(API_FIELDS[field as keyof typeof API_FIELDS], { message: 'Máy chủ không chấp nhận giá trị này.' });
+          }
+        }
+      }
+    } finally {
+      setCommitBusy(false);
+      committing.current = false;
     }
+  };
+
+  const openReview = form.handleSubmit((values) => {
+    if (!canReview) return;
+    if (!voucher && values.promotionId !== pickedPromo?.id) {
+      form.setError('promotionId', { message: 'Chọn một khuyến mãi từ danh sách.' });
+      return;
+    }
+    setIssue(undefined);
+    setReview(values);
   });
 
-  const isPending = createVoucher.isPending || updateVoucher.isPending;
+  const reviewWindow = review ? voucherWindow(review, voucher) : [];
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-700">
-              Voucher Code
-            </label>
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <FormField
-                  name="code"
-                  placeholder="e.g. SALE20 (leave blank to auto-generate)"
-                  disabled={isEditMode}
-                  hint={isEditMode ? 'Code cannot be changed after creation.' : 'Leave blank to auto-generate.'}
-                />
+      <form noValidate onSubmit={(event) => void openReview(event)} className="space-y-4">
+        <fieldset disabled={!canWrite || commitBusy || blockedSave} className="grid min-w-0 items-start gap-4 min-[851px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-4">
+            <VoucherPanel title="Thông tin voucher">
+              <div className="flex items-start gap-2">
+                <FormField className="min-w-0 flex-1" name="code" label="Mã voucher"
+                  autoComplete="off" disabled={isEditMode} placeholder="Ví dụ: LOCEN100"
+                  hint={isEditMode ? 'Không đổi được mã sau khi tạo.' : 'Bỏ trống để hệ thống cấp mã tự động.'} />
+                {!isEditMode && (
+                  <Button variant="secondary" size="icon-sm" className="mt-6" type="button"
+                    onClick={() => form.setValue('code', '', { shouldDirty: true, shouldValidate: true })}
+                    aria-label="Xóa mã để tự sinh"><RotateCcw className="size-4" aria-hidden /></Button>
+                )}
               </div>
-              {!isEditMode && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => form.setValue('code', null, { shouldDirty: true })}
-                  title="Clear code (auto-generate)"
-                  className="mt-0 self-start h-9"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
+              {isEditMode ? (
+                <FormSelect name="promotionId" label="Khuyến mãi" options={[{ value: voucher.promotionId, label: voucher.promotionName }]}
+                  disabled hint="Không đổi được khuyến mãi liên kết sau khi tạo." />
+              ) : canReadPromotion ? (
+                <div className="space-y-2">
+                  <Input value={promoSearch} aria-label="Tìm tên khuyến mãi" placeholder="Tìm tên khuyến mãi"
+                    onChange={(event) => { setPromoPage(0); setPromoSearch(event.target.value); }} />
+                  <FormSelect name="promotionId" label="Khuyến mãi" required
+                    disabled={promotions.isError} options={[
+                      { value: '', label: promotions.isPending ? 'Đang tải khuyến mãi…' : 'Chọn khuyến mãi' },
+                      ...displayedPromos.map(({ id, name }) => ({ value: id, label: name })),
+                    ]} />
+                  {promotions.isError && (
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-danger-700" role="alert">
+                      Không tải được danh sách khuyến mãi.
+                      <Button size="sm" variant="secondary" type="button" onClick={() => void promotions.refetch()}>Tải lại</Button>
+                    </div>
+                  )}
+                  {promotions.isSuccess && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <Button type="button" size="sm" variant="secondary" disabled={!promotions.data.hasPrevious} onClick={() => setPromoPage((page) => page - 1)}>Trang trước</Button>
+                      Trang {promoPage + 1}
+                      <Button type="button" size="sm" variant="secondary" disabled={!promotions.data.hasNext} onClick={() => setPromoPage((page) => page + 1)}>Trang sau</Button>
+                    </div>
+                  )}
+                  {!promotions.isPending && !promotions.isError && !promoRows.length && <p className="text-xs text-muted">Không tìm thấy khuyến mãi phù hợp trên trang này.</p>}
+                </div>
+              ) : <p className="text-sm text-muted" role="alert">Cần quyền đọc khuyến mãi để chọn khuyến mãi liên kết.</p>}
+            </VoucherPanel>
+            <VoucherPanel title="Thời gian và giới hạn">
+              <p className="text-xs text-muted">Thời gian theo giờ Việt Nam (UTC+7).</p>
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] gap-2">
+                  <Controller name="startDay" control={form.control} render={({ field, fieldState }) => (
+                    <VoucherDateInput {...field} label="Ngày bắt đầu" issue={fieldState.error?.message} required />
+                  )} />
+                  <FormField name="startTime" label="Giờ bắt đầu" placeholder="HH:mm" required />
+                </div>
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] gap-2">
+                  <Controller name="endDay" control={form.control} render={({ field, fieldState }) => (
+                    <VoucherDateInput {...field} label="Ngày kết thúc" issue={fieldState.error?.message} required />
+                  )} />
+                  <FormField name="endTime" label="Giờ kết thúc" placeholder="HH:mm" required />
+                </div>
+                <FormField name="usageLimit" label="Tổng lượt tối đa" type="number"
+                  hint={voucher?.usageLimit != null ? 'Để trống sẽ giữ giới hạn hiện tại.' : 'Để trống nếu không giới hạn.'} />
+                <FormField name="usageLimitPerUser" label="Lượt tối đa mỗi khách" type="number"
+                  hint={voucher?.usageLimitPerUser != null ? 'Để trống sẽ giữ giới hạn hiện tại.' : 'Để trống nếu không giới hạn.'} />
+              </div>
+              {isEditMode && <FormToggle name="active" label="Đang bật" hint="Tắt sẽ ngừng áp dụng cho lượt sử dụng mới." />}
+            </VoucherPanel>
           </div>
+          <VoucherPanel title="Tóm tắt">
+            <VoucherFacts entries={[
+              ['Mức giảm', voucherDiscount(context)],
+              ...(context?.maxDiscountAmount != null ? [['Giảm tối đa', formatMoney(context.maxDiscountAmount)] as const] : []),
+              ...(context?.minimumOrderAmount != null ? [['Đơn tối thiểu', formatMoney(context.minimumOrderAmount)] as const] : []),
+              ...(!voucher && context && 'scope' in context ? [['Phạm vi', SCOPE_LABELS[context.scope] ?? '—'] as const] : []),
+              ['Trạng thái', <Badge variant={preferenceActive ? 'success' : 'default'}>{preferenceActive ? 'Bật' : 'Tắt'}</Badge>],
+              ...(voucher ? [['Đã sử dụng', `${voucher.usageCount} / ${voucher.usageLimit ?? '∞'}`] as const] : []),
+            ]} />
+            <p className="text-xs text-muted">Khuyến mãi liên kết quyết định mức giảm và điều kiện áp dụng. Lịch sử dùng giữ khoản tiền đã ghi nhận.</p>
+          </VoucherPanel>
+        </fieldset>
 
-          <FormSelect
-            name="promotionId"
-            label="Promotion"
-            required
-            options={[{ value: '', label: 'Select a promotion…' }, ...promotionOptions]}
-            disabled={isEditMode}
-            hint={isEditMode ? 'Promotion cannot be changed after creation.' : undefined}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <FormField
-            name="usageLimit"
-            label="Total Usage Limit"
-            type="number"
-            placeholder="Leave blank for unlimited"
-            hint="Max times this voucher can be redeemed"
-          />
-          <FormField
-            name="usageLimitPerUser"
-            label="Per-User Limit"
-            type="number"
-            placeholder="Leave blank for unlimited"
-            hint="Max times one customer can use this voucher"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <FormField name="startDate" label="Start Date" required type="datetime-local" />
-          <FormField name="endDate" label="End Date" required type="datetime-local" />
-        </div>
-
-        {isEditMode && (
-          <FormToggle name="active" label="Active" hint="Deactivating prevents further redemptions" />
+        {Object.keys(form.formState.errors).length > 0 && <p className="text-sm text-danger-700" role="alert">Kiểm tra các trường được đánh dấu.</p>}
+        {issue && (
+          <div role="alert" className="space-y-2 rounded-md border border-line bg-surface p-3 text-sm">
+            <p>{issue === 'unchanged' ? 'Chưa có thay đổi để lưu.' : voucherWriteMessages[issue]}</p>
+            {blockedSave && <Button size="sm" type="button" variant="secondary" onClick={onReconcile}>
+              {voucher ? 'Tải lại bản ghi' : 'Đối chiếu danh sách voucher'}
+            </Button>}
+          </div>
         )}
-
-        <FormActions isSubmitting={isPending} submitLabel={isEditMode ? 'Save changes' : 'Create voucher'} />
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+          <Button type="button" variant="secondary" onClick={() => { if (form.formState.isDirty) setCancelOpen(true); else onCancel(); }}>Hủy</Button>
+          <Button type="submit" disabled={!canReview || commitBusy}>Xem lại</Button>
+        </div>
       </form>
+      <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Bỏ thay đổi chưa lưu?"
+        footer={<>
+          <Button type="button" variant="secondary" onClick={() => setCancelOpen(false)}>Tiếp tục chỉnh sửa</Button>
+          <Button type="button" variant="danger" onClick={onCancel}>Bỏ thay đổi</Button>
+        </>}>
+        <p className="text-sm text-muted">Các trường đã thay đổi sẽ không được lưu.</p>
+      </Modal>
+      <Modal open={review != null} onClose={() => setReview(null)} closeDisabled={commitBusy}
+        title={isEditMode ? 'Xác nhận lưu thay đổi' : 'Xác nhận tạo voucher'}
+        footer={<>
+          <Button type="button" variant="secondary" disabled={commitBusy} onClick={() => setReview(null)}>Quay lại chỉnh sửa</Button>
+          <Button type="button" disabled={!canReview} isLoading={commitBusy} onClick={() => void confirm()}>
+            {isEditMode ? 'Lưu thay đổi' : 'Tạo voucher'}
+          </Button>
+        </>}>
+        {review && <VoucherFacts entries={[
+          ['Mã voucher', review.code || 'Tạo mã tự động'],
+          ['Khuyến mãi', voucher?.promotionName ?? pickedPromo?.name ?? '—'],
+          ['Mức giảm hiện hành', voucherDiscount(context)],
+          ['Thời gian hiệu lực (giờ Việt Nam)', `${formatDateTime(reviewWindow[0])} – ${formatDateTime(reviewWindow[1])}`],
+          ['Tổng lượt tối đa', review.usageLimit ?? voucher?.usageLimit ?? 'Không giới hạn'],
+          ['Lượt tối đa mỗi khách', review.usageLimitPerUser ?? voucher?.usageLimitPerUser ?? 'Không giới hạn'],
+          ['Trạng thái cấu hình', review.active ? 'Bật' : 'Tắt'],
+        ]} />}
+      </Modal>
     </FormProvider>
   );
 }
