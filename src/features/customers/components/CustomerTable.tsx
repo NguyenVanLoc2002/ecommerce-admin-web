@@ -76,7 +76,7 @@ export function CustomerTable({
               {customerName(customer)}
             </Link>
             <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">{customer.email}</p>
-            <div className="mt-1 text-xs text-gray-600 md:hidden [overflow-wrap:anywhere]">
+            <div className="mt-1 text-xs text-gray-600 lg:hidden [overflow-wrap:anywhere]">
               {customer.phoneNumber && <p>{customer.phoneNumber}</p>}
               {customer.gender && <p>{customerGenderLabels[customer.gender]}</p>}
               <time dateTime={customer.createdAt}>{formatDate(customer.createdAt)}</time>
@@ -86,11 +86,11 @@ export function CustomerTable({
       ),
     },
     {
-      id: 'phoneNumber', header: 'Điện thoại', className: 'hidden md:table-cell', headerClassName: 'hidden md:table-cell',
+      id: 'phoneNumber', header: 'Điện thoại', className: 'hidden lg:table-cell', headerClassName: 'hidden lg:table-cell',
       cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{row.original.phoneNumber ?? '—'}</span>,
     },
     {
-      id: 'gender', header: 'Giới tính', className: 'hidden md:table-cell', headerClassName: 'hidden md:table-cell',
+      id: 'gender', header: 'Giới tính', className: 'hidden lg:table-cell', headerClassName: 'hidden lg:table-cell',
       cell: ({ row }) => <CustomerGenderBadge gender={row.original.gender} />,
     },
     {
@@ -114,7 +114,9 @@ export function CustomerTable({
     },
     {
       id: 'actions', header: () => <span className="sr-only">Thao tác</span>,
-      headerClassName: 'w-14 px-2', className: 'w-14 px-2',
+      // Anchor the visually hidden header inside the scrolling table. Otherwise the
+      // absolute span contributes to document overflow when its column is clipped.
+      headerClassName: 'relative w-14 px-2', className: 'w-14 px-2',
       cell: ({ row }) => (
         <CustomerRowActions customer={row.original} canWrite={canWrite} recheckWrite={recheckWrite}
           listSearch={search} onEdit={onEdit} onStatusSaved={onStatusSaved} onStatusConflict={onStatusConflict} />
