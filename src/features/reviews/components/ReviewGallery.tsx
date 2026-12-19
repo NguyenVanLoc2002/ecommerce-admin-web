@@ -30,7 +30,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
 
   return (
     <section
-      aria-label="Review attachments"
+      aria-label="Tệp đính kèm"
       className="min-w-0 space-y-2"
       onKeyDown={(event) => {
         if (isOpen && event.key === 'Escape') {
@@ -50,7 +50,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
               className="h-11"
               onClick={() => setActiveIndex(undefined)}
             >
-              Back to previews
+              Về danh sách tệp
             </Button>
             {media.length > 1 && (
               <div className="flex items-center gap-1">
@@ -59,7 +59,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
                   variant="ghost"
                   size="icon"
                   className="size-11"
-                  aria-label="Previous attachment"
+                  aria-label="Tệp trước"
                   onClick={() => navigate(-1)}
                 >
                   <ChevronLeft aria-hidden className="size-5" />
@@ -72,7 +72,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
                   variant="ghost"
                   size="icon"
                   className="size-11"
-                  aria-label="Next attachment"
+                  aria-label="Tệp sau"
                   onClick={() => navigate(1)}
                 >
                   <ChevronRight aria-hidden className="size-5" />
@@ -91,7 +91,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
         <>
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-xs font-medium uppercase tracking-wider text-gray-500">
-              Attachments
+              Tệp đính kèm
             </h4>
             {media.length > PREVIEW_LIMIT && (
               <Button
@@ -102,7 +102,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
                 variant="secondary"
                 size="sm"
                 className="min-h-11 min-w-11"
-                aria-label={`View ${media.length - PREVIEW_LIMIT} more attachments`}
+                aria-label={`Xem thêm ${media.length - PREVIEW_LIMIT} tệp`}
                 onClick={() => open(PREVIEW_LIMIT)}
               >
                 +{media.length - PREVIEW_LIMIT}
@@ -112,7 +112,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
           <ul className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
             {media.slice(0, PREVIEW_LIMIT).map((asset, index) => {
               const video = asset.type === 'VIDEO';
-              const label = `${video ? 'video' : 'image'} ${index + 1}`;
+              const label = `${video ? 'video' : 'ảnh'} ${index + 1}`;
               const hasPreview = video ? asset.posterUrl : asset.thumbnailUrl;
               const Placeholder = video ? Video : ImageOff;
               return (
@@ -125,11 +125,11 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
                       reviewId={reviewId}
                       assetId={asset.assetId}
                       variant={video ? 'poster' : 'thumbnail'}
-                      label={`${label} ${video ? 'poster' : 'thumbnail'}`}
+                      label={`${label} ${video ? 'ảnh bìa' : 'ảnh thu nhỏ'}`}
                       compact
                     />
                   ) : (
-                    <span className="absolute inset-0 grid place-items-center" aria-hidden>
+                    <span className="absolute inset-0 grid place-items-center" aria-label="Chưa có ảnh xem trước" role="img">
                       <Placeholder className="size-5" />
                     </span>
                   )}
@@ -138,7 +138,7 @@ export function ReviewGallery({ reviewId, media }: { reviewId: string; media: Re
                       previewRefs.current[index] = button;
                     }}
                     type="button"
-                    aria-label={`Open ${label}`}
+                    aria-label={`Mở ${label}`}
                     className="absolute inset-0 rounded-md hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     onClick={() => open(index)}
                   />
@@ -164,7 +164,7 @@ function GalleryAttachment({
   const [playing, setPlaying] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const video = media.type === 'VIDEO';
-  const label = `${video ? 'video' : 'image'} ${index + 1}`;
+  const label = `${video ? 'video' : 'ảnh'} ${index + 1}`;
   const ratio = media.width > 0 && media.height > 0 ? `${media.width} / ${media.height}` : '16 / 9';
 
   return (
@@ -176,14 +176,16 @@ function GalleryAttachment({
     >
       {video && !playing ? (
         <div className="absolute inset-0 bg-gray-900">
-          {media.posterUrl && (
+          {media.posterUrl ? (
             <ReviewMediaFile
               reviewId={reviewId}
               assetId={media.assetId}
               variant="poster"
-              label={`${label} poster`}
+              label={`Ảnh bìa ${label}`}
               compact
             />
+          ) : (
+            <span className="absolute inset-0 grid place-items-center text-xs text-white">Chưa có ảnh bìa</span>
           )}
           <Button
             type="button"
@@ -195,7 +197,7 @@ function GalleryAttachment({
               setPlaying(true);
             }}
           >
-            Play {label}
+            Phát {label}
           </Button>
         </div>
       ) : (

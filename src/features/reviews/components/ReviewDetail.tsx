@@ -1,82 +1,62 @@
+import type { ReactNode } from 'react';
 import { Star } from 'lucide-react';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import type { Review } from '../types/review.types';
 import { ReviewGallery } from './ReviewGallery';
+import { ReviewStatusBadge } from './ReviewStatusBadge';
+
+function ReviewField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-baseline gap-2">
+      <dt className="text-xs text-gray-600">{label}</dt>
+      <dd className="min-w-0 text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
 
 export function ReviewDetail({ review }: { review: Review }) {
-  const variantLabel = [review.variantName, review.sku ? `SKU ${review.sku}` : null]
-    .filter(Boolean)
-    .join(' - ');
-
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge type="review" status={review.status} />
-        <StatusBadge type="soft-delete" status={review.isDeleted ?? false} />
+        <ReviewStatusBadge status={review.status} />
+        {review.isDeleted && <StatusBadge type="soft-delete" status={true} />}
       </div>
 
-      <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Rating</p>
-        <div className="flex items-center gap-0.5">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Star
-              key={index}
-              aria-hidden
-              className={`size-4 ${index < review.rating ? 'fill-warning-400 text-warning-400' : 'fill-gray-200 text-gray-200'}`}
-            />
-          ))}
-          <span className="ml-1.5 text-sm font-medium text-gray-700">{review.rating}/5</span>
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-gray-500">Comment</p>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
-          {review.comment?.trim() ? review.comment : 'No comment provided.'}
-        </p>
-      </div>
-
-      {!review.isDeleted && review.media && review.media.length > 0 && (
-        <ReviewGallery reviewId={review.id} media={review.media} />
-      )}
-
-      <dl className="grid grid-cols-2 gap-4 text-sm text-gray-700">
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">Variant</dt>
-          <dd>{variantLabel || 'Variant not specified'}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">Customer</dt>
-          <dd>{review.customerName}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">Created</dt>
-          <dd>{formatDateTime(review.createdAt)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium uppercase tracking-wider text-gray-500">Updated</dt>
-          <dd>{review.updatedAt ? formatDateTime(review.updatedAt) : 'Not available'}</dd>
-        </div>
+      <dl className="space-y-2 text-sm">
+        <ReviewField label="Biến thể">{review.variantName || '—'}</ReviewField>
+        <ReviewField label="SKU">{review.sku || '—'}</ReviewField>
+        <ReviewField label="Khách hàng">{review.customerName}</ReviewField>
+        <ReviewField label="Điểm">
+          <span className="inline-flex flex-wrap items-center gap-0.5">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Star key={index} aria-hidden className={`size-4 ${index < review.rating
+                ? 'fill-warning-400 text-warning-500' : 'fill-gray-200 text-gray-200'}`} />
+            ))}
+            <span className="ml-1.5 tabular-nums">{review.rating}/5</span>
+          </span>
+        </ReviewField>
+        <ReviewField label="Ngày gửi">{formatDateTime(review.createdAt)}</ReviewField>
+        <ReviewField label="Cập nhật">{formatDateTime(review.updatedAt)}</ReviewField>
+        <ReviewField label="Người duyệt">{review.moderatedBy ?? '—'}</ReviewField>
+        <ReviewField label="Lúc duyệt">{formatDateTime(review.moderatedAt)}</ReviewField>
+        <ReviewField label="Ghi chú nội bộ"><span className="whitespace-pre-wrap">{review.adminNote || '—'}</span></ReviewField>
       </dl>
 
-      <div className="space-y-2 rounded-md border border-gray-200 bg-gray-50 p-4">
-        <p className="text-xs font-medium uppercase tracking-wider text-gray-500">Moderation</p>
-        <dl className="grid grid-cols-2 gap-3 text-sm text-gray-700">
-          <div>
-            <dt className="text-xs text-gray-500">By</dt>
-            <dd>{review.moderatedBy ?? 'Not available'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-gray-500">At</dt>
-            <dd>{review.moderatedAt ? formatDateTime(review.moderatedAt) : 'Not available'}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="text-xs text-gray-500">Admin note</dt>
-            <dd className="whitespace-pre-wrap">{review.adminNote || 'No admin note.'}</dd>
-          </div>
-        </dl>
-      </div>
+      <section className="space-y-1 rounded-lg border border-line p-3" aria-label="Nội dung khách gửi">
+        <h4 className="text-sm font-semibold text-gray-900">Nội dung khách gửi</h4>
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
+          {review.comment?.trim() ? review.comment : 'Không có nội dung.'}
+        </p>
+      </section>
+
+      {!review.isDeleted && (review.media?.length ? (
+        <ReviewGallery reviewId={review.id} media={review.media} />
+      ) : (
+        <p className="text-sm text-gray-600">
+          {review.mediaCount ? 'Không có thông tin tệp đính kèm.' : 'Không có tệp đính kèm.'}
+        </p>
+      ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ShoppingBag, Copy, Check } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader, useBreadcrumbLabel } from '@/shared/components/layout';
@@ -44,6 +44,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const navigationState: unknown = useLocation().state;
+  const from = navigationState !== null && typeof navigationState === 'object' &&
+    'customerHistoryReturn' in navigationState ? navigationState.customerHistoryReturn : undefined;
   const orderId = id ?? '';
   const permission = useStaffSessionPermissions();
   const allowed = (code: string) => Boolean(permission.isSuccess && permission.data.active &&
@@ -63,6 +66,12 @@ export function OrderDetailPage() {
   const [copyState, setCopyState] = useState<'ready' | 'copied' | 'error'>('ready');
 
   const { data: order, isLoading, isError, error, refetch } = useOrder(orderId);
+  const customerHistoryReturn =
+    canViewCustomer && order && typeof from === 'object' && from !== null &&
+    'customerId' in from && from.customerId === order.customerId &&
+    'search' in from && typeof from.search === 'string'
+      ? { search: from.search, state: 'state' in from ? from.state : undefined }
+      : undefined;
   const fulfillment = order?.adminFulfillment;
   const attention = visibleOrderAttention(fulfillment);
   const shipmentHistory = shipmentBookingNoticeMode(order?.status, fulfillment?.cancellationStatus) === 'history';
@@ -152,7 +161,8 @@ export function OrderDetailPage() {
                   {order.customerEmailSnapshot && <p className="text-sm text-gray-600">{order.customerEmailSnapshot}</p>}
                 </div> : <p className="text-sm text-gray-600">Chưa lưu thông tin khách hàng lúc đặt đơn.</p>}
                 {canViewCustomer && order.currentCustomerProfileAvailable &&
-                  <Link className="mt-2 block text-sm text-primary-700 hover:underline [overflow-wrap:anywhere]" to={routes.customers.detail(order.customerId)}>
+                  <Link className="mt-2 block text-sm text-primary-700 hover:underline [overflow-wrap:anywhere]" to={{ pathname: routes.customers.detail(order.customerId), search: customerHistoryReturn?.search }}
+                    state={customerHistoryReturn?.state}>
                     Hồ sơ hiện tại: {order.currentCustomerName ?? order.currentCustomerEmail ?? order.customerId}
                   </Link>}
               </Section>

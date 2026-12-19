@@ -2,6 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
+import { Button } from '@/shared/components/ui/Button';
+import { Drawer } from '@/shared/components/ui/Drawer';
+import { CustomerReadGate } from '../components/CustomerReadGate';
 import { routes } from '@/constants/routes';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { AdminLayout, PageHeader } from '@/shared/components/layout';
@@ -53,7 +57,7 @@ function AnalyticsResult<T>({
   if (query.isError) {
     return (
       <div role="alert">
-        <ErrorCard message={`Could not load ${label}.`} onRetry={() => void query.refetch()} />
+        <ErrorCard message={`Không tải được ${label}.`} onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -61,7 +65,7 @@ function AnalyticsResult<T>({
   if (!query.data) {
     return (
       <p role="status" className="py-4 text-sm text-gray-600">
-        Loading {label}…
+        Đang tải {label}…
       </p>
     );
   }
@@ -70,6 +74,15 @@ function AnalyticsResult<T>({
 }
 
 export function CustomerSegmentsPage() {
+  return <AdminLayout>
+    <div className="min-w-0 space-y-4 p-4 sm:p-6">
+      <CustomerReadGate>{() => <CustomerSegmentsContent />}</CustomerReadGate>
+    </div>
+  </AdminLayout>;
+}
+
+function CustomerSegmentsContent() {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [reportDefaults] = useState(defaultCohortFilters);
   const [{ page, size, ...segmentFilters }, setSegmentFilters, resetSegmentFilters] =
     useTableFilters(segmentDefaults);
@@ -100,40 +113,45 @@ export function CustomerSegmentsPage() {
   const forbidden = [segments.error, repeatPurchases.error, offerUsage.error].some(isForbidden);
 
   return (
-    <AdminLayout>
-      <div className="space-y-6 p-4 sm:p-6">
+    <>
         <PageHeader
-          title="Customer segmentation"
+          title="Phân khúc khách hàng"
+          description="Theo dõi lần mua gần nhất, nhóm khách và tình trạng đối soát."
           actions={
             <Link
               to={routes.customers.list}
-              className="text-sm font-medium text-primary-700 hover:underline"
+              className="inline-flex items-center rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-primary-50 focus-visible:outline-primary-600"
             >
-              Back to customers
+              Danh sách khách hàng
             </Link>
           }
         />
         {forbidden ? (
           <div role="alert">
-            <ErrorCard message="You do not have permission to view customer analytics." />
+            <ErrorCard message="Bạn không có quyền xem phân tích khách hàng." />
           </div>
         ) : (
           <>
             <section
               aria-labelledby="groups-heading"
-              className="space-y-4 rounded-lg border border-gray-200 bg-white p-4"
+              className="min-w-0 space-y-4 rounded-xl border border-line bg-white p-4"
             >
-              <h2 id="groups-heading" className="font-semibold text-gray-900">
-                Purchase groups
-              </h2>
-              <CustomerSegmentFilters
-                key={JSON.stringify(segmentFilters)}
-                filters={segmentFilters}
-                onApply={(filters) => setSegmentFilters({ ...filters, page: 0 })}
-                onReset={resetSegmentFilters}
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="groups-heading" className="font-bold text-ink">Khách hàng theo phân khúc</h2>
+                <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>
+                  Bộ lọc
+                </Button>
+              </div>
+              <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Lọc khách hàng theo phân khúc">
+                {filtersOpen && <CustomerSegmentFilters
+                  key={JSON.stringify(segmentFilters)}
+                  filters={segmentFilters}
+                  onApply={(filters) => { setSegmentFilters({ ...filters, page: 0 }); setFiltersOpen(false); }}
+                  onReset={() => { resetSegmentFilters(); setFiltersOpen(false); }}
+                />}
+              </Drawer>
               {segment.success ? (
-                <AnalyticsResult query={segments} label="customer groups">
+                <AnalyticsResult query={segments} label="nhóm khách hàng">
                   {(data) => (
                     <CustomerSegmentResults
                       data={data}
@@ -143,16 +161,17 @@ export function CustomerSegmentsPage() {
                   )}
                 </AnalyticsResult>
               ) : (
-                <p role="alert">Correct the segment filters or clear them to load customers.</p>
+                <p role="alert">Kiểm tra lại bộ lọc hoặc đặt lại để tải danh sách khách.</p>
               )}
             </section>
 
+            <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <section
               aria-labelledby="cohort-heading"
-              className="space-y-4 rounded-lg border border-gray-200 bg-white p-4"
+              className="min-w-0 space-y-3 rounded-xl border border-line bg-white p-4"
             >
               <h2 id="cohort-heading" className="font-semibold text-gray-900">
-                Repeat purchases by cohort
+                Tỷ lệ mua lại
               </h2>
               <RepeatPurchaseFilters
                 key={JSON.stringify(cohortFilters)}
@@ -160,20 +179,20 @@ export function CustomerSegmentsPage() {
                 onApply={setCohortFilters}
               />
               {cohort.success ? (
-                <AnalyticsResult query={repeatPurchases} label="repeat purchases">
+                <AnalyticsResult query={repeatPurchases} label="báo cáo mua lại">
                   {(report) => <RepeatPurchaseResults report={report} />}
                 </AnalyticsResult>
               ) : (
-                <p role="alert">Correct the reporting period to load cohorts.</p>
+                <p role="alert">Kiểm tra lại kỳ báo cáo để tải nhóm mua lần đầu.</p>
               )}
             </section>
 
             <section
               aria-labelledby="offer-heading"
-              className="space-y-4 rounded-lg border border-gray-200 bg-white p-4"
+              className="min-w-0 space-y-3 rounded-xl border border-line bg-white p-4"
             >
               <h2 id="offer-heading" className="font-semibold text-gray-900">
-                Offer usage
+                Sử dụng ưu đãi
               </h2>
               <OfferUsageFilter
                 key={JSON.stringify(offerFilters)}
@@ -184,26 +203,26 @@ export function CustomerSegmentsPage() {
                 <>
                   {offerRequest.cohort && (
                     <p className="text-sm text-gray-600">
-                      Receipts are filtered by the reporting period above.
+                      Lượt nhận được lọc theo kỳ báo cáo đã chọn.
                     </p>
                   )}
-                  <AnalyticsResult query={offerUsage} label="offer usage">
+                  <AnalyticsResult query={offerUsage} label="báo cáo sử dụng ưu đãi">
                     {(report) => <OfferUsageResults report={report} />}
                   </AnalyticsResult>
                 </>
               ) : programId ? (
-                <p role="alert">Correct the reporting period to load offer receipt cohorts.</p>
+                <p role="alert">Kiểm tra lại kỳ báo cáo để đối chiếu nhóm nhận ưu đãi.</p>
               ) : (
                 <p role={offer.success ? undefined : 'alert'} className="text-sm text-gray-600">
                   {offer.success
-                    ? 'Enter a program ID to check data availability.'
-                    : 'Correct the offer program ID or receipt scope.'}
+                    ? 'Nhập mã chương trình để kiểm tra dữ liệu.'
+                    : 'Kiểm tra lại mã chương trình hoặc phạm vi lượt nhận.'}
                 </p>
               )}
             </section>
+            </div>
           </>
         )}
-      </div>
-    </AdminLayout>
+    </>
   );
 }

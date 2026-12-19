@@ -1,3 +1,5 @@
+import type { RedemptionStatus } from '@/features/loyalty/types/loyalty.types';
+
 export const membershipTierLabels = {
   BRONZE: 'Đồng',
   SILVER: 'Bạc',
@@ -17,12 +19,12 @@ export interface MembershipProgress {
 }
 
 export const ledgerTypeLabels = {
-  ORDER_COMPLETED: 'Order earnings',
-  REFUND_SETTLED: 'Order refund',
-  RECONCILIATION_REQUIRED: 'Reconciliation required',
-  REDEMPTION_DEBIT: 'Points spent',
-  REDEMPTION_REVERSAL: 'Redemption reversal',
-  MANUAL_ADJUSTMENT: 'Manual adjustment',
+  ORDER_COMPLETED: 'Tích điểm đơn hàng',
+  REFUND_SETTLED: 'Hoàn tiền đơn hàng',
+  RECONCILIATION_REQUIRED: 'Cần đối soát',
+  REDEMPTION_DEBIT: 'Đổi quà',
+  REDEMPTION_REVERSAL: 'Hoàn điểm đổi quà',
+  MANUAL_ADJUSTMENT: 'Điều chỉnh thủ công',
 } as const;
 
 export interface MembershipLedgerParams {
@@ -79,6 +81,8 @@ export interface MembershipRedemption {
   customerId: string;
   rewardName: string;
   points: number;
-  status: string;
+  status: RedemptionStatus;
   acceptedAt: string;
+  targetAt?: string | null;
+  receivedAt?: string | null;
 }

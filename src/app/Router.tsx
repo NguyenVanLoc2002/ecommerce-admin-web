@@ -5,6 +5,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { useAuthStore } from '@/shared/stores/authStore';
 import type { Role } from '@/shared/types/auth.types';
 import { routes } from '@/constants/routes';
+import { isLoyaltyPilotEnabled } from '@/constants/features';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { UserDetailPage } from '@/features/users/pages/UserDetailPage';
 import { DashboardPage } from '@/features/dashboard';
@@ -47,6 +48,17 @@ const CustomerSegmentsPage = lazy(() =>
   })),
 );
 const shippingConfigLoading = <p className="p-4" role="status">Đang tải cấu hình…</p>;
+
+const LoyaltyProgramsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyProgramsPage: page }) => ({ default: page })));
+const LoyaltyRewardsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRewardsPage: page }) => ({ default: page })));
+const LoyaltyRewardFormPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRewardFormPage: page }) => ({ default: page })));
+const LoyaltyRedemptionsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRedemptionsPage: page }) => ({ default: page })));
+const LoyaltyRedemptionPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRedemptionPage: page }) => ({ default: page })));
+
+function LoyaltyPilotGuard() {
+  if (!isLoyaltyPilotEnabled()) return <Navigate to="/404" replace />;
+  return <Suspense fallback={<p className="p-4" role="status">Đang tải Loyalty…</p>}><Outlet /></Suspense>;
+}
 
 export function AuthGuard() {
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -218,12 +230,25 @@ export function Router() {
             <Route
               path={routes.customers.segments}
               element={
-                <Suspense fallback={<p className="p-4" role="status">Loading customer segmentation…</p>}>
+                <Suspense fallback={<p className="p-4" role="status">Đang tải phân khúc khách hàng…</p>}>
                   <CustomerSegmentsPage />
                 </Suspense>
               }
             />
             <Route path={routes.customers.detail(':customerId')} element={<CustomerDetailPage />} />
+          </Route>
+
+          <Route element={<LoyaltyPilotGuard />}>
+            <Route element={<RoleGuard required={['STAFF', 'ADMIN', 'SUPER_ADMIN']} />}>
+              <Route path={routes.loyalty.redemptions} element={<LoyaltyRedemptionsPage />} />
+              <Route path={routes.loyalty.redemptionDetail(':redemptionId')} element={<LoyaltyRedemptionPage />} />
+            </Route>
+            <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
+              <Route path={routes.loyalty.programs} element={<LoyaltyProgramsPage />} />
+              <Route path={routes.loyalty.rewards} element={<LoyaltyRewardsPage />} />
+              <Route path={routes.loyalty.rewardCreate} element={<LoyaltyRewardFormPage />} />
+              <Route path={routes.loyalty.rewardEdit(':rewardId')} element={<LoyaltyRewardFormPage />} />
+            </Route>
           </Route>
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>

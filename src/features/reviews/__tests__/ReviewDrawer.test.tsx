@@ -107,7 +107,7 @@ describe('ReviewDrawer', () => {
     let dialog = render({ canWrite: false });
     press(dialog, 'a');
     press(dialog, 'r');
-    expect(dialog.textContent).not.toContain('Shortcuts');
+    expect(dialog.textContent).not.toContain('Khi khung chi tiết');
 
     dialog = render({ isModerating: true });
     press(dialog, 'a');
@@ -135,8 +135,8 @@ describe('ReviewDrawer', () => {
       data: { ...pending, status: 'REJECTED', adminNote: 'Already handled by another moderator.' },
     });
     const dialog = render({ hasConflict: true });
-    expect(dialog.querySelector('[role="status"]')?.textContent).toContain('already moderated');
-    expect(dialog.textContent).toContain('Rejected');
+    expect(dialog.querySelector('[role="status"]')?.textContent).toContain('đã được kiểm duyệt');
+    expect(dialog.textContent).toContain('Đã từ chối');
     expect(dialog.textContent).toContain('Already handled by another moderator.');
     expect(dialog.querySelectorAll('button')).toHaveLength(1);
     press(dialog, 'a');

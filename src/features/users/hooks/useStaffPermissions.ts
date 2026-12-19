@@ -18,7 +18,10 @@ export function useStaffPermissions(id: string) {
   });
 }
 
-export function useStaffSessionPermissions() {
+export function useStaffSessionPermissions(options?: {
+  refetchOnWindowFocus?: boolean;
+  refetchInterval?: number;
+}) {
   const actorKey = useAuthStore(({ user }) => {
     if (user?.id != null) return user.id;
     return user?.email ? `email:${user.email}` : undefined;
@@ -29,6 +32,7 @@ export function useStaffSessionPermissions() {
     enabled: actorKey != null,
     staleTime: 0,
     retry: false,
+    ...options,
   });
 }
 

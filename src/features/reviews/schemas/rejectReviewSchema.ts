@@ -4,8 +4,8 @@ export const rejectReviewSchema = z.object({
   adminNote: z
     .string()
     .trim()
-    .min(10, 'Note must be at least 10 characters.')
-    .max(500, 'Note must be 500 characters or fewer.'),
+    .min(10, 'Lý do từ chối phải có ít nhất 10 ký tự.')
+    .max(500, 'Lý do từ chối không được vượt quá 500 ký tự.'),
 });
 
 export type RejectReviewFormValues = z.infer<typeof rejectReviewSchema>;

@@ -1,20 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { queryKeys } from '@/constants/queryKeys';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
+import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import type { RowSelectionState } from '@/shared/components/table/types';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { toast, useUiStore } from '@/shared/stores/uiStore';
 import { AppError, SoftDeleteState } from '@/shared/types/api.types';
+import { resolveSoftDeleteState } from '@/shared/utils/softDelete';
 import { BulkApproveBar } from '../components/BulkApproveBar';
 import { ReviewDrawer } from '../components/ReviewDrawer';
 import { ReviewTable } from '../components/ReviewTable';
-import { isReviewConflict, useModerateReview } from '../hooks/useModerateReview';
+import {
+  approveReviewBatch,
+  isReviewConflict,
+  isReviewForbidden,
+  retryableApprovals,
+  type ApprovalResult,
+  type ApprovalTarget,
+} from '../hooks/reviewModerationOutcome';
+import { useModerateReview } from '../hooks/useModerateReview';
 import { usePendingReviews } from '../hooks/usePendingReviews';
+import { getReviewActorKey, useReviewActorKey } from '../hooks/useReviewActorKey';
 import { useReviewModerationPermission } from '../hooks/useReviewModerationPermission';
+import { reviewService } from '../services/reviewService';
 import type { Review, ReviewListParams, UpdateReviewStatusRequest } from '../types/review.types';
 
 const DEFAULT_FILTERS: ReviewListParams = {
@@ -30,6 +43,11 @@ const DEFAULT_FILTERS: ReviewListParams = {
 };
 
 export function ReviewModerationPage() {
+  const actorId = useReviewActorKey();
+  return <ReviewModerationWorkspace key={actorId} actorId={actorId} />;
+}
+
+function ReviewModerationWorkspace({ actorId }: { actorId?: string }) {
   const [filters, setFilters] = useTableFilters<ReviewListParams>(DEFAULT_FILTERS, {
     numberKeys: ['minRating', 'maxRating'],
   });
@@ -41,25 +59,42 @@ export function ReviewModerationPage() {
   const [conflictId, setConflictId] = useState<string>();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const [bulkResults, setBulkResults] = useState<ApprovalResult[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const lastReviewId = useRef<string>();
   const actionInFlight = useRef(false);
+  const activeWrite = useRef(false);
   const moderationPermission = useReviewModerationPermission();
-  const canWrite = moderationPermission.isSuccess && moderationPermission.data;
+  const readGranted = moderationPermission.isSuccess && moderationPermission.data.read;
+  const list = usePendingReviews(filters, readGranted);
+  const listForbidden = isReviewForbidden(list.error);
+  const canRead = readGranted && !listForbidden;
+  const canWrite = canRead && moderationPermission.data?.write === true;
   const setSidebarOpen = useUiStore((store) => store.setSidebarOpen);
   const queryClient = useQueryClient();
   const moderation = useModerateReview();
-  const { data, isLoading, isError, refetch } = usePendingReviews(filters);
   const isModerating = isSubmitting || bulkProgress !== null;
-  const selectedIds =
-    filters.deletedState === SoftDeleteState.DELETED
-      ? []
-      : (data?.items
-          .filter(
-            (review) => rowSelection[review.id] && review.status === 'PENDING' && !review.isDeleted,
-          )
-          .map((review) => review.id) ?? []);
+  const selected = list.isSuccess && canWrite
+    ? list.data.items.filter((item) =>
+        rowSelection[item.id] && item.status === 'PENDING'
+        && resolveSoftDeleteState(item, filters.deletedState) === false,
+      ).map(({ id, productName, customerName }) => ({ id, productName, customerName }))
+    : [];
+
+  useLayoutEffect(() => {
+    activeWrite.current = canWrite;
+    return () => { activeWrite.current = false; };
+  }, [canWrite]);
+
+  useEffect(() => {
+    if (!canWrite) setRowSelection({});
+    if (!canRead) {
+      setBulkResults([]);
+      setRejectId(undefined);
+      setConflictId(undefined);
+    }
+  }, [canRead, canWrite]);
 
   useEffect(() => {
     if (reviewId) {
@@ -74,7 +109,10 @@ export function ReviewModerationPage() {
     setConflictId(undefined);
     const frame = requestAnimationFrame(() => {
       const trigger = document.getElementById(`review-row-${closedId}`);
-      (trigger ?? listRef.current)?.focus();
+      // Existing drawer/menu focus restoration owns a still-connected trigger.
+      if (!listRef.current?.contains(document.activeElement)) {
+        (trigger ?? listRef.current)?.focus({ preventScroll: true });
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [reviewId, setSidebarOpen]);
@@ -87,9 +125,13 @@ export function ReviewModerationPage() {
   }
 
   function openReview(review: Review, reject = false) {
+    if (!canRead || actionInFlight.current) return;
     setConflictId(undefined);
     setRejectId(reject ? review.id : undefined);
-    document.getElementById(`review-row-${review.id}`)?.focus({ preventScroll: true });
+    // Preserve the row menu as opener when actions are invoked from it.
+    if (!listRef.current?.contains(document.activeElement)) {
+      document.getElementById(`review-row-${review.id}`)?.focus({ preventScroll: true });
+    }
     selectReview(review.id);
   }
 
@@ -104,6 +146,10 @@ export function ReviewModerationPage() {
     return queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
   }
 
+  function stillAuthorized() {
+    return activeWrite.current && getReviewActorKey(useAuthStore.getState().user) === actorId;
+  }
+
   async function moderateReview(review: Review, request: UpdateReviewStatusRequest) {
     if (!canWrite || review.status !== 'PENDING' || review.isDeleted || actionInFlight.current)
       return;
@@ -112,7 +158,7 @@ export function ReviewModerationPage() {
     try {
       await moderation.mutateAsync({ id: review.id, ...request });
       if (request.status === 'REJECTED') setRejectId(undefined);
-      toast.success(request.status === 'APPROVED' ? 'Review approved.' : 'Review rejected.');
+      toast.success(request.status === 'APPROVED' ? 'Đã duyệt đánh giá.' : 'Đã từ chối đánh giá.');
       await refreshReviews();
     } catch (error) {
       if (isReviewConflict(error)) {
@@ -120,10 +166,12 @@ export function ReviewModerationPage() {
         setConflictId(review.id);
         if (reviewId !== review.id) selectReview(review.id);
         await refreshReviews();
+      } else if (isReviewForbidden(error)) {
+        toast.warning('Bạn không có quyền kiểm duyệt đánh giá này.');
+        await refreshReviews();
       } else {
-        if (error instanceof AppError && error.code === 'FORBIDDEN')
-          void moderationPermission.refetch();
-        toast.error(error instanceof Error ? error.message : 'Unable to moderate the review.');
+        toast.error('Chưa xác nhận được kết quả kiểm duyệt. Hãy xem lại trạng thái trước khi thử lại.');
+        await refreshReviews();
       }
     } finally {
       actionInFlight.current = false;
@@ -131,106 +179,92 @@ export function ReviewModerationPage() {
     }
   }
 
-  async function approveSelected() {
-    if (!canWrite || selectedIds.length === 0 || actionInFlight.current) return;
+  async function approveSelected(targets: ApprovalTarget[], retry = false) {
+    if (!canWrite || targets.length === 0 || actionInFlight.current) return;
     actionInFlight.current = true;
-    const total = selectedIds.length;
-    let approved = 0;
-    let conflicts = 0;
-    let failed = 0;
+    const total = targets.length;
+    const focusFallback = document.activeElement instanceof HTMLElement
+      && listRef.current?.contains(document.activeElement);
 
     setBulkProgress({ done: 0, total });
     try {
-      for (const [index, id] of selectedIds.entries()) {
-        try {
-          await moderation.mutateAsync({ id, status: 'APPROVED' });
-          approved++;
-        } catch (error) {
-          if (isReviewConflict(error)) conflicts++;
-          else failed++;
-        }
-        setBulkProgress({ done: index + 1, total });
+      const results = await approveReviewBatch({
+        targets,
+        checkCurrent: retry ? (id) => reviewService.getById(id) : undefined,
+        approve: (id) => moderation.mutateAsync({ id, status: 'APPROVED' }),
+        shouldContinue: stillAuthorized,
+        onProgress: (done) => setBulkProgress({ done, total }),
+      });
+      const byId = new Map(results.map((result) => [result.id, result]));
+      if (getReviewActorKey(useAuthStore.getState().user) === actorId) {
+        setBulkResults((previous) => retry
+          ? previous.map((result) => byId.get(result.id) ?? result)
+          : results);
       }
       await refreshReviews();
-      if (approved) toast.success(`Approved ${approved} of ${total} selected reviews.`);
-      if (conflicts) toast.warning(`${conflicts} selected review(s) were already moderated.`);
-      if (failed) toast.error(`Could not approve ${failed} selected review(s).`);
     } finally {
       setRowSelection({});
       setBulkProgress(null);
       actionInFlight.current = false;
+      if (focusFallback && document.activeElement === document.body) {
+        listRef.current?.focus({ preventScroll: true });
+      }
     }
   }
 
   return (
     <AdminLayout>
-      <div
-        ref={listRef}
-        role="region"
-        aria-label="Review moderation list"
-        tabIndex={-1}
-        className="min-w-0 space-y-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-      >
-        <PageHeader
-          title="Review Moderation"
-          description="Approve or reject customer reviews before they appear on the storefront."
-        />
-        {moderationPermission.isError && (
+      <div ref={listRef} role="region" aria-label="Kiểm duyệt đánh giá" tabIndex={-1}
+        className="min-w-0 space-y-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        <PageHeader title="Đánh giá" description="Xem nội dung, kiểm duyệt phản hồi và tệp từ khách hàng." />
+        {moderationPermission.isPending ? (
+          <SkeletonTable rows={8} />
+        ) : !canRead ? (
           <ErrorCard
-            className="rounded-md border border-gray-200 py-3"
-            message="Unable to check your moderation permission."
-            onRetry={() => void moderationPermission.refetch()}
+            className="rounded-md border border-line bg-surface"
+            message={moderationPermission.isError
+              ? 'Không thể kiểm tra quyền xem đánh giá.'
+              : 'Bạn không có quyền xem đánh giá.'}
+            onRetry={moderationPermission.isError || listForbidden ? () => void refreshReviews() : undefined}
+          />
+        ) : (
+          <ReviewTable
+            data={list.data} isLoading={list.isLoading} isError={list.isError} onRetry={() => void list.refetch()}
+            filters={filters}
+            onFiltersChange={(updates) => {
+              if (actionInFlight.current) return;
+              setRowSelection({});
+              setFilters(updates);
+            }}
+            rowSelection={rowSelection} onRowSelectionChange={setRowSelection} activeRowId={reviewId}
+            onOpen={openReview} onApprove={(review) => void moderateReview(review, { status: 'APPROVED' })}
+            onReject={(review) => openReview(review, true)}
+            canWrite={canWrite} isModerating={isModerating}
+            batchControls={!reviewId && (
+              <BulkApproveBar selectedCount={selected.length} progress={bulkProgress} results={bulkResults}
+                canRetry={canWrite} onApproveAll={() => void approveSelected(selected)}
+                onClearSelection={() => setRowSelection({})}
+                onRetry={() => void approveSelected(retryableApprovals(bulkResults), true)}
+                onDismiss={() => setBulkResults([])}
+              />
+            )}
           />
         )}
-        <ReviewTable
-          data={data}
-          isLoading={isLoading}
-          isError={isError}
-          onRetry={() => void refetch()}
-          filters={filters}
-          onFiltersChange={(updates) => {
-            setRowSelection({});
-            setFilters(updates);
-          }}
-          rowSelection={rowSelection}
-          onRowSelectionChange={setRowSelection}
-          activeRowId={reviewId}
-          onOpen={openReview}
-          onApprove={(review) => void moderateReview(review, { status: 'APPROVED' })}
-          onReject={(review) => openReview(review, true)}
-          canWrite={canWrite}
-          isModerating={isModerating}
-        />
       </div>
 
-      {reviewId && (
-        <ReviewDrawer
-          key={reviewId}
-          id={reviewId}
-          onClose={closeReview}
-          canWrite={canWrite}
-          isModerating={isModerating}
-          hasConflict={conflictId === reviewId}
+      {reviewId && canRead && (
+        <ReviewDrawer key={reviewId} id={reviewId} onClose={closeReview}
+          canWrite={canWrite} isModerating={isModerating} hasConflict={conflictId === reviewId}
           isRejecting={rejectId === reviewId}
-          rejectionError={
-            rejectId === reviewId &&
-            moderation.variables?.id === reviewId &&
-            moderation.error instanceof AppError
-              ? moderation.error.fieldErrors?.find(({ field }) => field === 'adminNote')?.message
-              : undefined
-          }
-          onStartReject={() => setRejectId(reviewId)}
+          rejectionError={rejectId === reviewId && moderation.variables?.id === reviewId && moderation.error instanceof AppError
+            && moderation.error.fieldErrors?.some(({ field }) => field === 'adminNote')
+            ? 'Lý do từ chối phải từ 10 đến 500 ký tự.'
+            : undefined}
+          onStartReject={() => { moderation.reset(); setRejectId(reviewId); }}
           onCancelReject={() => setRejectId(undefined)}
           onModerate={(review, request) => void moderateReview(review, request)}
         />
       )}
-
-      <BulkApproveBar
-        selectedCount={canWrite && !reviewId ? selectedIds.length : 0}
-        progress={reviewId ? null : bulkProgress}
-        onApproveAll={() => void approveSelected()}
-        onClearSelection={() => setRowSelection({})}
-      />
     </AdminLayout>
   );
 }

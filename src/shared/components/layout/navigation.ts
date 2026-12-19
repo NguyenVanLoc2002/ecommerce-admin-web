@@ -19,7 +19,9 @@ import {
   Landmark,
   ClipboardList,
   Users,
+  Gift,
 } from 'lucide-react';
+import { isLoyaltyPilotEnabled } from '@/constants/features';
 import { routes } from '@/constants/routes';
 
 export interface SidebarNavItem {
@@ -178,6 +180,11 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         icon: Star,
         matchPrefixes: [routes.reviews.list],
       },
+      ...(isLoyaltyPilotEnabled() ? [
+        { label: 'Lượt đổi quà', to: routes.loyalty.redemptions, icon: Gift, matchPrefixes: [routes.loyalty.redemptions] },
+        { label: 'Chương trình Loyalty', to: routes.loyalty.programs, icon: Gift, adminOnly: true },
+        { label: 'Quà đổi điểm', to: routes.loyalty.rewards, icon: Gift, adminOnly: true, matchPrefixes: [routes.loyalty.rewards] },
+      ] : []),
     ],
   },
   {
@@ -267,6 +274,7 @@ export const breadcrumbGroupLabels: Record<string, string> = {
   vouchers: 'Tiếp thị',
   customers: 'Khách hàng',
   reviews: 'Khách hàng',
+  loyalty: 'Khách hàng',
   users: 'Quản trị',
   'audit-log': 'Quản trị',
 };
