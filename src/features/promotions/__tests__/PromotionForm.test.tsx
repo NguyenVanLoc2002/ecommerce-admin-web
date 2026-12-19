@@ -1,4 +1,4 @@
-import React, { act } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -117,7 +117,7 @@ describe('promotion editor confirms writes against the existing contract', () =>
 
   it('blocks further changes on a conflict until the operator reloads', async () => {
     const update = vi.spyOn(promotionService, 'update').mockRejectedValue(
-      new AppError({ code: 'CONCURRENT_MODIFICATION', message: '', path: '', timestamp: '' }),
+      new AppError({ success: false, code: 'CONCURRENT_MODIFICATION', message: '', path: '', timestamp: '' }),
     );
     await set('discountValue', '26');
     await review();

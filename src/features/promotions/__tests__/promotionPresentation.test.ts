@@ -66,10 +66,10 @@ describe('promotion form and scheduling', () => {
   });
 
   it('requires reconciliation for 409 and ambiguous writes', () => {
-    expect(promotionWriteFailure(new AppError({ code: 'CONCURRENT_MODIFICATION', message: '', path: '', timestamp: '' }))).toMatchObject({ blocked: true });
+    expect(promotionWriteFailure(new AppError({ success: false, code: 'CONCURRENT_MODIFICATION', message: '', path: '', timestamp: '' }))).toMatchObject({ blocked: true });
     const timeout = promotionWriteFailure(new AxiosError('timeout', 'ECONNABORTED'));
     expect(timeout.blocked).toBe(true);
     expect(timeout.message).toContain('Chưa xác định');
-    expect(promotionWriteFailure(new AppError({ code: 'BAD_REQUEST', message: '', path: '', timestamp: '' })).blocked).toBe(false);
+    expect(promotionWriteFailure(new AppError({ success: false, code: 'BAD_REQUEST', message: '', path: '', timestamp: '' })).blocked).toBe(false);
   });
 });
