@@ -14,7 +14,7 @@ import { CUSTOMER_SEGMENTS } from '../types/customerAnalytics.types';
 import { segmentLabels } from './customerAnalyticsFormatting';
 
 const segmentOptions = [
-  { value: '', label: 'All groups' },
+  { value: '', label: 'Tất cả nhóm' },
   ...CUSTOMER_SEGMENTS.map((value) => ({ value, label: segmentLabels[value] })),
 ];
 
@@ -36,21 +36,21 @@ export function CustomerSegmentFilters({
           void form.handleSubmit(onApply)(event);
         }}
         className="space-y-4"
-        aria-label="Segment filters"
+        aria-label="Bộ lọc phân khúc"
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FormSelect name="segment" label="Group" options={segmentOptions} />
-          <FormField name="lastPurchaseFrom" label="Last purchase from" type="date" />
-          <FormField name="lastPurchaseTo" label="Last purchase before" type="date" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormSelect name="segment" label="Nhóm khách hàng" options={segmentOptions} />
+          <FormField name="lastPurchaseFrom" label="Lần mua cuối từ" type="date" />
+          <FormField name="lastPurchaseTo" label="Lần mua cuối trước" type="date" />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField name="minSuccessfulPurchases" label="Minimum successful orders" />
-          <FormField name="maxSuccessfulPurchases" label="Maximum successful orders" />
-          <FormField name="minNetCollected" label="Minimum net spend (VND)" />
-          <FormField name="maxNetCollected" label="Maximum net spend (VND)" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField name="minSuccessfulPurchases" label="Số đơn thành công từ" />
+          <FormField name="maxSuccessfulPurchases" label="Số đơn thành công đến" />
+          <FormField name="minNetCollected" label="Chi tiêu thuần tối thiểu (VND)" />
+          <FormField name="maxNetCollected" label="Chi tiêu thuần tối đa (VND)" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">Apply filters</Button>
+          <Button type="submit">Áp dụng bộ lọc</Button>
           <Button
             type="button"
             variant="secondary"
@@ -59,7 +59,7 @@ export function CustomerSegmentFilters({
               onReset();
             }}
           >
-            Clear filters
+            Đặt lại bộ lọc
           </Button>
         </div>
       </form>
@@ -68,9 +68,9 @@ export function CustomerSegmentFilters({
 }
 
 const periodOptions = [
-  { value: 'MONTH', label: 'Month' },
-  { value: 'QUARTER', label: 'Quarter' },
-  { value: 'CUSTOM', label: 'Custom dates' },
+  { value: 'MONTH', label: 'Tháng' },
+  { value: 'QUARTER', label: 'Quý' },
+  { value: 'CUSTOM', label: 'Tùy chọn ngày' },
 ];
 
 export function RepeatPurchaseFilters({
@@ -91,19 +91,19 @@ export function RepeatPurchaseFilters({
             onApply(values.period === 'CUSTOM' ? values : { ...values, to: '' }),
           )(event);
         }}
-        className="grid items-start gap-3 sm:grid-cols-2 lg:max-w-4xl lg:grid-cols-4"
-        aria-label="Repeat purchase filters"
+        className="grid items-start gap-3 sm:grid-cols-2 lg:max-w-4xl"
+        aria-label="Bộ lọc báo cáo mua lại"
       >
-        <FormSelect name="period" label="Reporting period" options={periodOptions} />
+        <FormSelect name="period" label="Kỳ báo cáo" options={periodOptions} />
         <FormField
           name="from"
-          label="Cohort start"
+          label="Từ ngày"
           type="date"
-          hint={period === 'CUSTOM' ? undefined : 'Use the first day of the month or quarter.'}
+          hint={period === 'CUSTOM' ? undefined : 'Chọn ngày đầu tiên của tháng hoặc quý.'}
         />
-        {period === 'CUSTOM' && <FormField name="to" label="Cohort end (exclusive)" type="date" />}
+        {period === 'CUSTOM' && <FormField name="to" label="Đến trước ngày" type="date" />}
         <Button type="submit" className="sm:mt-6 sm:justify-self-start">
-          Apply period
+          Áp dụng kỳ
         </Button>
       </form>
     </FormProvider>
@@ -111,8 +111,8 @@ export function RepeatPurchaseFilters({
 }
 
 const offerScopeOptions = [
-  { value: 'PROGRAM', label: 'Entire program' },
-  { value: 'COHORT', label: 'Selected reporting period' },
+  { value: 'PROGRAM', label: 'Cả chương trình' },
+  { value: 'COHORT', label: 'Theo kỳ báo cáo' },
 ];
 
 export function OfferUsageFilter({
@@ -130,13 +130,13 @@ export function OfferUsageFilter({
         onSubmit={(event) => {
           void form.handleSubmit(onApply)(event);
         }}
-        aria-label="Offer usage filters"
-        className="flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-start"
+        aria-label="Bộ lọc sử dụng ưu đãi"
+        className="grid min-w-0 gap-3"
       >
-        <FormField name="programId" label="Offer program ID" className="min-w-0 flex-1" />
-        <FormSelect name="scope" label="Offer receipt scope" options={offerScopeOptions} />
-        <Button type="submit" className="sm:mt-6">
-          Check program
+        <FormField name="programId" label="Mã chương trình" className="min-w-0 flex-1" />
+        <FormSelect name="scope" label="Phạm vi lượt nhận" options={offerScopeOptions} />
+        <Button type="submit" className="justify-self-start">
+          Tra cứu chương trình
         </Button>
       </form>
     </FormProvider>

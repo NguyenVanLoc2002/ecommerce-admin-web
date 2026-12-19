@@ -30,16 +30,18 @@ export function CustomerSegmentResults({
     <div className="space-y-3">
       <div className="space-y-1 text-sm text-gray-600">
         <p>
-          Order counts and net spend use the {thresholds.purchaseWindowDays}-day purchase window,
-          from {formatAnalyticsTime(windowStart, timeZone)} to{' '}
-          {formatAnalyticsTime(metadata.calculatedAt, timeZone)} (exclusive, {timeZone}).
+          {metadata.currency} · {timeZone} · Chính sách {metadata.policyVersion} · Đến {formatAnalyticsTime(metadata.calculatedAt, timeZone)}.
+        </p>
+        <p>
+          Kỳ mua {thresholds.purchaseWindowDays} ngày, từ {formatAnalyticsTime(windowStart, timeZone)}
+          {' '}đến trước {formatAnalyticsTime(metadata.calculatedAt, timeZone)}.
         </p>
       </div>
       {pageOutOfRange || customers.items.length === 0 ? (
         <EmptyState
-          title={pageOutOfRange ? 'This page is no longer available' : 'No matching customers'}
+          title={pageOutOfRange ? 'Trang này không còn dữ liệu' : 'Không có khách hàng phù hợp'}
           action={
-            pageOutOfRange ? { label: 'Go to first page', onClick: () => setPage(0) } : undefined
+            pageOutOfRange ? { label: 'Về trang đầu', onClick: () => setPage(0) } : undefined
           }
         />
       ) : (
@@ -48,28 +50,31 @@ export function CustomerSegmentResults({
             className="overflow-x-auto"
             tabIndex={0}
             role="region"
-            aria-label="Customer segment results"
+            aria-label="Kết quả phân khúc khách hàng"
           >
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-gray-700">
                 <tr>
                   <th scope="col" className="px-4 py-3">
-                    Customer ID
+                    Mã khách hàng
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Group and reason
+                    Phân khúc / lý do
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Last confirmed purchase
+                    Lần mua gần nhất
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Successful orders
+                    Đơn thành công
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
-                    Net spend
+                    Thu ròng
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right">
+                    Trong kỳ (đơn / thu ròng)
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Data status
+                    Trạng thái dữ liệu
                   </th>
                 </tr>
               </thead>
@@ -89,7 +94,7 @@ export function CustomerSegmentResults({
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant="primary">{segmentLabels[customer.segment]}</Badge>
                         {customer.labels.includes('HIGH_VALUE') && (
-                          <Badge variant="info">High value</Badge>
+                          <Badge variant="info">Giá trị cao</Badge>
                         )}
                       </div>
                       <p className="mt-1 text-gray-600">{segmentReasonLabels[customer.reason]}</p>
@@ -100,14 +105,18 @@ export function CustomerSegmentResults({
                           {formatAnalyticsTime(customer.lastPurchaseAt, timeZone)}
                         </time>
                       ) : (
-                        'No confirmed purchase'
+                        'Chưa có giao dịch xác nhận'
                       )}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">
-                      {formatAnalyticsCount(customer.successfulPurchasesInWindow)}
+                      {formatAnalyticsCount(customer.dataStatus === 'DATA_UNAVAILABLE' ? null : customer.successfulPurchasesLifetime)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
-                      {formatAnalyticsMoney(customer.netCollectedInWindow)}
+                      {customer.dataStatus === 'DATA_UNAVAILABLE' ? 'Chưa có dữ liệu' : formatAnalyticsMoney(customer.netCollectedLifetime)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                      {customer.dataStatus === 'DATA_UNAVAILABLE' ? 'Chưa có dữ liệu'
+                        : `${formatAnalyticsCount(customer.successfulPurchasesInWindow)} / ${formatAnalyticsMoney(customer.netCollectedInWindow)}`}
                     </td>
                     <td className="px-4 py-3">
                       <Badge

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Search, ShoppingBag } from 'lucide-react';
 import { routes } from '@/constants/routes';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -10,13 +10,13 @@ import type { ColumnDef } from '@/shared/components/table/types';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
-import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { AppError } from '@/shared/types/api.types';
 import { OrderStatus } from '@/shared/types/enums';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { orderStage } from '../utils/orderPresentation';
+import { OrderStageBadge } from './OrderStageBadge';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { useOrders } from '../hooks/useOrders';
 import type { OrderListParams, OrderSummary } from '../types/order.types';
@@ -38,41 +38,29 @@ const DEFAULT_FILTERS: HistoryFilters = {
 const FILTER_OPTIONS = { preserveLocationState: true };
 const ORDER_STATUSES = Object.values(OrderStatus);
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  ...ORDER_STATUSES.map((value) => ({ value, label: formatEnumLabel(value) })),
+  { value: '', label: 'Tất cả trạng thái' },
+  ...ORDER_STATUSES.map((value) => ({ value, label: orderStage('order', value).label })),
 ];
 
 const COLUMNS: ColumnDef<OrderSummary>[] = [
   {
-    id: 'orderCode',
-    header: 'Order',
-    cell: ({ row: { original } }) => (
-      <Link
-        to={routes.orders.detail(original.id)}
-        className="whitespace-nowrap rounded-sm font-mono font-semibold text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-      >
-        #{original.orderCode}
-      </Link>
-    ),
-  },
-  {
     id: 'status',
-    header: 'Status',
-    cell: ({ row }) => <StatusBadge type="order" status={row.original.status} />,
+    header: 'Trạng thái đơn',
+    cell: ({ row }) => <OrderStageBadge kind="order" status={row.original.status} />,
   },
   {
     id: 'paymentStatus',
-    header: 'Payment',
-    cell: ({ row }) =>
-      row.original.paymentStatus ? (
-        <StatusBadge type="order-payment" status={row.original.paymentStatus} />
-      ) : (
-        '—'
-      ),
+    header: 'Thanh toán',
+    cell: ({ row }) => <OrderStageBadge kind="payment" status={row.original.paymentStatus} paymentMethod={row.original.paymentMethod} />,
+  },
+  {
+    id: 'shipmentStatus',
+    header: 'Vận đơn',
+    cell: ({ row }) => <OrderStageBadge kind="shipment" status={row.original.shipmentStatus} />,
   },
   {
     id: 'total',
-    header: 'Total',
+    header: 'Tổng giá trị',
     cell: ({ row }) => (
       <span className="whitespace-nowrap tabular-nums">
         {formatMoney(row.original.totalAmount)}
@@ -81,7 +69,7 @@ const COLUMNS: ColumnDef<OrderSummary>[] = [
   },
   {
     id: 'createdAt',
-    header: 'Created',
+    header: 'Ngày đặt',
     cell: ({ row }) => (
       <span className="whitespace-nowrap">{formatDateTime(row.original.createdAt)}</span>
     ),
@@ -89,6 +77,21 @@ const COLUMNS: ColumnDef<OrderSummary>[] = [
 ];
 
 export function CustomerOrderHistory({ customerId }: { customerId: string }) {
+  const location = useLocation();
+  const originState: unknown = location.state;
+  const orderCodeColumn: ColumnDef<OrderSummary> = {
+    id: 'orderCode',
+    header: 'Mã đơn',
+    cell: ({ row: { original } }) => (
+      <Link
+        to={routes.orders.detail(original.id)}
+        state={{ customerHistoryReturn: { customerId, search: location.search, state: originState } }}
+        className="whitespace-nowrap rounded-sm font-mono font-semibold text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+      >
+        #{original.orderCode}
+      </Link>
+    ),
+  };
   const [filters, setFilters, resetFilters] = useTableFilters(DEFAULT_FILTERS, FILTER_OPTIONS);
   const keyword = filters.keyword?.trim() ?? '';
   const debouncedKeyword = useDebounce(keyword, 300);
@@ -117,21 +120,21 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
   const forbidden = isError && error instanceof AppError && error.code === 'FORBIDDEN';
 
   return (
-    <section aria-label="Customer orders" className="space-y-4">
+    <section aria-label="Đơn hàng của khách" className="min-w-0 space-y-4 rounded-xl border border-line bg-white p-3 sm:p-4">
       {!forbidden && (
         <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_repeat(3,minmax(9rem,1fr))_auto]">
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Order code
+            Mã đơn hàng
             <Input
               type="search"
-              placeholder="Search order code"
+              placeholder="Tìm mã đơn hàng"
               value={filters.keyword ?? ''}
               onChange={(event) => setFilters({ keyword: event.target.value || undefined })}
               leftIcon={<Search className="h-4 w-4" aria-hidden />}
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Order status
+            Trạng thái đơn
             <Select
               options={STATUS_OPTIONS}
               value={status ?? ''}
@@ -141,7 +144,7 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Created from
+            Ngày tạo từ
             <Input
               type="date"
               value={from ?? ''}
@@ -149,7 +152,7 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             />
           </label>
           <label className="grid gap-1 text-sm font-medium text-gray-700">
-            Created through
+            Ngày tạo đến
             <Input
               type="date"
               value={to ?? ''}
@@ -162,16 +165,16 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
             onClick={resetFilters}
             disabled={!hasFilters && page === 0 && size === DEFAULT_FILTERS.size}
           >
-            Reset filters
+            Đặt lại
           </Button>
         </div>
       )}
       {invalidRange ? (
         <p role="alert" className="text-sm text-danger-700">
-          The end date must be on or after the start date.
+          Ngày kết thúc phải từ ngày bắt đầu trở đi.
         </p>
       ) : isLoading || isSearching ? (
-        <div role="status" aria-label="Loading customer orders">
+        <div role="status" aria-label="Đang tải đơn hàng của khách">
           <SkeletonTable rows={4} />
         </div>
       ) : isError ? (
@@ -179,8 +182,8 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
           <ErrorCard
             message={
               forbidden
-                ? 'You do not have permission to view these orders.'
-                : 'Could not load customer orders.'
+                ? 'Bạn không có quyền xem các đơn hàng này.'
+                : 'Không tải được đơn hàng của khách.'
             }
             onRetry={forbidden ? undefined : () => void refetch()}
           />
@@ -188,17 +191,17 @@ export function CustomerOrderHistory({ customerId }: { customerId: string }) {
       ) : (
         <>
           <DataTable
-            columns={COLUMNS}
+            columns={[orderCodeColumn, ...COLUMNS]}
             data={data?.items ?? []}
             getRowId={(order) => order.id}
             emptyState={
               <EmptyState
                 icon={<ShoppingBag className="h-10 w-10" />}
-                title={hasFilters ? 'No matching orders' : 'No orders yet'}
+                title={hasFilters ? 'Không có đơn hàng phù hợp' : 'Chưa có đơn hàng'}
                 message={
                   hasFilters
-                    ? 'Try changing the order code, status, or dates.'
-                    : 'Orders placed by this customer will appear here.'
+                    ? 'Thử đổi mã đơn, trạng thái hoặc khoảng ngày.'
+                    : 'Các đơn của khách hàng này sẽ hiển thị tại đây.'
                 }
               />
             }

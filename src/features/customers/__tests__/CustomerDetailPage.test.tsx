@@ -1,3 +1,4 @@
+import { webcrypto } from 'node:crypto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
@@ -5,6 +6,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { Router } from '@/app/Router';
 import { routes } from '@/constants/routes';
+import { queryKeys } from '@/constants/queryKeys';
+import { staffPermissionService } from '@/features/users/services/staffPermissionService';
+import { GLOBAL_SCOPE } from '@/features/users/types/staffPermission.types';
 import { ConfirmDialogProvider } from '@/shared/components/ui/ConfirmDialog';
 import { apiClient } from '@/shared/lib/axios';
 import { useUiStore } from '@/shared/stores/uiStore';
@@ -122,10 +126,24 @@ describe('Customer routes', () => {
   let client: QueryClient;
   let get: typeof apiClient.get;
   let getCalls: MockInstance<typeof apiClient.get>;
+  let allowedGrants: Set<string>;
 
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    useAuthStore.setState({ accessToken: 'test', role: 'STAFF', isAuthResolved: true });
+    useAuthStore.setState({
+      accessToken: 'test', role: 'STAFF', user: { id: U_A, roles: ['STAFF'] }, isAuthResolved: true,
+    });
+    allowedGrants = new Set(['customer.read', 'customer.write', 'customer.address.read', 'order.read', 'shipment.read']);
+    vi.spyOn(staffPermissionService, 'getOwn').mockImplementation(() => Promise.resolve({
+      userId: U_A,
+      active: true,
+      roles: [useAuthStore.getState().role ?? 'STAFF'],
+      scope: GLOBAL_SCOPE,
+      version: 'fixture',
+      permissions: [...allowedGrants].map((code) => ({
+        code, allowed: true, source: 'ROLE', inheritedFrom: [], override: null, reviewRequired: false,
+      })),
+    }));
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -324,22 +342,22 @@ describe('Customer routes', () => {
     await open(routes.customers.segments + search);
     await check(() => expect(link(A)?.getAttribute('href')).toBe(routes.customers.detail(A)));
     expect(container.textContent).toContain(
-      'Meets both the purchase count and recency thresholds.',
+      'Đạt ngưỡng số đơn và thời gian mua gần nhất.',
     );
     const cohortRows = [
       ...container.querySelectorAll<HTMLTableRowElement>(
-        '[aria-label="Repeat purchase results"] tbody tr',
+        '[aria-label="Kết quả mua lại"] tbody tr',
       ),
     ];
     expect(cohortRows[1]?.cells[1].textContent).toBe('0%');
-    expect(cohortRows[2]?.cells[1].textContent).toBe('Unavailable');
+    expect(cohortRows[2]?.cells[1].textContent).toBe('Chưa có dữ liệu');
     expect(offerParams()).toContainEqual({ programId: A, period: 'QUARTER', from: '2026-04-01' });
     await click(link(A));
     await check(() => expect(window.location.pathname).toBe(routes.customers.detail(A)));
-    expect(link('Back to customer segmentation')?.getAttribute('href')).toBe(
+    expect(link('Về phân khúc khách hàng')?.getAttribute('href')).toBe(
       routes.customers.segments + search,
     );
-    await click(link('Back to customer segmentation'));
+    await click(link('Về phân khúc khách hàng'));
     await check(() => expect(link(A)).toBeDefined());
     expect(window.location.search).toBe(search);
     expect(container.querySelector<HTMLSelectElement>('select[name="scope"]')?.value).toBe(
@@ -347,7 +365,7 @@ describe('Customer routes', () => {
     );
 
     await enter(container.querySelector('select[name="scope"]'), 'PROGRAM');
-    await click(button('Check program'));
+    await click(button('Tra cứu chương trình'));
     await check(() => expect(offerParams()).toContainEqual({ programId: A }));
     expect(new URLSearchParams(window.location.search).get('page')).toBe('1');
     expect(new URLSearchParams(window.location.search).get('cohort.period')).toBe('QUARTER');
@@ -358,10 +376,10 @@ describe('Customer routes', () => {
     await open(routes.customers.segments);
     await check(() =>
       expect(container.textContent).toContain(
-        'You do not have permission to view customer analytics.',
+        'Bạn không có quyền xem phân tích khách hàng.',
       ),
     );
-    expect(container.querySelector('[aria-label="Segment filters"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Bộ lọc phân khúc"]')).toBeNull();
     expect(button('Thử lại')).toBeUndefined();
   });
 
@@ -372,11 +390,11 @@ describe('Customer routes', () => {
         : get(path, config),
     );
     await open(routes.customers.detail(A) + '?tab=membership');
-    await check(() => expect(container.textContent).toContain('Points history is unavailable'));
-    expect(container.textContent).toContain('Available points42');
-    expect(container.textContent).toContain('Only the legacy points balance is available.');
-    expect(container.textContent).not.toContain('Current tier');
-    expect(button('Request adjustment')).toBeUndefined();
+    await check(() => expect(container.textContent).toContain('Sổ điểm chưa khả dụng'));
+    expect(container.textContent).toContain('Điểm khả dụng42');
+    expect(container.textContent).toContain('Chỉ có số dư điểm từ hệ thống cũ.');
+    expect(container.textContent).not.toContain('Đã đạt hạng cao nhất');
+    expect(button('Đề nghị điều chỉnh')).toBeUndefined();
   });
 
   it('renders server tier and history snapshots, preserves filters, and loads source details on demand', async () => {
@@ -450,18 +468,25 @@ describe('Customer routes', () => {
       },
     );
     await open(routes.customers.detail(A) + '?tab=membership');
-    await check(() => expect(container.textContent).toContain('Highest tier reached'));
-    await check(() => expect(container.textContent).toContain('Order refund'));
+    await check(() => expect(container.textContent).toContain('Đã đạt hạng cao nhất'));
+    await check(() => expect(container.textContent).toContain('Hoàn tiền đơn hàng'));
     expect(container.textContent).toContain('Kim cương');
-    expect(container.textContent).toContain('After Unavailable');
+    expect(container.textContent).toContain('Sau Chưa có dữ liệu');
     expect(container.textContent).toContain('Bạc → Đồng');
-    expect(link('View order')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A));
-    expect(button('Request adjustment')).toBeUndefined();
+    expect(link('Xem đơn')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A));
+    allowedGrants.delete('order.read');
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.users.sessionPermissions(U_A) }));
+    await check(() => expect(link('Xem đơn')).toBeUndefined());
+    expect(container.textContent).toContain('Hoàn tiền đơn hàng');
+    expect(getCalls.mock.calls.some(([path]) => path.startsWith('/admin/orders'))).toBe(false);
+    expect(button('Đề nghị điều chỉnh')).toBeUndefined();
 
-    await enter(container.querySelector('input[type=date]'), '2026-01-21');
-    await enter(container.querySelectorAll<HTMLInputElement>('input[type=date]')[1], '2026-01-21');
-    await enter(container.querySelector('input[name=documentRef]'), 'GIFT-71');
-    await click(button('Find'));
+    await click(button('Lọc sổ điểm'));
+    await enter(document.querySelector('[role=dialog] input[type=date]'), '2026-01-21');
+    await enter(document.querySelectorAll<HTMLInputElement>('[role=dialog] input[type=date]')[1], '2026-01-21');
+    await enter(document.querySelector('[role=dialog] input[name=documentRef]'), 'GIFT-71');
+    await click(button('Tìm'));
+    await click(button('Xem kết quả'));
     await check(() =>
       expect(getCalls).toHaveBeenCalledWith(
         historyPath,
@@ -478,10 +503,10 @@ describe('Customer routes', () => {
     );
     await check(() => expect(container.querySelector('[aria-label="Trang sau"]')).toBeTruthy());
     await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
-    await check(() => expect(container.textContent).toContain('After 80'));
-    expect(container.textContent).toContain('Before 0');
+    await check(() => expect(container.textContent).toContain('Sau 80'));
+    expect(container.textContent).toContain('Trước 0');
     expect(getCalls.mock.calls.some(([path]) => path.startsWith('/admin/loyalty/'))).toBe(false);
-    await click(link('View redemption'));
+    await click(link('Xem lượt đổi'));
     await check(() =>
       expect(document.querySelector('[role=dialog]')?.textContent).toContain('Sample reward'),
     );
@@ -489,8 +514,14 @@ describe('Customer routes', () => {
     expect(window.location.search).toContain('ledger.documentRef=GIFT-71');
   });
 
-  it('validates adjustment evidence and reuses the original key after an unconfirmed response', async () => {
-    useAuthStore.setState({ role: 'ADMIN' });
+  it('uses the effective actor after refresh and reuses the adjustment key after an unconfirmed response', async () => {
+    // A cookie refresh may reconstruct email/role but no ID from the token.
+    useAuthStore.setState({ role: 'ADMIN', user: { email: 'admin@example.test', roles: ['ADMIN'] } });
+    vi.stubGlobal('crypto', webcrypto);
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: {
+      request: (_key: string, _options: unknown, callback: (lock: object) => unknown) => Promise.resolve(callback({})),
+    } });
+    localStorage.clear();
     const path = `/admin/customers/${A}/membership/adjustments`;
     const payload = {
       availableDelta: 12,
@@ -514,11 +545,12 @@ describe('Customer routes', () => {
           : get<T>(endpoint, config),
     );
     await open(routes.customers.detail(A) + '?tab=membership');
-    await check(() => expect(container.textContent).toContain('No points history yet'));
-    await check(() => expect(button('Request adjustment')).toBeTruthy());
-    await click(button('Request adjustment'));
-    await click(button('Send for approval'));
-    await check(() => expect(document.body.textContent).toContain('A reason is required.'));
+    await check(() => expect(container.textContent).toContain('Chưa có giao dịch điểm'));
+    expect(link('Lượt đổi của khách')).toBeUndefined();
+    await check(() => expect(button('Đề nghị điều chỉnh')).toBeTruthy());
+    await click(button('Đề nghị điều chỉnh'));
+    await click(button('Xem lại'));
+    await check(() => expect(document.body.textContent).toContain('Nhập lý do.'));
     expect(post).not.toHaveBeenCalled();
     await enter(document.querySelector('input[name=availableDelta]'), '12');
     await dispatch(() => {
@@ -527,34 +559,43 @@ describe('Customer routes', () => {
       Simulate.change(reason);
     });
     await enter(document.querySelector('[role=dialog] input[name=documentRef]'), 'DOC-71');
-    await click(button('Send for approval'));
-    await check(() => expect(document.body.textContent).toContain('The result is unconfirmed.'));
-    await click(button('Send for approval'));
-    await check(() => expect(container.textContent).toContain('Adjustment sent for approval.'));
+    await click(button('Xem lại'));
+    await check(() => expect(document.body.textContent).toContain('Xác nhận gửi đề nghị'));
+    expect(post).not.toHaveBeenCalled();
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('54');
+    await click(button('Xác nhận gửi'));
+    await check(() => expect(document.body.textContent).toContain('Chưa xác nhận được kết quả.'));
+    await click(button('Xác nhận gửi'));
+    await check(() => expect(container.textContent).toContain('Đã gửi đề nghị. Chưa thay đổi số dư.'));
     expect(post).toHaveBeenCalledTimes(2);
     expect(post.mock.calls[0].slice(0, 2)).toEqual([path, payload]);
     expect(post.mock.calls[0][2]?.headers?.['Idempotency-Key']).toMatch(/^[a-f0-9-]{36}$/);
     expect(post.mock.calls[0]).toEqual(post.mock.calls[1]);
+    Reflect.deleteProperty(navigator, 'locks');
+    vi.unstubAllGlobals();
   });
 
-  it('loads only the active tab and renders lifetime API totals independently of order pages', async () => {
+  it('loads scoped profile context and renders lifetime API totals independently of order pages', async () => {
     await open(routes.customers.detail(A));
-    await check(() => expect(link('Addresses')).toBeTruthy());
-    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([`/admin/customers/${A}`]);
+    await check(() => expect(link('#ALPHA')).toBeTruthy());
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([`/admin/customers/${A}`, '/admin/orders']);
+    expect(getCalls.mock.lastCall).toEqual([
+      '/admin/orders', { params: { customerId: A, page: 0, size: 1, sort: 'createdAt,desc' } },
+    ]);
 
-    await click(link('Orders'));
-    await check(() => expect(container.textContent).toContain('Partially Refunded'));
+    await click(link('Đơn hàng'));
+    await check(() => expect(container.textContent).toContain('Đã hoàn một phần'));
     await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
     await check(() =>
       expect(getCalls).toHaveBeenLastCalledWith('/admin/orders', {
         params: { customerId: A, page: 1, size: 20, sort: 'createdAt,desc' },
       }),
     );
-    await click(link('Purchase summary'));
-    const panel = () => container.querySelector<HTMLElement>('[aria-label="Purchase summary"]');
+    await click(link('Tổng quan'));
+    const panel = () => container.querySelector<HTMLElement>('[aria-label="Tổng quan mua hàng"]');
     await check(() => expect(panel()).toBeTruthy());
     expect(window.location.search).toContain('tab=summary');
-    expect(panel()?.textContent).toContain('Lifetime · VND');
+    expect(panel()?.textContent).toContain('Trọn đời · VND');
     expect(panel()?.textContent).toContain('Asia/Ho_Chi_Minh');
     expect(
       panel()?.querySelector(`time[datetime="${summary.lastPurchaseAt}"]`)?.textContent,
@@ -564,13 +605,15 @@ describe('Customer routes', () => {
       '2',
       formatMoney(350_000),
       expect.stringContaining('10/02/2026'),
-      `${formatMoney(100_000)} · 2 orders`,
+      '2',
+      formatMoney(100_000),
       formatMoney(22_000),
       formatMoney(50_000),
       '1',
     ]);
     expect(getCalls.mock.calls.map(([path]) => path)).toEqual([
       `/admin/customers/${A}`,
+      '/admin/orders',
       '/admin/orders',
       '/admin/orders',
       `/admin/customers/${A}/summary`,
@@ -583,12 +626,12 @@ describe('Customer routes', () => {
       url === path ? Promise.reject(fail('SERVICE_UNAVAILABLE')) : get(url, config),
     );
     await open(routes.customers.detail(A) + '?tab=addresses');
-    await check(() => expect(container.textContent).toContain('Could not load saved addresses.'));
+    await check(() => expect(container.textContent).toContain('Không tải được địa chỉ đã lưu.'));
     getCalls.mockImplementation(get);
     await click(button('Thử lại'));
     await check(() => expect(container.textContent).toContain(savedAddress.fullAddress));
-    expect(container.textContent).toContain('Default');
-    expect(container.textContent).toContain('shipping address used at checkout');
+    expect(container.textContent).toContain('Mặc định');
+    expect(container.textContent).toContain('Địa chỉ của đơn cũ được lưu lúc đặt hàng');
     expect(getCalls.mock.calls.map(([url]) => url)).toEqual([`/admin/customers/${A}`, path, path]);
   });
 
@@ -602,11 +645,11 @@ describe('Customer routes', () => {
     );
     await open(routes.customers.detail(B) + '?tab=addresses');
     await check(() =>
-      expect(container.querySelector('[aria-label="Loading saved addresses"]')).toBeTruthy(),
+      expect(container.querySelector('[aria-label="Đang tải địa chỉ đã lưu"]')).toBeTruthy(),
     );
     expect(container.querySelector('h1')?.textContent).toBe('Same Name');
     await dispatch(() => resolveAddresses([]));
-    await check(() => expect(container.textContent).toContain('No saved addresses'));
+    await check(() => expect(container.textContent).toContain('Chưa có địa chỉ đã lưu'));
   });
 
   it('cancels an address read when leaving the tab and honors a summary permission denial', async () => {
@@ -623,10 +666,10 @@ describe('Customer routes', () => {
     );
     await open(routes.customers.detail(A) + '?tab=addresses');
     await check(() => expect(addressSignal?.aborted).toBe(false));
-    await click(link('Purchase summary'));
+    await click(link('Tổng quan'));
     await check(() =>
       expect(container.textContent).toContain(
-        'You do not have permission to view this purchase summary.',
+        'Bạn không có quyền xem tổng quan mua hàng.',
       ),
     );
     expect(addressSignal?.aborted).toBe(true);
@@ -654,9 +697,9 @@ describe('Customer routes', () => {
       path === `/admin/customers/${B}/summary` ? Promise.resolve(empty as T) : get(path, config),
     );
     await open(routes.customers.detail(B) + '?tab=summary');
-    await check(() => expect(container.textContent).toContain('No successful purchases yet'));
+    await check(() => expect(container.textContent).toContain('Chưa có giao dịch thành công'));
     expect(container.textContent).toContain(formatMoney(0));
-    expect(container.textContent).not.toContain('Pending reconciliation');
+    expect(container.textContent).not.toContain('Chờ đối soát');
     expect(getCalls.mock.calls.map(([path]) => path)).toEqual([
       `/admin/customers/${B}`,
       `/admin/customers/${B}/summary`,
@@ -679,13 +722,13 @@ describe('Customer routes', () => {
     await click(links[0]);
     await check(() => expect(container.textContent).toContain(profileA.email));
     expect(window.location.pathname).toBe(routes.customers.detail(A));
-    expect(button('Edit profile')?.disabled).toBe(true);
-    expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(0);
-    await click(link('Orders'));
+    expect(button('Sửa hồ sơ')?.disabled).toBe(true);
+    await check(() => expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(1));
+    await click(link('Đơn hàng'));
     await check(() =>
       expect(link('#ALPHA')?.getAttribute('href')).toBe(routes.orders.detail(ORDER_A)),
     );
-    expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(1);
+    expect(getCalls.mock.calls.filter(([path]) => path === '/admin/orders')).toHaveLength(2);
     await click(container.querySelector<HTMLButtonElement>('[aria-label="Trang sau"]'));
     await check(() =>
       expect(getCalls.mock.lastCall).toEqual([
@@ -717,7 +760,7 @@ describe('Customer routes', () => {
         },
       ]),
     );
-    expect(link('Back to customers')?.getAttribute('href')).toBe(list);
+    expect(link('Về danh sách khách hàng')?.getAttribute('href')).toBe(list);
     await act(
       () =>
         new Promise<void>((resolve) => {
@@ -734,27 +777,37 @@ describe('Customer routes', () => {
     const patch = vi.spyOn(apiClient, 'patch').mockRejectedValue(fail('FORBIDDEN'));
     const list = '/customers?keyword=Same&status=ACTIVE&page=2&size=20&sort=createdAt%2Cdesc';
     await open(list);
-    await check(() => expect(container.querySelector('[aria-label="Row actions"]')).toBeTruthy());
-    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Row actions"]');
+    await check(() => expect(container.querySelector('[aria-label="Thao tác khách hàng"]')).toBeTruthy());
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Thao tác khách hàng"]');
+    const rect = new DOMRect(10, 10, 24, 24);
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(Object.assign([rect], {
+      item: (index: number) => index === 0 ? rect : null,
+    }));
     await click(trigger);
-    expect(document.activeElement?.textContent?.trim()).toBe('View details');
-    await click(button('Lock'));
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Active → Locked');
+    expect(document.activeElement?.textContent?.trim()).toBe('Xem chi tiết');
+    const menu = document.querySelector('[role=menu]');
+    await dispatch(() => { menu?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); });
+    expect(document.activeElement?.textContent?.trim()).toBe('Xóa mềm');
+    await dispatch(() => { menu?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(document.activeElement).toBe(trigger);
+    await click(trigger);
+    await click(button('Khóa'));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Hoạt động → Đã khóa');
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(profileA.email);
     expect(patch).not.toHaveBeenCalled();
     await click(button('Hủy'));
     expect(document.activeElement).toBe(trigger);
     await click(trigger);
-    await click(button('Lock'));
-    await click(button('Lock'));
-    await check(() => expect(useUiStore.getState().toasts.at(-1)?.message).toContain('permission'));
+    await click(button('Khóa'));
+    await click(button('Khóa'));
+    await check(() => expect(useUiStore.getState().toasts.at(-1)?.message).toContain('quyền'));
     expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + A + '/status', {
       status: 'LOCKED',
       writeVersion: '0:0',
     });
     expect(window.location.pathname + window.location.search).toBe(list);
     expect(document.activeElement).toBe(trigger);
-    expect(container.textContent).toContain('Active');
+    expect(container.textContent).toContain('Hoạt động');
   });
 
   it('returns from an empty last page after locking while preserving search, filter, sort and focus', async () => {
@@ -786,10 +839,10 @@ describe('Customer routes', () => {
 
     await open('/customers?keyword=Same&status=ACTIVE&page=1&size=1&sort=email%2Casc');
     await check(() => expect(container.textContent).toContain(profileB.email));
-    await click(container.querySelector<HTMLButtonElement>('[aria-label="Row actions"]'));
-    await click(button('Lock'));
-    await click(button('Lock'));
-    await check(() => expect(container.textContent).toContain('Saving…'));
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Thao tác khách hàng"]'));
+    await click(button('Khóa'));
+    await click(button('Khóa'));
+    await check(() => expect(container.textContent).toContain('Đang lưu…'));
     await dispatch(() => finishSave?.());
     await check(() => expect(container.textContent).toContain(profileA.email));
     expect(patch).toHaveBeenCalledExactlyOnceWith('/admin/customers/' + B + '/status', {
@@ -808,7 +861,7 @@ describe('Customer routes', () => {
       'Customer status: Locked. The customer no longer matches the current filter.',
     );
     await check(() =>
-      expect(document.activeElement?.getAttribute('aria-label')).toBe('Customers list'),
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Danh sách khách hàng'),
     );
   });
 
@@ -847,10 +900,10 @@ describe('Customer routes', () => {
   it('recognizes a soft-deleted profile and never loads its orders', async () => {
     getCalls.mockRejectedValueOnce(fail('CUSTOMER_NOT_FOUND'));
     await open(routes.customers.detail(A) + '?tab=orders');
-    await check(() => expect(container.textContent).toContain('Customer not found'));
-    expect(link('Back to customers')?.getAttribute('href')).toBe(routes.customers.list);
+    await check(() => expect(container.textContent).toContain('Không tìm thấy khách hàng'));
+    expect(link('Về danh sách khách hàng')?.getAttribute('href')).toBe(routes.customers.list);
     expect(getCalls.mock.calls.map(([path]) => path)).toEqual(['/admin/customers/' + A]);
-    expect(link('Orders')).toBeUndefined();
+    expect(link('Đơn hàng')).toBeUndefined();
   });
 
   it('does not request orders for an inverted date range', async () => {
@@ -858,7 +911,7 @@ describe('Customer routes', () => {
       routes.customers.detail(A) + '?tab=orders&createdFrom=2026-01-21&createdTo=2026-01-20',
     );
     await check(() =>
-      expect(container.textContent).toContain('The end date must be on or after the start date.'),
+      expect(container.textContent).toContain('Ngày kết thúc phải từ ngày bắt đầu trở đi.'),
     );
     expect(getCalls.mock.calls.map(([path]) => path)).toEqual(['/admin/customers/' + A]);
   });
@@ -868,14 +921,66 @@ describe('Customer routes', () => {
       path === '/admin/orders' ? Promise.reject(fail('INTERNAL_SERVER_ERROR')) : get(path, config),
     );
     await open(routes.customers.detail(A) + '?tab=orders');
-    await check(() => expect(container.textContent).toContain('Could not load customer orders.'));
+    await check(() => expect(container.textContent).toContain('Không tải được đơn hàng của khách.'));
     getCalls.mockImplementation((path, config) =>
       path === '/admin/orders'
         ? (Promise.resolve(pageOf([])) as ReturnType<typeof apiClient.get>)
         : get(path, config),
     );
     await click(button('Thử lại'));
-    await check(() => expect(container.textContent).toContain('No orders yet'));
+    await check(() => expect(container.textContent).toContain('Chưa có đơn hàng'));
+  });
+
+  it('denies address and order tabs independently without fetching either protected resource', async () => {
+    allowedGrants.delete('customer.address.read');
+    allowedGrants.delete('order.read');
+    await open(routes.customers.detail(A) + '?tab=addresses');
+    await check(() => expect(container.textContent).toContain('Bạn không có quyền xem địa chỉ'));
+    await click(link('Đơn hàng'));
+    await check(() => expect(container.textContent).toContain('Bạn không có quyền xem đơn hàng'));
+    await click(link('Hồ sơ'));
+    expect(container.textContent).not.toContain('Đơn hàng gần nhất');
+    expect(container.textContent).toContain(profileA.email);
+    expect(getCalls.mock.calls.map(([path]) => path)).toEqual([`/admin/customers/${A}`]);
+  });
+
+  it('removes the mounted profile and cached data when customer.read is revoked', async () => {
+    await open(routes.customers.detail(A));
+    await check(() => expect(container.textContent).toContain(profileA.email));
+    expect(client.getQueryData(queryKeys.customers.detail(A))).toBeTruthy();
+    allowedGrants.delete('customer.read');
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.users.sessionPermissions(U_A) }));
+    await check(() => expect(container.textContent).toContain('Bạn không có quyền xem dữ liệu khách hàng'));
+    expect(container.textContent).not.toContain(profileA.email);
+    expect(client.getQueryData(queryKeys.customers.detail(A))).toBeUndefined();
+  });
+
+  it('rechecks customer.write after confirmation and never writes with a revoked grant', async () => {
+    useAuthStore.setState({ role: 'ADMIN' });
+    const patch = vi.spyOn(apiClient, 'patch');
+    await open(routes.customers.detail(A));
+    await check(() => expect(container.querySelector('[aria-label="Thao tác khách hàng"]')).toBeTruthy());
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Thao tác khách hàng"]'));
+    await click(button('Khóa'));
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Hoạt động → Đã khóa');
+    allowedGrants.delete('customer.write');
+    await click(button('Khóa'));
+    await check(() => expect(button('Sửa hồ sơ')?.disabled).toBe(true));
+    expect(patch).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(profileA.email);
+  });
+
+  it('removes only the selected filter chip without resetting sort or another active filter', async () => {
+    await open('/customers?status=ACTIVE&gender=OTHER&sort=createdAt%2Cdesc&page=2');
+    await check(() => expect(container.querySelector('[aria-label="Bỏ lọc Giới tính: Khác"]')).toBeTruthy());
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Bỏ lọc Giới tính: Khác"]'));
+    await check(() => {
+      const params = new URLSearchParams(window.location.search);
+      expect(params.has('gender')).toBe(false);
+      expect(params.get('status')).toBe('ACTIVE');
+      expect(params.get('sort')).toBe('createdAt,desc');
+      expect(params.get('page')).toBe('0');
+    });
   });
 
   it('lets admins submit the existing profile form against the profile ID', async () => {
@@ -883,10 +988,10 @@ describe('Customer routes', () => {
     const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue(profileA);
     await open(routes.customers.detail(A));
     await check(() => expect(container.textContent).toContain(profileA.email));
-    await click(button('Edit profile'));
+    await click(button('Sửa hồ sơ'));
     const name = document.querySelector<HTMLInputElement>('[name="firstName"]');
     await enter(name, 'Updated');
-    await click(button('Save changes'));
+    await click(button('Lưu thay đổi'));
     await check(() =>
       expect(patch).toHaveBeenCalledWith(
         '/admin/customers/' + A,

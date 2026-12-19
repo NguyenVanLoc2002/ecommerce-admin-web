@@ -98,6 +98,31 @@ test('login preserves the deep URL, restores the session and signs out', async (
   expect(requests.filter((request) => request === 'POST /auth/logout')).toHaveLength(1);
 });
 
+test('a failed login shows a localized form error that disappears after a successful retry', async ({ page }) => {
+  await fixtureApi(page, 'SUPER_ADMIN', false);
+  await page.route('**/api/v1/auth/login', (route) => route.fulfill({
+    status: 503,
+    json: {
+      success: false,
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'Service unavailable',
+      path: '/api/v1/auth/login',
+      timestamp: '2026-12-19T13:00:00Z',
+    },
+  }), { times: 1 });
+
+  await page.goto('/brands');
+  await page.getByLabel('Email address').fill('review@example.test');
+  await page.locator('input[name="password"]').fill('Synthetic-password123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const loginError = page.getByText('Không thể đăng nhập. Vui lòng thử lại.', { exact: true });
+  await expect(loginError).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
+  await expect(loginError).toHaveCount(0);
+  await expect(page.getByText('Service unavailable', { exact: true })).toHaveCount(0);
+});
+
 test('STAFF hides admin and unauthorized reservation links, route guard returns 403', async ({ page }) => {
   await fixtureApi(page, 'STAFF');
   await page.goto('/brands');

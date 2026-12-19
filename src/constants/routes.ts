@@ -130,6 +130,15 @@ export const routes = {
     detail: (id: EntityKey) => `/customers/${id}`,
   },
 
+  loyalty: {
+    programs: '/loyalty/programs',
+    rewards: '/loyalty/rewards',
+    rewardCreate: '/loyalty/rewards/new',
+    rewardEdit: (id: EntityKey) => `/loyalty/rewards/${id}/edit`,
+    redemptions: '/loyalty/redemptions',
+    redemptionDetail: (id: EntityKey) => `/loyalty/redemptions/${id}`,
+  },
+
   auditLog: {
     list: '/audit-log',
   },

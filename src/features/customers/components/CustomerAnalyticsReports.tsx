@@ -8,6 +8,7 @@ import {
   analyticsStatusLabels,
   formatAnalyticsCount,
   formatAnalyticsRate,
+  formatAnalyticsTime,
 } from './customerAnalyticsFormatting';
 
 function RepeatPurchaseRow({ label, rate }: { label: string; rate: RepeatPurchaseRate }) {
@@ -33,41 +34,40 @@ export function RepeatPurchaseResults({ report }: { report: RepeatPurchaseReport
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600">
-        First confirmed purchase from {report.period.from} to {report.period.to} (exclusive,{' '}
-        {report.metadata.timeZone}). The rate covers customers who have completed the{' '}
-        {report.observationDays}-day observation window.
+        Nhóm mua lần đầu từ {report.period.from} đến trước {report.period.to} ({report.metadata.timeZone}).
+        Tỷ lệ chỉ tính khách đã đủ {report.observationDays} ngày quan sát.
       </p>
       <div
         className="overflow-x-auto rounded-lg border border-gray-200"
         tabIndex={0}
         role="region"
-        aria-label="Repeat purchase results"
+        aria-label="Kết quả mua lại"
       >
         <table className="w-full min-w-[660px] text-sm">
           <thead className="bg-gray-50 text-left text-gray-700">
             <tr>
               <th scope="col" className="px-4 py-3">
-                First-purchase cohort
+                Nhóm mua lần đầu
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Repeat rate
+                Tỷ lệ mua lại
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Repeat buyers
+                Khách mua lại
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Eligible customers
+                Khách đủ điều kiện
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Still observing
+                Đang quan sát
               </th>
               <th scope="col" className="px-4 py-3">
-                Data status
+                Trạng thái dữ liệu
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 border-t border-gray-200">
-            <RepeatPurchaseRow label="All cohorts" rate={report.total} />
+            <RepeatPurchaseRow label="Tất cả nhóm" rate={report.total} />
             {report.cohorts.map(({ month, result }) => (
               <RepeatPurchaseRow key={month} label={month} rate={result} />
             ))}
@@ -75,7 +75,7 @@ export function RepeatPurchaseResults({ report }: { report: RepeatPurchaseReport
         </table>
       </div>
       {report.cohorts.length === 0 && (
-        <p className="text-sm text-gray-600">No cohorts in this period.</p>
+        <p className="text-sm text-gray-600">Chưa có nhóm trong kỳ.</p>
       )}
     </div>
   );
@@ -87,23 +87,27 @@ export function OfferUsageResults({ report }: { report: OfferUsageReport }) {
       <Badge>{analyticsStatusLabels[report.dataStatus]}</Badge>
       {report.dataStatus === 'DATA_UNAVAILABLE' && (
         <p className="text-sm text-gray-600">
-          Offer receipt records are unavailable for reporting.
+          Chưa có dữ liệu lượt nhận để lập báo cáo.
         </p>
       )}
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
         <div>
-          <dt>Usage rate</dt>
+          <dt>Tỷ lệ sử dụng</dt>
           <dd className="font-medium">{formatAnalyticsRate(report.ratePercent)}</dd>
         </div>
         <div>
-          <dt>Customers who used the offer</dt>
+          <dt>Khách đã dùng ưu đãi</dt>
           <dd className="font-medium">{formatAnalyticsCount(report.numerator)}</dd>
         </div>
         <div>
-          <dt>Eligible recipients</dt>
+          <dt>Người nhận đủ điều kiện</dt>
           <dd className="font-medium">{formatAnalyticsCount(report.denominator)}</dd>
         </div>
       </dl>
+      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">
+        Dữ liệu đến {formatAnalyticsTime(report.metadata.calculatedAt, report.metadata.timeZone)} ({report.metadata.timeZone}),
+        theo dõi {report.observationDays} ngày · Chính sách {report.metadata.policyVersion}.
+      </p>
     </div>
   );
 }

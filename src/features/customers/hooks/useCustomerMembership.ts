@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
 import { AppError } from '@/shared/types/api.types';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { membershipService } from '../services/membershipService';
 import type {
   AdjustmentEvidence,
@@ -16,8 +17,9 @@ const adjustmentsKey = (id: string) =>
 export const firstMembershipPage = { page: 0, size: 20 };
 
 export function useMembershipHistory(id: string, params: MembershipLedgerParams, enabled = true) {
+  const actor = useAuthStore((state) => state.user?.id ?? null);
   return useQuery({
-    queryKey: [...historyKey(id), params],
+    queryKey: [...historyKey(id), actor, params],
     queryFn: ({ signal }) => membershipService.history(id, params, signal),
     enabled,
     retry: false,
@@ -25,16 +27,18 @@ export function useMembershipHistory(id: string, params: MembershipLedgerParams,
 }
 
 export function useMembershipAdjustments(id: string, page: number, size: number) {
+  const actor = useAuthStore((state) => state.user?.id ?? null);
   return useQuery({
-    queryKey: [...adjustmentsKey(id), page, size],
+    queryKey: [...adjustmentsKey(id), actor, page, size],
     queryFn: ({ signal }) => membershipService.adjustments(id, page, size, signal),
     retry: false,
   });
 }
 
 export function useMembershipRedemption(customerId: string, id: string) {
+  const actor = useAuthStore((state) => state.user?.id ?? null);
   return useQuery({
-    queryKey: [...queryKeys.customers.detail(customerId), 'membership-redemption', id],
+    queryKey: [...queryKeys.customers.detail(customerId), 'membership-redemption', actor, id],
     queryFn: ({ signal }) => membershipService.redemption(id, signal),
     retry: false,
   });
@@ -65,7 +69,7 @@ export function useMembershipAdjustmentCommand(customerId: string) {
     onError: (error) => {
       if (
         error instanceof AppError &&
-        ['LOYALTY_INVALID_TRANSITION', 'NOT_FOUND'].includes(error.code)
+        ['LOYALTY_INVALID_TRANSITION', 'NOT_FOUND', 'CUSTOMER_NOT_FOUND', 'FORBIDDEN'].includes(error.code)
       ) {
         void refreshAdjustments();
       }

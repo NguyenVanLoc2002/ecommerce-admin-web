@@ -51,7 +51,7 @@ export function ReviewRejectForm({
     >
       <div className="space-y-1.5">
         <label htmlFor={reasonId} className="text-sm font-medium text-gray-700">
-          Reason for rejection <span className="text-danger-500">*</span>
+          Lý do từ chối <span className="text-danger-500">*</span>
         </label>
         <Textarea
           {...registration}
@@ -62,7 +62,7 @@ export function ReviewRejectForm({
           id={reasonId}
           aria-describedby={`${reasonId}-hint`}
           aria-invalid={Boolean(errors.adminNote)}
-          placeholder="Describe why this review does not meet guidelines..."
+          placeholder="Mô tả lý do đánh giá không đáp ứng quy định…"
           rows={4}
           error={Boolean(errors.adminNote)}
           readOnly={isPending}
@@ -73,14 +73,14 @@ export function ReviewRejectForm({
             id={`${reasonId}-hint`}
             className={errors.adminNote ? 'text-danger-600' : 'text-gray-500'}
           >
-            {errors.adminNote?.message ?? 'Minimum 10 characters'}
+            {errors.adminNote?.message ?? 'Tối thiểu 10 ký tự'}
           </p>
           <p className="tabular-nums text-gray-500">{note.length} / 500</p>
         </div>
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={isPending}>
-          Cancel
+          Hủy
         </Button>
         <Button
           type="submit"
@@ -89,7 +89,7 @@ export function ReviewRejectForm({
           disabled={note.trim().length < 10 || isPending}
           isLoading={isPending}
         >
-          Reject review
+          Xác nhận từ chối
         </Button>
       </div>
     </form>

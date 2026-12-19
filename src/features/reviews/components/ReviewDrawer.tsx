@@ -4,6 +4,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { Drawer } from '@/shared/components/ui/Drawer';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
+import { isReviewForbidden, isReviewMissing } from '../hooks/reviewModerationOutcome';
 import { useReview } from '../hooks/useReview';
 import type { Review, UpdateReviewStatusRequest } from '../types/review.types';
 import { ReviewDetail } from './ReviewDetail';
@@ -34,7 +35,7 @@ export function ReviewDrawer({
   onCancelReject,
   onModerate,
 }: ReviewDrawerProps) {
-  const { data: review, isLoading, isError, refetch } = useReview(id);
+  const { data: review, isLoading, isError, error, refetch } = useReview(id);
   const status = review?.status;
   const canModerate =
     canWrite && !hasConflict && !isError && review?.status === 'PENDING' && !review.isDeleted;
@@ -89,7 +90,7 @@ export function ReviewDrawer({
   return (
     <Drawer
       open
-      title="Review details"
+      title="Chi tiết đánh giá"
       size="lg"
       className="bottom-0 w-full max-w-full md:w-[560px] [&>div:first-child>button]:size-11"
       onClose={dismiss}
@@ -99,24 +100,24 @@ export function ReviewDrawer({
           <>
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
               leftIcon={<CheckCheck className="size-4" />}
               onClick={() => onModerate(review, { status: 'APPROVED' })}
               disabled={isModerating}
               className="h-11"
             >
-              Approve
+              Duyệt đánh giá
             </Button>
             <Button
               ref={rejectButtonRef}
               type="button"
-              variant="danger"
+              variant="secondary"
               leftIcon={<XCircle className="size-4" />}
               onClick={onStartReject}
               disabled={isModerating}
               className="h-11"
             >
-              Reject
+              Từ chối
             </Button>
           </>
         ) : undefined
@@ -128,13 +129,17 @@ export function ReviewDrawer({
             role="status"
             className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-gray-900"
           >
-            This review was already moderated.
+            Đánh giá này đã được kiểm duyệt ở phiên khác. Dữ liệu đã được làm mới.
           </p>
         )}
         {isLoading ? (
           <SkeletonDetail />
         ) : isError || !review ? (
-          <ErrorCard message="Unable to load the review." onRetry={() => void refetch()} />
+          <ErrorCard message={isReviewForbidden(error)
+            ? 'Bạn không có quyền xem đánh giá này.'
+            : isReviewMissing(error) ? 'Không tìm thấy đánh giá.' : 'Không thể tải chi tiết đánh giá.'}
+            onRetry={isReviewForbidden(error) || isReviewMissing(error) ? undefined : () => void refetch()}
+          />
         ) : (
           <>
             <h3 ref={headingRef} tabIndex={-1} className="font-semibold text-gray-900">
@@ -151,8 +156,7 @@ export function ReviewDrawer({
               <>
                 {canModerate && (
                   <p className="hidden text-xs text-gray-600 md:block">
-                    Shortcuts with the drawer focused: <kbd>A</kbd> to approve, <kbd>R</kbd> to
-                    reject.
+                    Khi khung chi tiết có focus: <kbd>A</kbd> để duyệt, <kbd>R</kbd> để từ chối.
                   </p>
                 )}
                 <ReviewDetail review={review} />

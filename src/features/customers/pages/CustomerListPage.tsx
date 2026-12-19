@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { routes } from '@/constants/routes';
 import { queryKeys } from '@/constants/queryKeys';
 import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
@@ -7,11 +8,12 @@ import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
-import { SoftDeleteState } from '@/shared/types/api.types';
+import { AppError, SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState } from '@/shared/components/table/types';
 import { useCustomers } from '../hooks/useCustomers';
 import { CustomerFiltersDrawer } from '../components/CustomerFiltersDrawer';
+import { CustomerReadGate, type CustomerAccess } from '../components/CustomerReadGate';
 import { CustomerFormModal } from '../components/CustomerFormModal';
 import { CustomerTable } from '../components/CustomerTable';
 import type { AdminCustomer, AdminCustomerFilter } from '../types/customer.types';
@@ -33,6 +35,14 @@ const DEFAULT_FILTERS: AdminCustomerFilter = {
 };
 
 export function CustomerListPage() {
+  return <AdminLayout>
+    <div className="min-w-0 space-y-4 p-4 sm:p-6">
+      <CustomerReadGate>{(access) => <CustomerListContent {...access} />}</CustomerReadGate>
+    </div>
+  </AdminLayout>;
+}
+
+function CustomerListContent({ canWrite, recheckWrite }: CustomerAccess) {
   const [filters, setFilters, resetFilters] = useTableFilters<AdminCustomerFilter>(
     DEFAULT_FILTERS,
     { numberKeys: ['minLoyaltyPoints', 'maxLoyaltyPoints'] },
@@ -48,7 +58,7 @@ export function CustomerListPage() {
     keyword: debouncedKeyword || undefined,
   };
 
-  const { data, isLoading, isError, isFetching, refetch } = useCustomers(queryParams);
+  const { data, isLoading, isError, error, isFetching, refetch } = useCustomers(queryParams);
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
     resource: 'Customer',
     queryKey: queryKeys.customers.list(queryParams),
@@ -78,27 +88,29 @@ export function CustomerListPage() {
   };
 
   return (
-    <AdminLayout>
-      <div className="space-y-6 p-6">
-        <div ref={listHeading} tabIndex={-1} aria-label="Customers list">
+    <>
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách khách hàng">
           <PageHeader
-            title="Customers"
-            description="Manage customer accounts, profiles, status, and loyalty data."
+            title="Khách hàng"
+            description="Tra cứu hồ sơ, điểm khả dụng và tình trạng tài khoản."
             actions={
               <Link
                 to={routes.customers.segments}
-                className="text-sm font-medium text-primary-700 hover:underline"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-primary-50 focus-visible:outline-primary-600"
               >
-                Customer segmentation
+                Phân khúc <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             }
           />
         </div>
 
         <CustomerTable
+          canWrite={canWrite}
+          recheckWrite={recheckWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}
+          forbidden={error instanceof AppError && error.code === 'FORBIDDEN'}
           isSearching={isFetching && !isLoading}
           onRetry={() => void refetch()}
           filters={filters}
@@ -106,11 +118,11 @@ export function CustomerListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
+          onResetFilters={resetFilters}
           onEdit={openEditForm}
           onStatusSaved={onSaved}
           onStatusConflict={onListRefreshed}
         />
-      </div>
 
       <CustomerFiltersDrawer
         open={filtersOpen}
@@ -120,7 +132,7 @@ export function CustomerListPage() {
         onReset={resetFilters}
       />
 
-      <CustomerFormModal open={formOpen} onClose={closeForm} customer={editingCustomer} />
-    </AdminLayout>
+      {canWrite && <CustomerFormModal open={formOpen} onClose={closeForm} customer={editingCustomer} recheckWrite={recheckWrite} />}
+    </>
   );
 }
