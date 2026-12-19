@@ -43,14 +43,16 @@ export function VoucherUsageTable({
       {
         id: 'orderId',
         header: 'ID đơn hàng',
-        className: 'min-w-28',
+        headerClassName: 'max-sm:px-2',
+        className: 'min-w-24 max-sm:px-2 sm:min-w-28',
         cell: ({ row: { original } }) => <LinkedRecord id={original.orderId} type="đơn hàng"
           href={original.orderId && canOpenOrder ? routes.orders.detail(original.orderId) : undefined} />,
       },
       {
         id: 'customerId',
         header: 'ID khách hàng',
-        className: 'min-w-28',
+        headerClassName: 'max-sm:px-2',
+        className: 'min-w-24 max-sm:px-2 sm:min-w-28',
         cell: ({ row: { original } }) => <LinkedRecord id={original.customerId} type="khách hàng"
           href={original.customerId && canOpenCustomer ? routes.customers.detail(original.customerId) : undefined} />,
       },
@@ -59,14 +61,16 @@ export function VoucherUsageTable({
         sortField: 'createdAt',
         header: 'Thời điểm dùng',
         enableSorting: true,
-        className: 'min-w-24',
+        headerClassName: 'max-sm:px-2',
+        className: 'min-w-20 max-sm:px-2 sm:min-w-24',
         cell: ({ row }) => <time className="text-xs text-muted">{formatDateTime(row.original.usedAt)}</time>,
       },
       {
         id: 'discountAmount',
         header: 'Đã giảm',
-        headerClassName: 'text-right whitespace-nowrap',
-        className: 'text-right whitespace-nowrap font-semibold tabular-nums',
+        // Keep the historical amount on screen while the other columns scroll on mobile.
+        headerClassName: 'text-right whitespace-nowrap max-sm:sticky max-sm:right-0 max-sm:z-[1] max-sm:bg-gray-50 max-sm:px-2',
+        className: 'text-right whitespace-nowrap font-semibold tabular-nums max-sm:sticky max-sm:right-0 max-sm:z-[1] max-sm:bg-white max-sm:px-2',
         cell: ({ row }) => <span data-historical-discount>{formatMoney(row.original.discountAmount)}</span>,
       },
     ],

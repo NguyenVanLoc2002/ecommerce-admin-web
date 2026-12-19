@@ -37,7 +37,8 @@ export function VoucherUsagesPage() {
   const usageQuery = useVoucherUsages(voucher ? id : undefined, { ...filters, sort });
   const errorKind = classifyVoucherWriteError(voucherQuery.error);
 
-  useBreadcrumbLabel(id ? routes.vouchers.usages(id) : undefined, voucher?.code);
+  useBreadcrumbLabel(id ? routes.vouchers.edit(id) : undefined, voucher?.code);
+  useBreadcrumbLabel(id ? routes.vouchers.usages(id) : undefined, 'Lượt sử dụng');
   const hasForbiddenHistory = usageQuery.isError && classifyVoucherWriteError(usageQuery.error) === 'forbidden';
 
   return (
