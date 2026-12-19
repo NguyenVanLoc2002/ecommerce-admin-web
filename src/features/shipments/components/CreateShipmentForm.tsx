@@ -1,17 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
-import { useActiveCarrierOptions } from '@/features/carriers/hooks/useActiveCarrierOptions';
+import { useShipmentCarrierOptions } from '../hooks/useShipmentCarrierOptions';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
 import { Select } from '@/shared/components/ui/Select';
 import { FormField } from '@/shared/components/form/FormField';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { AppError } from '@/shared/types/api.types';
+import { getWave3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 import { cn } from '@/shared/utils/cn';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
-import { useAuthStore } from '@/shared/stores/authStore';
+import { carrierProviderLabel, overrideReasonLabels } from '../utils/shipmentDisplay';
+import { Modal } from '@/shared/components/ui/Modal';
 import {
   createShipmentSchema,
   type CreateShipmentFormValues,
@@ -43,6 +44,8 @@ interface CreateShipmentFormProps {
   orderError?: boolean;
   onRetryOrder?: () => void;
   isSubmitting: boolean;
+  canReadCarrier: boolean;
+  canOverrideCarrier: boolean;
   onSubmit: (values: CreateShipmentFormValues) => Promise<void>;
   onCancel: () => void;
 }
@@ -87,12 +90,13 @@ export function CreateShipmentForm({
   orderError = false,
   onRetryOrder,
   isSubmitting,
+  canOverrideCarrier,
+  canReadCarrier,
   onSubmit,
   onCancel,
 }: CreateShipmentFormProps) {
   const hasOrderCarrierSnapshot = Boolean(order?.carrierId || order?.carrierName);
-  const role = useAuthStore((state) => state.role);
-  const canOverrideCarrier = role === 'ADMIN' || role === 'SUPER_ADMIN';
+  const [review, setReview] = useState<CreateShipmentFormValues>();
   const form = useForm<CreateShipmentFormValues>({
     resolver: zodResolver(createShipmentSchema),
     defaultValues: {
@@ -123,7 +127,7 @@ export function CreateShipmentForm({
       ? requestedCarrierId !== order?.carrierId
       : Boolean(order?.carrierId)
         || selectedCarrierName?.trim() !== order?.carrierName?.trim());
-  const { data: carrierOptionsData, isLoading: carriersLoading } = useActiveCarrierOptions();
+  const { data: carrierOptionsData, isLoading: carriersLoading } = useShipmentCarrierOptions(canReadCarrier && carrierMode === 'configured');
   const carrierOptions = carrierOptionsData?.items ?? [];
   const selectedCarrier = carrierOptions.find((carrier) => carrier.id === selectedCarrierId);
   const rootError = errors.root?.server?.message;
@@ -131,7 +135,7 @@ export function CreateShipmentForm({
   const orderUnavailable = Boolean(defaultOrderId) && (!order || orderError);
   const cannotSubmit = isSubmitting || orderLoading || orderUnavailable || Boolean(eligibilityMessage);
 
-  useBeforeUnload(form.formState.isDirty, 'Leave without creating the shipment?');
+  useBeforeUnload(form.formState.isDirty, 'Rời trang mà không tạo vận đơn?');
 
   useEffect(() => {
     const currentValues = form.getValues();
@@ -160,12 +164,13 @@ export function CreateShipmentForm({
     });
   }, [defaultOrderId, form, hasOrderCarrierSnapshot, order?.carrierId, order?.carrierName, reset]);
 
-  const handleSubmit = form.handleSubmit(async (values) => {
+  const handleConfirm = async (values: CreateShipmentFormValues) => {
     clearErrors();
 
     try {
       await onSubmit(values);
     } catch (error) {
+      setReview(undefined);
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
@@ -174,13 +179,13 @@ export function CreateShipmentForm({
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getWave3AdminErrorMessage(error, 'Không thể tạo vận đơn.') });
         return;
       }
 
-      setError('root.server', { message: 'Failed to create shipment. Please try again.' });
+      setError('root.server', { message: 'Chưa xác nhận được kết quả. Hãy kiểm tra đơn liên kết trước khi gửi lại.' });
     }
-  });
+  };
 
   return (
     <FormProvider {...form}>
@@ -191,7 +196,7 @@ export function CreateShipmentForm({
             return;
           }
 
-          void handleSubmit(event);
+          void form.handleSubmit((values) => { if (!cannotSubmit) setReview(values); })(event);
         }}
         noValidate
       >
@@ -204,10 +209,10 @@ export function CreateShipmentForm({
 
           {orderUnavailable && !orderLoading && (
             <div className="rounded-md border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800" role="alert">
-              The order could not be loaded. Retry loading it before creating a shipment.
+              Không tải được đơn. Hãy tải lại trước khi tạo vận đơn.
               {orderError && (
                 <Button className="ml-3" size="sm" variant="secondary" type="button" onClick={onRetryOrder}>
-                  Retry
+                  Thử lại
                 </Button>
               )}
             </div>
@@ -219,46 +224,46 @@ export function CreateShipmentForm({
           )}
 
           <div>
-            <h3 className="mb-4 text-sm font-semibold text-gray-900">Order</h3>
+            <h3 className="mb-4 text-sm font-semibold text-gray-900">Đơn cần giao</h3>
             <FormField
               name="orderId"
-              label="Order ID"
+              label="ID đơn"
               required
-              placeholder="Enter order UUID"
-              hint="Enter the UUID of the order to ship."
+              placeholder="Nhập UUID của đơn"
+              hint="ID đơn được đối chiếu với bản ghi đã tải."
               disabled={isSubmitting || Boolean(defaultOrderId)}
             />
           </div>
 
           <div className="border-t border-gray-100 pt-5">
-            <h3 className="mb-4 text-sm font-semibold text-gray-900">Carrier &amp; Tracking</h3>
+            <h3 className="mb-4 text-sm font-semibold text-gray-900">Đơn vị vận chuyển và theo dõi</h3>
             <div className="space-y-4">
               <Controller
                 control={form.control}
                 name="carrierMode"
                 render={({ field }) => (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Carrier mode</label>
+                    <label className="text-sm font-medium text-gray-700">Cách tạo vận đơn</label>
                     <div className={cn('grid grid-cols-1 gap-3', hasOrderCarrierSnapshot ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
                       {hasOrderCarrierSnapshot && (
                         <ModeButton
                           active={field.value === 'orderSnapshot'}
-                          title="Reuse checkout carrier"
-                          description="Submit without an explicit carrier override and let the backend reuse the order snapshot."
+                          title="Dùng đơn vị lúc đặt hàng"
+                          description="Dùng hãng vận chuyển đã lưu lúc đặt đơn."
                           onClick={() => field.onChange('orderSnapshot')}
                         />
                       )}
                       <ModeButton
                         active={field.value === 'configured'}
-                        title="Use configured carrier"
-                        description="Pick an active carrier record and let the backend use its saved provider config."
-                        disabled={orderLoading || (hasOrderCarrierSnapshot && !canOverrideCarrier)}
+                        title="Dùng đơn vị đã cấu hình"
+                        description="Chọn đơn vị đang hoạt động."
+                        disabled={!canReadCarrier || orderLoading || (hasOrderCarrierSnapshot && !canOverrideCarrier)}
                         onClick={() => field.onChange('configured')}
                       />
                       <ModeButton
                         active={field.value === 'manual'}
-                        title="Manual carrier"
-                        description="Internal-only fulfillment, maintained by staff."
+                        title="Vận chuyển thủ công"
+                        description="Theo dõi nội bộ bởi nhân viên."
                         disabled={orderLoading || (hasOrderCarrierSnapshot && !canOverrideCarrier)}
                         onClick={() => field.onChange('manual')}
                       />
@@ -271,20 +276,20 @@ export function CreateShipmentForm({
                 <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-gray-900">
-                      {order.carrierName ?? 'Checkout carrier snapshot'}
+                      {order.carrierName ?? 'Đơn vị lúc đặt'}
                     </span>
                     {order.carrierCode && <Badge variant="default">{order.carrierCode}</Badge>}
                     {order.carrierProviderType && (
-                      <Badge variant="info">{formatEnumLabel(order.carrierProviderType)}</Badge>
+                      <Badge variant="info">{carrierProviderLabel(order.carrierProviderType)}</Badge>
                     )}
                   </div>
                   <p className="mt-2 text-xs text-gray-500">
-                    The backend will resolve the carrier from this order when you leave carrier fields blank.
+                    Nếu để trống thông tin hãng, hệ thống sẽ dùng hãng đã lưu trên đơn.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-3 text-xs text-gray-600">
-                    <span>Order #{order.orderCode}</span>
-                    <span>Checkout shipping fee {formatMoney(order.shippingFee)}</span>
-                    {orderLoading && <span>Refreshing order snapshot...</span>}
+                    <span>Đơn #{order.orderCode}</span>
+                    <span>Phí vận chuyển lúc đặt đơn: {formatMoney(order.shippingFee)}</span>
+                    {orderLoading && <span>Đang tải lại thông tin lúc đặt đơn…</span>}
                   </div>
                 </div>
               ) : carrierMode === 'configured' ? (
@@ -294,7 +299,7 @@ export function CreateShipmentForm({
                   render={({ field, fieldState }) => (
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="shipment-carrier-select" className="text-sm font-medium text-gray-700">
-                        Carrier
+                        Đơn vị vận chuyển
                         <span className="ml-0.5 text-danger-500">*</span>
                       </label>
                       <Select
@@ -304,25 +309,25 @@ export function CreateShipmentForm({
                         error={Boolean(fieldState.error)}
                         disabled={isSubmitting}
                         options={[
-                          { value: '', label: carriersLoading ? 'Loading carriers...' : 'Select a carrier' },
+                          { value: '', label: carriersLoading ? 'Đang tải đơn vị…' : 'Chọn đơn vị' },
                           ...carrierOptions.map((carrier) => ({
                             value: carrier.id,
-                            label: `${carrier.name} (${formatEnumLabel(carrier.providerType)})${carrier.configEnabled ? '' : ' - config disabled'}`,
+                            label: `${carrier.name} (${carrierProviderLabel(carrier.providerType)})${carrier.configEnabled ? '' : ' · cấu hình tắt'}`,
                             disabled: !carrier.configEnabled,
                           })),
                         ]}
                       />
                       {selectedCarrier && (
                         <div className="flex flex-wrap gap-2 pt-1">
-                          <Badge variant="info">{formatEnumLabel(selectedCarrier.providerType)}</Badge>
+                          <Badge variant="info">{carrierProviderLabel(selectedCarrier.providerType)}</Badge>
                           <Badge variant={selectedCarrier.configEnabled ? 'success' : 'warning'}>
-                            {selectedCarrier.configEnabled ? 'Config enabled' : 'Config disabled'}
+                            {selectedCarrier.configEnabled ? 'Cấu hình hoạt động' : 'Cấu hình tắt'}
                           </Badge>
                         </div>
                       )}
                       {!fieldState.error && (
                         <p className="text-xs text-gray-500">
-                          Active carriers come from the carrier catalog. Unconfigured ones remain visible but cannot be selected here.
+                          Chỉ chọn được hãng đang hoạt động và đã bật cấu hình.
                         </p>
                       )}
                       {fieldState.error && (
@@ -334,19 +339,19 @@ export function CreateShipmentForm({
               ) : (
                 <FormField
                   name="carrier"
-                  label="Carrier"
+                  label="Tên đơn vị vận chuyển"
                   required
-                  placeholder="e.g. ViettelPost, GHTK, GHN"
-                  hint="Manual carrier name for the legacy shipment flow."
+                  placeholder="Ví dụ: Viettel Post, GHTK, GHN"
+                  hint="Nhập tên hãng để theo dõi vận đơn nội bộ."
                   disabled={isSubmitting}
                 />
               )}
 
               {isCarrierOverride && canOverrideCarrier && (
                 <div className="space-y-3 rounded-lg border border-warning-200 bg-warning-50 p-4">
-                  <p className="text-sm font-semibold text-gray-900">Carrier override</p>
+                  <p className="text-sm font-semibold text-gray-900">Đổi đơn vị vận chuyển</p>
                   <p className="text-xs text-gray-600">
-                    The selected carrier differs from checkout. This reason is recorded with your account and the original carrier.
+                    Đơn vị đã chọn khác lúc đặt. Lý do và đơn vị cũ sẽ được lưu để đối soát.
                   </p>
                   <Controller
                     control={form.control}
@@ -354,7 +359,7 @@ export function CreateShipmentForm({
                     render={({ field, fieldState }) => (
                       <div className="space-y-1.5">
                         <label htmlFor="shipment-override-reason" className="text-sm font-medium text-gray-700">
-                          Reason <span className="text-danger-500">*</span>
+                          Lý do <span className="text-danger-500">*</span>
                         </label>
                         <Select
                           id="shipment-override-reason"
@@ -363,12 +368,8 @@ export function CreateShipmentForm({
                           error={Boolean(fieldState.error)}
                           disabled={isSubmitting}
                           options={[
-                            { value: '', label: 'Select a reason' },
-                            { value: 'CHECKOUT_CARRIER_UNAVAILABLE', label: 'Checkout carrier unavailable' },
-                            { value: 'CUSTOMER_REQUEST', label: 'Customer request' },
-                            { value: 'SERVICE_ISSUE', label: 'Service issue' },
-                            { value: 'COST_CHANGE', label: 'Cost change' },
-                            { value: 'OTHER', label: 'Other' },
+                            { value: '', label: 'Chọn lý do' },
+                            ...Object.entries(overrideReasonLabels).map(([value, label]) => ({ value, label })),
                           ]}
                         />
                         {fieldState.error && <p className="text-xs text-danger-600">{fieldState.error.message}</p>}
@@ -378,9 +379,9 @@ export function CreateShipmentForm({
                   {overrideReasonCode === 'OTHER' && (
                     <FormField
                       name="overrideNote"
-                      label="Reason details"
+                      label="Chi tiết lý do"
                       required
-                      placeholder="Describe why the checkout carrier is being changed"
+                      placeholder="Nhập lý do đổi đơn vị vận chuyển"
                       disabled={isSubmitting}
                     />
                   )}
@@ -389,39 +390,39 @@ export function CreateShipmentForm({
 
               <FormField
                 name="trackingNumber"
-                label="Tracking Number"
+                label="Mã theo dõi"
                 placeholder={
                   carrierMode === 'configured'
-                    ? 'Leave blank to let the backend generate one when supported'
-                    : 'e.g. VT123456789VN'
+                    ? 'Có thể để trống nếu hãng hỗ trợ cấp mã'
+                    : 'Ví dụ: VT123456789VN'
                 }
                 hint={
                   carrierMode === 'configured'
-                    ? 'Some provider-backed carriers can generate tracking and carrier shipment IDs automatically.'
-                    : 'Manual shipments keep the existing tracking-number flow.'
+                    ? 'Một số hãng hỗ trợ tự cấp mã theo dõi.'
+                    : 'Nhập mã theo dõi nếu đã có.'
                 }
                 disabled={isSubmitting}
               />
               <FormField
                 name="estimatedDeliveryDate"
-                label="Estimated Delivery"
+                label="Dự kiến giao"
                 type="date"
                 disabled={isSubmitting}
               />
               <FormField
                 name="shippingFee"
-                label="Legacy shipment fee"
+                label="Cước ghi trên vận đơn"
                 type="number"
-                placeholder="Leave blank to keep backend defaults"
-                hint="Historical shipment field. Checkout shipping fee and order total are not changed here."
+                placeholder="Để trống để dùng mặc định"
+                hint="Không sửa cước lúc đặt hoặc tổng tiền đơn."
                 disabled={isSubmitting}
               />
               <FormField
                 name="estimatedCarrierCost"
-                label="Estimated carrier cost"
+                label="Chi phí hãng dự kiến"
                 type="number"
-                placeholder="Optional estimate"
-                hint="Estimate only; it is not a settled carrier charge."
+                placeholder="Ước tính, không bắt buộc"
+                hint="Không phải chi phí đã chốt."
                 disabled={isSubmitting}
               />
             </div>
@@ -430,29 +431,44 @@ export function CreateShipmentForm({
           <div className="border-t border-gray-100 pt-5">
             <FormField
               name="notes"
-              label="Notes"
-              placeholder="Internal notes about this shipment..."
+              label="Ghi chú"
+              placeholder="Ghi chú nội bộ về vận đơn…"
               multiline
               rows={3}
               disabled={isSubmitting}
             />
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
+          <div className="flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-4">
             <Button
               type="button"
               variant="secondary"
               onClick={onCancel}
               disabled={isSubmitting}
             >
-              Cancel
+              Quay lại
             </Button>
             <Button type="submit" isLoading={isSubmitting} disabled={cannotSubmit}>
-              {isSubmitting ? 'Creating...' : 'Create Shipment'}
+              {isSubmitting ? 'Đang tạo…' : 'Xem lại trước khi tạo'}
             </Button>
           </div>
         </div>
       </form>
+      <Modal open={review !== undefined} onClose={() => setReview(undefined)} closeDisabled={isSubmitting}
+        closeOnBackdropClick={false} title="Xác nhận tạo vận đơn" description="Kiểm tra đơn và thông tin sẽ gửi. Thông tin đã lưu lúc đặt đơn không thay đổi."
+        footer={<>
+          <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => setReview(undefined)}>Quay lại</Button>
+          <Button type="button" disabled={cannotSubmit} isLoading={isSubmitting} onClick={() => { if (review && !cannotSubmit) void handleConfirm(review); }}>Xác nhận tạo</Button>
+        </>}>
+        {review && (
+          <dl className="grid grid-cols-2 gap-3 break-words text-sm">
+            <div><dt className="text-gray-500">Đơn</dt><dd>{order?.orderCode ?? review.orderId}</dd></div>
+            <div><dt className="text-gray-500">Đơn vị vận chuyển</dt><dd>{review.carrierMode === 'orderSnapshot' ? order?.carrierName ?? 'Đơn vị lúc đặt' : selectedCarrier?.name ?? review.carrier ?? 'Vận chuyển thủ công'}</dd></div>
+            <div><dt className="text-gray-500">Mã theo dõi</dt><dd>{review.trackingNumber || '—'}</dd></div>
+            <div><dt className="text-gray-500">Cước ghi trên vận đơn</dt><dd className="tabular-nums">{review.shippingFee ? formatMoney(Number(review.shippingFee)) : '—'}</dd></div>
+          </dl>
+        )}
+      </Modal>
     </FormProvider>
   );
 }

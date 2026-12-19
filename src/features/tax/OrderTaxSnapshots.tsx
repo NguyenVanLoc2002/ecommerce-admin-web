@@ -65,7 +65,7 @@ export function OrderTaxSnapshots({ orderId }: { orderId: string }) {
       className="rounded-lg border border-gray-200 bg-white p-4">
       <summary className="cursor-pointer text-sm font-semibold">Thông tin VAT</summary>
       <div className="mt-3 space-y-4">
-        {open && query.isPending ? <p role="status" className="text-sm">Đang tải snapshot thuế…</p> : null}
+        {open && query.isPending ? <p role="status" className="text-sm">Đang tải dữ liệu thuế đã lưu…</p> : null}
         {query.isError ? (
           <div className="space-y-2 text-sm">
             <p role="alert">Không thể xem thông tin thuế. Kiểm tra quyền truy cập hoặc thử lại.</p>
@@ -75,7 +75,7 @@ export function OrderTaxSnapshots({ orderId }: { orderId: string }) {
         {query.data ? (
           <>
             <Breakdown title="Ước tính khi đặt hàng" snapshot={query.data.estimate} />
-            <Breakdown title="Snapshot thuế chính thức" snapshot={query.data.finalized?.amounts} />
+            <Breakdown title="Dữ liệu thuế chính thức đã lưu" snapshot={query.data.finalized?.amounts} />
           </>
         ) : null}
       </div>

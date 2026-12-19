@@ -26,20 +26,20 @@ export function OrderAddressCard({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
       <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">
-        Shipping Address at Checkout
+        Địa chỉ giao hàng lúc mua
       </p>
 
       <div className="space-y-2">
-        <p className="text-sm font-medium text-gray-900">{receiverName}</p>
+        <p className="text-sm font-medium text-gray-900">{receiverName || '—'}</p>
 
         <div className="flex items-center gap-2">
           <Phone className="h-4 w-4 shrink-0 text-gray-400" />
-          <p className="text-sm text-gray-700">{receiverPhone}</p>
+          <p className="min-w-0 text-sm text-gray-700 [overflow-wrap:anywhere]">{receiverPhone || '—'}</p>
         </div>
 
         <div className="flex items-start gap-2">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-          <p className="text-sm text-gray-700">{fullAddress}</p>
+          <p className="min-w-0 text-sm text-gray-700 [overflow-wrap:anywhere]">{fullAddress || '—'}</p>
         </div>
       </div>
     </div>

@@ -95,14 +95,14 @@ export function PaypalIntegrationCard() {
 
     const payload = buildPaypalIntegrationPayload(values, form.formState.dirtyFields);
     if (Object.keys(payload).length === 0) {
-      toast.info('No PayPal changes to save.');
+      toast.info('Không có thay đổi nào trong cấu hình PayPal.');
       return;
     }
 
     try {
       const savedIntegration = await updateIntegration.mutateAsync(payload);
       form.reset(mapPaypalIntegrationToFormValues(savedIntegration));
-      toast.success('PayPal configuration saved.');
+      toast.success('Đã lưu cấu hình PayPal.');
     } catch (error) {
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
@@ -113,12 +113,12 @@ export function PaypalIntegrationCard() {
         }
 
         setError('root.server', {
-          message: getPhase3AdminErrorMessage(error, 'Failed to save PayPal configuration.'),
+          message: getPhase3AdminErrorMessage(error, 'Không lưu được cấu hình PayPal.'),
         });
         return;
       }
 
-      setError('root.server', { message: 'Failed to save PayPal configuration.' });
+      setError('root.server', { message: 'Không lưu được cấu hình PayPal.' });
     }
   });
 
@@ -130,10 +130,10 @@ export function PaypalIntegrationCard() {
     return (
       <IntegrationCard
         title="PayPal"
-        description="Runtime configuration for PayPal USD order creation, return handling, and conversion snapshots."
+        description="Cấu hình thanh toán USD qua PayPal, chuyển hướng sau thanh toán và ghi nhận tỷ giá."
       >
         <ErrorCard
-          message="Failed to load the PayPal integration configuration."
+          message="Không tải được cấu hình tích hợp PayPal."
           onRetry={() => void integrationQuery.refetch()}
         />
       </IntegrationCard>
@@ -143,7 +143,7 @@ export function PaypalIntegrationCard() {
   return (
     <IntegrationCard
       title="PayPal"
-      description="Runtime configuration for PayPal USD order creation, return handling, and conversion snapshots."
+      description="Cấu hình thanh toán USD qua PayPal, chuyển hướng sau thanh toán và ghi nhận tỷ giá."
       badges={
         <ProviderStateBadges
           enabled={integration.enabled}
@@ -153,13 +153,12 @@ export function PaypalIntegrationCard() {
     >
       {!integration.managedInDatabase ? (
         <IntegrationNotice>
-          This provider is currently running from backend environment fallback. Saving this form will
-          create a DB-managed override, and any blank DB fields can still fall back to backend env values.
+          Đối tác đang dùng cấu hình từ biến môi trường máy chủ. Khi lưu, cấu hình trong cơ sở dữ liệu được ưu tiên; trường để trống vẫn có thể dùng giá trị từ biến môi trường.
         </IntegrationNotice>
       ) : (
         <IntegrationNotice variant="warning">
-          This provider is DB-managed. Leave secret inputs blank to keep their values. Clearing a secret
-          removes only the DB override, not any backend env fallback.
+          Đối tác dùng cấu hình trong cơ sở dữ liệu. Để trống ô thông tin xác thực để giữ nguyên giá trị hiện tại. Xóa thông tin xác thực
+          chỉ xóa giá trị trong cơ sở dữ liệu, không xóa giá trị từ biến môi trường.
         </IntegrationNotice>
       )}
 
@@ -177,24 +176,24 @@ export function PaypalIntegrationCard() {
             render={({ field }) => (
               <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-900">Provider enabled</p>
+                  <p className="text-sm font-medium text-gray-900">Bật đối tác thanh toán</p>
                   <p className="text-xs text-gray-500">
-                    Enabling requires a complete effective config after DB and env merge.
+                    Chỉ bật khi cấu hình từ cơ sở dữ liệu và biến môi trường đã có đủ thông tin bắt buộc.
                   </p>
                 </div>
                 <Toggle
                   checked={field.value}
                   onChange={field.onChange}
                   disabled={updateIntegration.isPending}
-                  label={field.value ? 'Enabled' : 'Disabled'}
+                  label={field.value ? 'Đang bật' : 'Đang tắt'}
                 />
               </div>
             )}
           />
 
           <IntegrationSection
-            title="Secrets"
-            description="Secret values are write-only. Leave the input blank to keep the current value."
+            title="Thông tin xác thực"
+            description="Không hiển thị giá trị xác thực đã lưu. Để trống để giữ giá trị hiện tại."
           >
             <div className="grid gap-3 md:grid-cols-2">
               <SecretStatusCard label="Client ID" configured={integration.hasClientId} />
@@ -207,8 +206,8 @@ export function PaypalIntegrationCard() {
                   name="clientId"
                   label="Client ID"
                   type="password"
-                  placeholder="Enter a new client ID"
-                  hint={clearClientId ? 'This DB override will be cleared on save.' : 'Leave blank to keep the current value.'}
+                  placeholder="Nhập Client ID mới"
+                  hint={clearClientId ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
                   disabled={updateIntegration.isPending || clearClientId}
                   autoComplete="new-password"
                 />
@@ -220,7 +219,7 @@ export function PaypalIntegrationCard() {
                       checked={field.value}
                       onChange={(checked) => handleClearToggle('clientId', 'clearClientId', checked)}
                       disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Clear DB override on save"
+                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
                     />
                   )}
                 />
@@ -231,8 +230,8 @@ export function PaypalIntegrationCard() {
                   name="clientSecret"
                   label="Client Secret"
                   type="password"
-                  placeholder="Enter a new client secret"
-                  hint={clearClientSecret ? 'This DB override will be cleared on save.' : 'Leave blank to keep the current value.'}
+                  placeholder="Nhập Client Secret mới"
+                  hint={clearClientSecret ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
                   disabled={updateIntegration.isPending || clearClientSecret}
                   autoComplete="new-password"
                 />
@@ -244,7 +243,7 @@ export function PaypalIntegrationCard() {
                       checked={field.value}
                       onChange={(checked) => handleClearToggle('clientSecret', 'clearClientSecret', checked)}
                       disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Clear DB override on save"
+                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
                     />
                   )}
                 />
@@ -253,20 +252,20 @@ export function PaypalIntegrationCard() {
           </IntegrationSection>
 
           <IntegrationSection
-            title="Checkout settings"
-            description="These fields are prefilled with the current effective runtime values."
+            title="Cấu hình thanh toán"
+            description="Các trường hiển thị cấu hình đang được áp dụng."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="environment"
-                label="Environment"
-                placeholder="e.g. sandbox"
-                hint="Use the backend-supported PayPal environment value."
+                label="Môi trường"
+                placeholder="Ví dụ: sandbox"
+                hint="Nhập tên môi trường PayPal mà hệ thống hỗ trợ."
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="baseUrl"
-                label="Base URL"
+                label="URL gốc"
                 placeholder="https://api-m.sandbox.paypal.com"
                 disabled={updateIntegration.isPending}
               />
@@ -275,13 +274,13 @@ export function PaypalIntegrationCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="returnUrl"
-                label="Return URL"
+                label="URL quay lại"
                 placeholder="https://admin.example.com/payments/paypal/return"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="cancelUrl"
-                label="Cancel URL"
+                label="URL khi hủy"
                 placeholder="https://admin.example.com/payments/paypal/cancel"
                 disabled={updateIntegration.isPending}
               />
@@ -290,33 +289,33 @@ export function PaypalIntegrationCard() {
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="currency"
-                label="Currency"
+                label="Tiền tệ"
                 placeholder="USD"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="webhookId"
                 label="Webhook ID"
-                placeholder="Optional webhook identifier"
+                placeholder="Mã webhook (không bắt buộc)"
                 disabled={updateIntegration.isPending}
               />
             </div>
           </IntegrationSection>
 
           <IntegrationSection
-            title="Experience"
-            description="Optional buyer-facing metadata sent to PayPal during checkout."
+            title="Giao diện thanh toán"
+            description="Thông tin hiển thị cho người mua trên PayPal, không bắt buộc."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <FormField
                 name="brandName"
-                label="Brand Name"
+                label="Tên thương hiệu"
                 placeholder="Fashion Shop"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="locale"
-                label="Locale"
+                label="Mã ngôn ngữ và vùng"
                 placeholder="en-US"
                 disabled={updateIntegration.isPending}
               />
@@ -325,19 +324,19 @@ export function PaypalIntegrationCard() {
             <div className="grid gap-4 md:grid-cols-3">
               <FormField
                 name="userAction"
-                label="User Action"
+                label="Hành động của người mua"
                 placeholder="PAY_NOW"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="paymentMethodPreference"
-                label="Payment Method Preference"
+                label="Tùy chọn phương thức thanh toán"
                 placeholder="IMMEDIATE_PAYMENT_REQUIRED"
                 disabled={updateIntegration.isPending}
               />
               <FormField
                 name="shippingPreference"
-                label="Shipping Preference"
+                label="Tùy chọn giao hàng"
                 placeholder="SET_PROVIDED_ADDRESS"
                 disabled={updateIntegration.isPending}
               />
@@ -345,29 +344,29 @@ export function PaypalIntegrationCard() {
           </IntegrationSection>
 
           <IntegrationSection
-            title="Currency conversion"
-            description="Orders remain in VND. The configured VND-per-USD rate is snapshotted with each PayPal payment."
+            title="Quy đổi tiền tệ"
+            description="Đơn hàng vẫn tính bằng VND. Tỷ giá VND/USD được lưu cùng từng khoản thanh toán PayPal."
           >
             <div className="space-y-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
               <div className="grid gap-4 md:grid-cols-3">
                 <FormField
                   name="conversionRateVndToUsd"
-                  label="VND per USD"
+                  label="Số VND cho 1 USD"
                   type="number"
                   placeholder="26000"
-                  hint={`Source: ${integration.conversionRateSource}. Required when PayPal is enabled.`}
+                  hint={`Nguồn tỷ giá: ${integration.conversionRateSource}. Bắt buộc khi bật PayPal.`}
                   disabled={updateIntegration.isPending}
                 />
                 <FormField
                   name="connectTimeoutMs"
-                  label="Connect Timeout (ms)"
+                  label="Thời gian chờ kết nối (ms)"
                   type="number"
                   placeholder="15000"
                   disabled={updateIntegration.isPending}
                 />
                 <FormField
                   name="readTimeoutMs"
-                  label="Read Timeout (ms)"
+                  label="Thời gian chờ đọc phản hồi (ms)"
                   type="number"
                   placeholder="15000"
                   disabled={updateIntegration.isPending}
@@ -378,7 +377,7 @@ export function PaypalIntegrationCard() {
 
           <div className="flex justify-end">
             <Button type="submit" isLoading={updateIntegration.isPending}>
-              {updateIntegration.isPending ? 'Saving...' : 'Save PayPal configuration'}
+              {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình PayPal'}
             </Button>
           </div>
         </form>

@@ -1,5 +1,8 @@
 import { ArrowLeft, Truck } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { orderService } from '@/features/orders/services/orderService';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -13,7 +16,7 @@ import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import {
-  getPhase3AdminErrorMessage,
+  getWave3AdminErrorMessage,
   isConcurrencyErrorCode,
 } from '@/shared/utils/adminPhase3Errors';
 import { CancelShipmentProviderModal } from '../components/CancelShipmentProviderModal';
@@ -22,6 +25,7 @@ import { ShipmentEditModal } from '../components/ShipmentEditModal';
 import { ShipmentStatusUpdateModal } from '../components/ShipmentStatusUpdateModal';
 import { useCancelShipmentProvider } from '../hooks/useCancelShipmentProvider';
 import { useShipment } from '../hooks/useShipment';
+import { useShipmentOrderReference } from '../hooks/useShipmentOrderReference';
 import { useSyncShipmentProvider } from '../hooks/useSyncShipmentProvider';
 import { useReconcileShipmentBooking } from '../hooks/useReconcileShipmentBooking';
 import { useUpdateShipment } from '../hooks/useUpdateShipment';
@@ -30,6 +34,7 @@ import type { CancelShipmentProviderFormValues } from '../schemas/cancelShipment
 import type { CreateShipmentFormValues } from '../schemas/createShipmentSchema';
 import type { UpdateStatusFormValues } from '../schemas/updateStatusSchema';
 import { mapShipmentFormToUpdateRequest } from '../utils/shipmentPayload';
+import { shipmentBookingNoticeMode } from '../utils/shipmentDisplay';
 
 export function ShipmentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,125 +50,132 @@ export function ShipmentDetailPage() {
   const syncProvider = useSyncShipmentProvider(shipmentId);
   const reconcileBooking = useReconcileShipmentBooking(shipmentId);
   const cancelProvider = useCancelShipmentProvider(shipmentId);
+  const { data: permission } = useStaffSessionPermissions();
+  const allowed = (code: string) => permission?.active === true &&
+    permission.permissions.some((grant) => grant.code === code && grant.allowed);
+  const canReadOrder = allowed('order.read');
+  const canWrite = allowed('shipment.write');
+  const canMaintain = allowed('shipment.write.restricted');
+  const orderId = canReadOrder ? shipment?.orderId : undefined;
+  const { data: order } = useShipmentOrderReference(orderId);
+  const cancellationQuery = useQuery({
+    queryKey: ['orders', orderId ?? '', 'cancellation'],
+    queryFn: () => orderService.getCancellation(orderId ?? ''),
+    enabled: Boolean(orderId),
+    retry: false,
+  });
+  const cancellation = cancellationQuery.data ?? cancelProvider.data;
+  const [uncertainShipmentId, setUncertainShipmentId] = useState<string>();
+  const cancellationUncertain = uncertainShipmentId === shipmentId &&
+    (!cancellation || cancellation.status === 'PENDING' || cancellation.status === 'UNKNOWN');
+  const cancellationBlocksManualStatus = cancellationUncertain || Boolean(cancellation && cancellation.status !== 'REJECTED') ||
+    Boolean(orderId && !cancellationQuery.isSuccess);
+  const commandRunning = useRef(false);
+  const actionPending = updateStatus.isPending || updateShipment.isPending || syncProvider.isPending
+    || reconcileBooking.isPending || cancelProvider.isPending;
+  const acquireCommand = () => {
+    if (commandRunning.current) return false;
+    commandRunning.current = true;
+    return true;
+  };
 
   useBreadcrumbLabel(
     routes.shipments.detail(shipmentId),
     isLoading
-      ? 'Loading...'
+      ? 'Đang tải…'
       : (shipment?.shipmentCode
         ?? shipment?.trackingNumber
-        ?? (isError ? 'Loading...' : 'Not found')),
+        ?? (isError ? 'Đang tải…' : 'Không tìm thấy')),
   );
 
   const handleUpdateStatus = async (values: UpdateStatusFormValues) => {
-    if (updateStatus.isPending) {
-      return;
-    }
-
+    if (!canWrite || cancellationBlocksManualStatus || !acquireCommand()) return;
     try {
       await updateStatus.mutateAsync({ status: values.status, description: values.note });
-
-      if (values.status === 'DELIVERED') {
-        toast.success(
-          'Shipment delivered. The linked order has been automatically marked as delivered.',
-        );
-      } else {
-        toast.success('Shipment status updated.');
-      }
-
+      toast.success('Đã cập nhật trạng thái vận đơn.');
       setStatusModalOpen(false);
     } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to update shipment status.'));
-
-        if (error.code === 'ORDER_STATUS_INVALID' || isConcurrencyErrorCode(error.code)) {
-          void refetch();
-        }
-      } else {
-        toast.error('Failed to update shipment status. Please try again.');
-      }
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể cập nhật trạng thái vận đơn.') : 'Không thể cập nhật trạng thái vận đơn.');
+      if (error instanceof AppError && (error.code === 'ORDER_STATUS_INVALID' || error.code === 'SHIPMENT_STATUS_INVALID' || isConcurrencyErrorCode(error.code))) void refetch();
+    } finally {
+      commandRunning.current = false;
     }
   };
 
   const handleEditShipment = async (values: CreateShipmentFormValues) => {
+    if (!canWrite || !acquireCommand()) return;
     try {
       await updateShipment.mutateAsync(mapShipmentFormToUpdateRequest(values));
-      toast.success('Shipment details updated.');
+      toast.success('Đã lưu chi tiết vận đơn.');
       setEditModalOpen(false);
     } catch (error) {
-      if (
-        error instanceof AppError &&
-        (error.code === 'SHIPMENT_ALREADY_EXISTS' || isConcurrencyErrorCode(error.code))
-      ) {
-        void refetch();
-      }
-
+      if (error instanceof AppError && (error.code === 'SHIPMENT_ALREADY_EXISTS' || isConcurrencyErrorCode(error.code))) void refetch();
       throw error;
+    } finally {
+      commandRunning.current = false;
     }
   };
 
   const handleSyncProvider = async () => {
-    if (syncProvider.isPending) {
-      return;
-    }
-
+    if (!canWrite || !acquireCommand()) return;
     try {
       const result = await syncProvider.mutateAsync();
       if (result.status === 'FAILED' || result.status === 'RETURNED') {
-        toast.warning(`Carrier check complete. Shipment status: ${result.status.toLowerCase()}.`);
+        toast.warning('Đã kiểm tra với hãng. Xem kết quả thực tế trong trạng thái vận đơn.');
       } else {
-        toast.success('Shipment provider status checked.');
+        toast.success('Đã kiểm tra trạng thái vận đơn với hãng.');
       }
     } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to sync provider shipment.'));
-      } else {
-        toast.error('Failed to sync provider shipment. Please try again.');
-      }
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể đồng bộ trạng thái từ hãng.') : 'Không thể đồng bộ trạng thái từ hãng.');
+    } finally {
+      commandRunning.current = false;
     }
   };
 
   const handleReconcileBooking = async () => {
-    if (reconcileBooking.isPending) return;
+    const bookingMode = shipmentBookingNoticeMode(order?.status, cancellation?.status ?? order?.adminFulfillment?.cancellationStatus);
+    if (!canMaintain || bookingMode === 'history' || !acquireCommand()) return;
     try {
       const result = await reconcileBooking.mutateAsync();
       if (result.bookingStatus === 'SUCCEEDED') {
-        toast.success('Carrier booking confirmed and shipment details reconciled.');
+        toast.success('Hãng đã xác nhận đặt vận đơn.');
       } else {
-        toast.warning('The provider could not confirm this booking. Manual reconciliation is still required.');
+        toast.warning('Chưa có kết quả xác nhận đặt vận đơn. Cần đối soát thêm.');
       }
     } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to reconcile carrier booking.'));
-      } else {
-        toast.error('Failed to reconcile carrier booking. Please try again.');
-      }
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể đối soát đặt vận đơn.') : 'Không thể đối soát đặt vận đơn.');
+    } finally {
+      commandRunning.current = false;
     }
   };
 
   const handleCancelProvider = async (values: CancelShipmentProviderFormValues) => {
-    if (cancelProvider.isPending) {
-      return;
-    }
-
+    if (!canMaintain || cancellationUncertain || cancellation?.status === 'PENDING'
+        || cancellation?.status === 'UNKNOWN' || !acquireCommand()) return;
     try {
       const operation = await cancelProvider.mutateAsync({ reason: values.reason });
+      setUncertainShipmentId(undefined);
       if (operation.status === 'UNKNOWN' || operation.status === 'PENDING') {
-        toast.warning('Cancellation is awaiting reconciliation. The order has not been marked cancelled.');
+        toast.warning('Yêu cầu hủy đang chờ đối soát.');
       } else if (operation.status === 'REJECTED') {
-        toast.error('The provider did not confirm cancellation. The order remains active.');
+        toast.error('Hãng không xác nhận hủy yêu cầu này.');
       } else if (operation.orderStatus === 'CANCELLED') {
-        toast.success('Shipment and order cancellation confirmed.');
+        toast.success('Đã xác nhận hủy vận đơn và đơn hàng.');
       } else {
-        toast.warning('Carrier cancellation was confirmed. Check the linked order for its current status.');
+        toast.warning('Đã xác nhận hủy phía hãng. Kiểm tra trạng thái đơn hàng liên kết.');
       }
       setCancelProviderOpen(false);
     } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to cancel provider shipment.'));
+      if (!(error instanceof AppError)) {
+        setUncertainShipmentId(shipmentId);
+        setCancelProviderOpen(false);
+        if (orderId) void cancellationQuery.refetch();
+        toast.warning('Chưa xác định kết quả. Kiểm tra lại vận đơn hoặc đơn liên kết, không gửi lại ngay.');
       } else {
-        toast.error('Failed to cancel provider shipment. Please try again.');
+        toast.error(getWave3AdminErrorMessage(error, 'Không thể yêu cầu hủy phía hãng.'));
       }
+    } finally {
+      commandRunning.current = false;
     }
   };
 
@@ -193,9 +205,9 @@ export function ShipmentDetailPage() {
         <div className="p-6">
           <EmptyState
             icon={<Truck className="h-10 w-10" />}
-            title="Shipment not found"
-            message="This shipment doesn't exist or has been removed."
-            action={{ label: 'Back to Shipments', onClick: () => navigate(routes.shipments.list) }}
+            title="Không tìm thấy vận đơn"
+            message="Vận đơn không tồn tại hoặc không còn khả dụng."
+            action={{ label: 'Về danh sách vận đơn', onClick: () => navigate(routes.shipments.list) }}
           />
         </div>
       </AdminLayout>
@@ -210,23 +222,31 @@ export function ShipmentDetailPage() {
             variant="ghost"
             size="icon-sm"
             onClick={() => navigate(routes.shipments.list)}
-            aria-label="Back to shipments"
+            aria-label="Về danh sách vận đơn"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <PageHeader
-            title={shipment.shipmentCode || shipment.trackingNumber || 'Shipment Details'}
+            title={shipment.shipmentCode || shipment.trackingNumber || 'Chi tiết vận đơn'}
             description={
               shipment.carrier
-                ? `Order #${shipment.orderCode} - ${shipment.carrier}`
-                : `Order #${shipment.orderCode}`
+                ? `Đơn #${shipment.orderCode} - ${shipment.carrier}`
+                : `Đơn #${shipment.orderCode}`
             }
-            actions={<CopyValueButton value={shipment.id} label="Copy ID" />}
+            actions={<CopyValueButton value={shipment.id} label="Sao chép ID vận đơn" />}
           />
         </div>
 
         <ShipmentDetail
           shipment={shipment}
+          order={order}
+          cancellation={cancellation}
+          canReadOrder={canReadOrder}
+          canWrite={canWrite}
+          canMaintain={canMaintain}
+          cancellationUncertain={cancellationUncertain}
+          cancellationUnavailable={Boolean(orderId && (cancellationQuery.isPending || cancellationQuery.isError))}
+          actionPending={actionPending}
           onEdit={() => setEditModalOpen(true)}
           onUpdateStatus={() => setStatusModalOpen(true)}
           onSyncProvider={() => void handleSyncProvider()}
@@ -239,7 +259,7 @@ export function ShipmentDetailPage() {
       </div>
 
       <ShipmentEditModal
-        open={editModalOpen}
+        open={canWrite && editModalOpen}
         onClose={() => setEditModalOpen(false)}
         shipment={shipment}
         isSubmitting={updateShipment.isPending}
@@ -247,16 +267,18 @@ export function ShipmentDetailPage() {
       />
 
       <ShipmentStatusUpdateModal
-        open={statusModalOpen}
+        open={canWrite && !cancellationBlocksManualStatus && statusModalOpen}
         onClose={() => setStatusModalOpen(false)}
         currentStatus={shipment.status}
+        shipmentCode={shipment.shipmentCode}
         isSubmitting={updateStatus.isPending}
         onSubmit={(values) => void handleUpdateStatus(values)}
       />
 
       <CancelShipmentProviderModal
-        open={cancelProviderOpen}
+        open={canMaintain && cancelProviderOpen}
         onClose={() => setCancelProviderOpen(false)}
+        shipmentCode={shipment.shipmentCode}
         isSubmitting={cancelProvider.isPending}
         onSubmit={(values) => void handleCancelProvider(values)}
       />

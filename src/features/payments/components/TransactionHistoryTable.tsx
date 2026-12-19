@@ -6,6 +6,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { cn } from '@/shared/utils/cn';
 import type { PaymentTransaction } from '../types/payment.types';
+import { paymentTransactionStatusLabel, paymentTransactionTypeLabel } from '../utils/paymentPresentation';
 
 interface TransactionHistoryTableProps {
   transactions: PaymentTransaction[] | undefined;
@@ -23,15 +24,8 @@ const STATUS_STYLES: Record<string, string> = {
   FAILED: 'bg-danger-50 text-danger-700 ring-danger-200',
   ERROR: 'bg-danger-50 text-danger-700 ring-danger-200',
   REFUNDED: 'bg-gray-100 text-gray-700 ring-gray-200',
+  CANCELLED: 'bg-gray-100 text-gray-700 ring-gray-200',
 };
-
-function titleCase(value: string): string {
-  return value
-    .toLowerCase()
-    .split(/[_\s]+/)
-    .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
-    .join(' ');
-}
 
 function StatusPill({ status }: { status: string }) {
   const key = status.toUpperCase();
@@ -43,7 +37,7 @@ function StatusPill({ status }: { status: string }) {
         style,
       )}
     >
-      {titleCase(status)}
+      {paymentTransactionStatusLabel(key)}
     </span>
   );
 }
@@ -64,32 +58,33 @@ export function TransactionHistoryTable({
     return (
       <EmptyState
         icon={<RefreshCw className="h-8 w-8" />}
-        title="No transactions yet"
-        message="Transactions will appear here once payment processing begins."
+        title="Chưa có giao dịch"
+        message="Giao dịch xuất hiện khi hệ thống bắt đầu xử lý thanh toán."
       />
     );
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng lịch sử giao dịch có thể cuộn ngang">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-100">
-            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Type</th>
-            <th className="pb-2 pr-4 text-right text-xs font-medium uppercase tracking-wide text-gray-500">Amount</th>
-            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Status</th>
-            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Gateway Ref</th>
-            <th className="pb-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Date</th>
+            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Loại giao dịch</th>
+            <th className="pb-2 pr-4 text-right text-xs font-medium uppercase tracking-wide text-gray-500">Số tiền</th>
+            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Trạng thái</th>
+            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Nhà cung cấp</th>
+            <th className="pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Mã tham chiếu</th>
+            <th className="pb-2 text-left text-xs font-medium uppercase tracking-wide text-gray-500">Thời điểm</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-50">
           {transactions.map((tx) => (
             <tr key={tx.id}>
               <td className="py-2.5 pr-4 text-sm font-semibold text-gray-800">
-                {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' ? 'Refund required' : titleCase(tx.type)}
+                {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' ? 'Cần xử lý hoàn tiền' : paymentTransactionTypeLabel(tx.type)}
                 {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' && (
                   <p className="mt-1 text-xs font-normal text-warning-800">
-                    Payment received after cancellation. Reconcile and refund manually.
+                    Đã nhận tiền sau khi hủy đơn. Đối chiếu giao dịch trước khi xử lý hoàn tiền.
                   </p>
                 )}
               </td>
@@ -99,9 +94,10 @@ export function TransactionHistoryTable({
               <td className="py-2.5 pr-4">
                 <StatusPill status={tx.status} />
               </td>
+              <td className="py-2.5 pr-4 text-xs text-gray-600">{tx.provider || '—'}</td>
               <td className="py-2.5 pr-4">
                 {tx.gatewayRef ? (
-                  <span className="font-mono text-xs text-gray-500">{tx.gatewayRef}</span>
+                  <span className="break-all font-mono text-xs text-gray-500">{tx.gatewayRef}</span>
                 ) : (
                   <span className="text-gray-300">—</span>
                 )}

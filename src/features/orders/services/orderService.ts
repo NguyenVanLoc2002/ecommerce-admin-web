@@ -1,5 +1,7 @@
 import { apiClient } from '@/shared/lib/axios';
 import type { EntityId, PaginatedResponse } from '@/shared/types/api.types';
+import { OrderStatus } from '@/shared/types/enums';
+import { isReturnPolicy } from '@/shared/types/returnPolicy';
 import { cleanParams } from '@/shared/utils/cleanParams';
 import type { Order, OrderItem, OrderSummary, OrderListParams } from '../types/order.types';
 import { normalizeOrderItemMediaList } from '../utils/orderItemImage';
@@ -34,6 +36,13 @@ export const orderService = {
     return normalizeOrder(response);
   },
 
+  async getByCode(code: string, signal?: AbortSignal): Promise<Order> {
+    const response = await apiClient.get<unknown>(`/admin/orders/code/${encodeURIComponent(code)}`, { signal });
+    const order = normalizeOrder(response);
+    if (!order.id || !order.orderCode) throw new Error('Unexpected order lookup response');
+    return order;
+  },
+
   confirm: (id: EntityId) =>
     apiClient.post<Order>(`/admin/orders/${id}/confirm`),
 
@@ -54,22 +63,47 @@ export const orderService = {
 
   async getCancellation(id: EntityId): Promise<CancellationOperation | null> {
     const response = await apiClient.get<unknown>(`/admin/orders/${id}/cancellation`);
-    if (response == null) return null;
-    const record = toRecord(response);
-    return {
-      id: asString(record.id),
-      orderId: asString(record.orderId),
-      orderCode: asString(record.orderCode),
-      shipmentId: asNullableString(record.shipmentId),
-      idempotencyKey: asString(record.idempotencyKey),
-      status: asString(record.status) as CancellationOperation['status'],
-      orderStatus: asString(record.orderStatus) as Order['status'],
-      lastErrorCode: asNullableString(record.lastErrorCode),
-      requestedAt: asNullableString(record.requestedAt),
-      completedAt: asNullableString(record.completedAt),
-    };
+    return decodeCancellation(response, id);
   },
 };
+
+function isCancellationStatus(value: unknown): value is CancellationOperation['status'] {
+  return value === 'PENDING' || value === 'UNKNOWN' || value === 'CONFIRMED' || value === 'REJECTED';
+}
+
+function isOrderStatus(value: unknown): value is Order['status'] {
+  return Object.values(OrderStatus).some((status) => status === value);
+}
+
+function decodeCancellation(response: unknown, orderId: EntityId): CancellationOperation | null {
+  // Jackson omits data for a successful null. Axios therefore returns the intact
+  // HTTP response instead of the unwrapped payload it returns for an operation.
+  const transport = toRecord(response);
+  const envelope = transport.status === 200 ? toRecord(transport.data) : {};
+  const payload = envelope.success === true && (envelope.code === undefined || envelope.code === 'SUCCESS')
+    ? envelope.data ?? null
+    : response;
+  if (payload === null) return null;
+
+  const record = toRecord(payload);
+  const { id, orderCode, idempotencyKey, status, orderStatus } = record;
+  const optionalStrings = [record.shipmentId, record.lastErrorCode, record.requestedAt, record.completedAt];
+  if (typeof id !== 'string' || !id.trim() || typeof orderCode !== 'string' || !orderCode.trim()
+      || typeof idempotencyKey !== 'string' || !idempotencyKey.trim()
+      || typeof record.orderId !== 'string' || record.orderId.toLowerCase() !== orderId.toLowerCase()
+      || !isCancellationStatus(status) || !isOrderStatus(orderStatus)
+      || optionalStrings.some((value) => value != null && typeof value !== 'string')) {
+    throw new Error('Unexpected order cancellation response');
+  }
+
+  return {
+    id, orderId: record.orderId, orderCode, idempotencyKey, status, orderStatus,
+    shipmentId: asNullableString(record.shipmentId),
+    lastErrorCode: asNullableString(record.lastErrorCode),
+    requestedAt: asNullableString(record.requestedAt),
+    completedAt: asNullableString(record.completedAt),
+  };
+}
 
 function sanitizeOrderParams(params: OrderListParams) {
   return cleanParams({
@@ -104,6 +138,7 @@ function normalizeOrderSummary(input: unknown): OrderSummary {
     paymentStatus: asNullableString(record.paymentStatus) as OrderSummary['paymentStatus'],
     paymentMethod: asNullableString(record.paymentMethod) as OrderSummary['paymentMethod'],
     shipmentStatus: asNullableString(record.shipmentStatus),
+    shipmentCreationEligible: record.shipmentCreationEligible === true,
     carrier: asNullableString(record.carrier),
     trackingNumber: asNullableString(record.trackingNumber),
     attention: asNullableString(record.attention),
@@ -115,6 +150,7 @@ function normalizeOrderSummary(input: unknown): OrderSummary {
 
 function normalizeOrder(input: unknown): Order {
   const record = toRecord(input);
+  const fulfillment = toRecord(record.adminFulfillment);
   const snapshot = toRecord(record.freeShippingSnapshot);
   const policyRevision = asNumber(snapshot.policyRevision);
   const threshold = asNumber(snapshot.threshold);
@@ -136,6 +172,13 @@ function normalizeOrder(input: unknown): Order {
     status: asString(record.status) as Order['status'],
     paymentMethod: asString(record.paymentMethod) as Order['paymentMethod'],
     paymentStatus: asNullableString(record.paymentStatus) as Order['paymentStatus'],
+    adminFulfillment: typeof fulfillment.shipmentCreationEligible === 'boolean' ? {
+      shipmentStatus: asNullableString(fulfillment.shipmentStatus),
+      cancellationStatus: isCancellationStatus(fulfillment.cancellationStatus) ? fulfillment.cancellationStatus : null,
+      shipmentCreationEligible: fulfillment.shipmentCreationEligible,
+      attention: asNullableString(fulfillment.attention),
+      attentionReason: asNullableString(fulfillment.attentionReason),
+    } : null,
     receiverName: asString(record.receiverName),
     receiverPhone: asString(record.receiverPhone),
     shippingStreet: asString(record.shippingStreet),
@@ -174,6 +217,8 @@ function normalizeOrderItem(input: unknown): OrderItem {
   return {
     id: asString(record.id),
     variantId: asString(record.variantId ?? variant.id),
+    productId: asNullableString(record.productId) ?? undefined,
+    returnPolicySnapshot: isReturnPolicy(record.returnPolicySnapshot) ? record.returnPolicySnapshot : undefined,
     productName: asString(record.productName ?? product.name),
     variantName: asString(record.variantName ?? variant.variantName ?? variant.name),
     sku: asString(record.sku ?? variant.sku),
@@ -220,7 +265,7 @@ function normalizeOrderItem(input: unknown): OrderItem {
     unitPrice,
     salePrice: asNullableNumber(record.salePrice),
     quantity,
-    lineTotal: asNumber(record.lineTotal) ?? unitPrice * quantity,
+    lineTotal: asNumber(record.lineTotal),
     discountAmount: asNumber(record.discountAmount) ?? 0,
   };
 }

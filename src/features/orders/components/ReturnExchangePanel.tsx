@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { Button } from '@/shared/components/ui/Button';
 import { queryKeys } from '@/constants/queryKeys';
+import { AppError } from '@/shared/types/api.types';
+import { formatDateTime } from '@/shared/utils/formatDate';
+import { returnError, returnLineName, type ReturnOrderItemSnapshot } from './returnDisplay';
 import { routes } from '@/constants/routes';
 import {
   submitReturnExchange, type ExchangeSelection, type ReturnDetail,
@@ -11,15 +14,32 @@ import {
 
 const uuidPattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 
-export function ReturnExchangePanel({ detail }: { detail: ReturnDetail }) {
+const exchangeLabels: Record<string, string> = {
+  PRICE_REVIEW_REQUIRED: 'Cần đối chiếu giá',
+  DIFFERENT_PRICE: 'Khác giá',
+  WAITING_CUSTOMER_CHOICE: 'Chờ khách lựa chọn',
+  RESERVED: 'Đã giữ hàng',
+  HOLD_EXPIRED: 'Giữ hàng đã hết hạn',
+  REPLACEMENT_CREATED: 'Đã tạo đơn thay thế',
+  CANCELLED: 'Đã hủy',
+};
+
+export function ReturnExchangePanel({ detail, canWrite, canReadOrder, snapshots, onForbidden }: {
+  detail: ReturnDetail; canWrite: boolean; canReadOrder: boolean;
+  snapshots: ReadonlyMap<string, ReturnOrderItemSnapshot>;
+  onForbidden: () => void;
+}) {
   const { request, inspection, refund } = detail;
   const exchanges = detail.exchanges ?? [];
   const { confirm } = useConfirmDialog();
   const queryClient = useQueryClient();
+  const inFlight = useRef(false);
+  const [checking, setChecking] = useState(false);
   const [selectedItem, setSelectedItem] = useState('');
   const attempt = useRef<{ fingerprint: string; key: string }>();
   const mutation = useMutation({
     mutationFn: (operation: Parameters<typeof submitReturnExchange>[1]) => submitReturnExchange(request, operation),
+    onError: (error) => { if (error instanceof AppError && error.code === 'FORBIDDEN') onForbidden(); },
     onSuccess: () => { attempt.current = undefined; },
     onSettled: async () => {
       await Promise.all([
@@ -31,7 +51,7 @@ export function ReturnExchangePanel({ detail }: { detail: ReturnDetail }) {
     },
   });
 
-  const canReserve = !refund && request.reason !== 'MISSING_ITEM'
+  const canReserve = canWrite && !refund && request.reason !== 'MISSING_ITEM'
     && (request.status === 'APPROVED' || request.status === 'INSPECTED');
   const lines = request.status === 'INSPECTED'
     ? (inspection?.items ?? []).map((line) => ({
@@ -49,7 +69,7 @@ export function ReturnExchangePanel({ detail }: { detail: ReturnDetail }) {
 
   function reserve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || mutation.isPending) return;
+    if (!canReserve || !selected || mutation.isPending || inFlight.current) return;
     const form = new FormData(event.currentTarget);
     const quantity = Number(form.get('quantity'));
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > selected.quantity) return;
@@ -65,46 +85,52 @@ export function ReturnExchangePanel({ detail }: { detail: ReturnDetail }) {
     if (attempt.current?.fingerprint !== fingerprint) {
       attempt.current = { fingerprint, key: crypto.randomUUID() };
     }
-    mutation.mutate({ action: 'reserve', selection, key: attempt.current.key });
+    void review({ action: 'reserve', selection, key: attempt.current.key },
+      'Yêu cầu giữ hàng đổi?', `Số lượng: ${quantity}. Backend sẽ kiểm tra điều kiện và giữ tồn nếu đủ điều kiện.`);
   }
 
-  async function cancel(exchangeId: string) {
-    if (mutation.isPending) return;
-    const accepted = await confirm({
-      title: 'Cancel exchange?',
-      description: 'Any stock held for this exchange will be released.',
-      confirmLabel: 'Cancel exchange',
-      variant: 'destructive',
-    });
-    if (accepted) mutation.mutate({ action: 'cancel', exchangeId });
+  async function review(operation: Parameters<typeof submitReturnExchange>[1], title: string, description: string) {
+    if (!canWrite || mutation.isPending || inFlight.current) return;
+    inFlight.current = true;
+    setChecking(true);
+    try {
+      const accepted = await confirm({ title, description, confirmLabel: 'Xác nhận',
+        variant: operation.action === 'cancel' ? 'destructive' : 'default' });
+      if (accepted) await mutation.mutateAsync(operation).catch(() => undefined);
+    } finally {
+      inFlight.current = false;
+      setChecking(false);
+    }
   }
-
   if (!canReserve && !exchanges.length) return null;
 
   return (
-    <section className="space-y-3 border-t border-gray-200 pt-3" aria-label="Exchange">
-      <h4 className="font-medium">Exchange</h4>
+    <section className="space-y-3 border-t border-gray-200 pt-3" aria-label="Đổi hàng">
+      <h4 className="font-medium">Đổi hàng</h4>
       <ul className="space-y-3">
         {exchanges.map((exchange) => (
           <li key={exchange.id} className="space-y-2 rounded border border-gray-200 p-3">
-            <p>{exchange.status.replace(/_/g, ' ')} · Quantity {exchange.quantity}</p>
-            <p className="break-all text-sm">Variant {exchange.variantId}</p>
+            <p>{exchangeLabels[exchange.status] ?? 'Chưa xác định trạng thái'} · Số lượng {exchange.quantity}</p>
+            <p className="break-all text-sm">Biến thể {exchange.variantId}</p>
             {exchange.status === 'RESERVED' && exchange.expiresAt && (
-              <p className="text-sm">Hold expires {exchange.expiresAt.replace('T', ' ').replace(/Z$/, '')} UTC</p>
+              <p className="text-sm">Hạn giữ đến {formatDateTime(exchange.expiresAt)}</p>
             )}
-            {exchange.replacementOrderId && (
+            {canReadOrder && exchange.replacementOrderId && (
               <Link className="text-primary-700 underline" to={routes.orders.detail(exchange.replacementOrderId)}>
-                Open replacement order
+                Mở đơn thay thế
               </Link>
             )}
             <div className="flex flex-wrap gap-2">
-              {request.status === 'INSPECTED' && exchange.status === 'RESERVED' && (
-                <Button disabled={mutation.isPending} onClick={() =>
-                  mutation.mutate({ action: 'replacement', exchangeId: exchange.id })}>Create replacement</Button>
+              {canWrite && request.status === 'INSPECTED' && exchange.status === 'RESERVED' && (
+                <Button disabled={mutation.isPending || checking} onClick={() =>
+                  void review({ action: 'replacement', exchangeId: exchange.id }, 'Tạo đơn thay thế?',
+                    'Kiểm tra lượt giữ trước khi tạo đơn. Backend sẽ ghi nhận kết quả thực tế.')}>Tạo đơn thay thế</Button>
               )}
-              {exchange.status !== 'CANCELLED' && exchange.status !== 'REPLACEMENT_CREATED' && (
-                <Button variant="secondary" disabled={mutation.isPending} onClick={() => void cancel(exchange.id)}>
-                  Cancel exchange
+              {canWrite && exchange.status !== 'CANCELLED' && exchange.status !== 'REPLACEMENT_CREATED' && (
+                <Button variant="secondary" disabled={mutation.isPending || checking} onClick={() => void review(
+                  { action: 'cancel', exchangeId: exchange.id }, 'Hủy lượt đổi?',
+                  'Hàng đang được giữ cho lượt đổi này sẽ được nhả.') }>
+                  Hủy lượt đổi
                 </Button>
               )}
             </div>
@@ -113,32 +139,37 @@ export function ReturnExchangePanel({ detail }: { detail: ReturnDetail }) {
       </ul>
       {canReserve && selected && (
         <form className="space-y-3" onSubmit={reserve}>
-          <fieldset className="space-y-2" disabled={mutation.isPending}>
-            <label className="block">Returned item
-              <select className="ml-2 rounded border p-1" value={selected.orderItemId} onChange={(event) => setSelectedItem(event.target.value)}>
-                {available.map((line) => <option key={line.orderItemId} value={line.orderItemId}>{line.orderItemId}</option>)}
+          <fieldset className="space-y-2" disabled={mutation.isPending || checking}>
+            <label className="block">Sản phẩm trả
+              <select className="block w-full min-w-0 rounded border p-1" value={selected.orderItemId} onChange={(event) => setSelectedItem(event.target.value)}>
+                {available.map((line, index) => {
+                  const snapshot = snapshots.get(line.orderItemId);
+                  return <option key={line.orderItemId} value={line.orderItemId}>
+                    {returnLineName(snapshot, index)}{snapshot?.sku ? ` · ${snapshot.sku}` : ''}
+                  </option>;
+                })}
               </select>
             </label>
-            <label className="block">Replacement variant ID
-              <input className="ml-2 rounded border p-1" name="variantId" pattern={uuidPattern} required />
+            <label className="block">ID biến thể thay thế
+              <input className="block w-full rounded border p-1" name="variantId" pattern={uuidPattern} required />
             </label>
-            <label className="block">Warehouse ID
-              <input className="ml-2 rounded border p-1" name="warehouseId" pattern={uuidPattern} required />
+            <label className="block">ID kho
+              <input className="block w-full rounded border p-1" name="warehouseId" pattern={uuidPattern} required />
             </label>
-            <label className="block">Quantity (max {selected.quantity})
+            <label className="block">Số lượng (tối đa {selected.quantity})
               <input key={selected.orderItemId} className="ml-2 w-20 rounded border p-1"
                 name="quantity" type="number" min={1} max={selected.quantity} defaultValue={1} required />
             </label>
-            <label className="block">Historical price evidence (optional)
-              <input className="ml-2 rounded border p-1" name="priceEvidence" maxLength={500} />
+            <label className="block">Bằng chứng giá lúc mua (không bắt buộc)
+              <input className="block w-full rounded border p-1" name="priceEvidence" maxLength={500} />
             </label>
-            <Button type="submit">Request exchange reservation</Button>
+            <Button type="submit">Xem lại và yêu cầu giữ hàng</Button>
           </fieldset>
         </form>
       )}
-      {mutation.isPending && <p role="status">Saving exchange operation…</p>}
-      {mutation.isSuccess && <p role="status">Exchange status: {mutation.data.status.replace(/_/g, ' ')}</p>}
-      {mutation.isError && <p role="alert">{mutation.error.message}</p>}
+      {mutation.isPending && <p role="status">Đang xử lý lượt đổi…</p>}
+      {mutation.isSuccess && <p role="status">Trạng thái đổi: {exchangeLabels[mutation.data.status] ?? 'Chưa xác định'}</p>}
+      {mutation.isError && <p role="alert">{returnError(mutation.error)}</p>}
     </section>
   );
 }

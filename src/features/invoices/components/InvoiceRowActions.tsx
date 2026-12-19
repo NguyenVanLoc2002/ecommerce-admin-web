@@ -17,8 +17,8 @@ export function InvoiceRowActions({ invoice }: InvoiceRowActionsProps) {
         variant="ghost"
         size="icon-sm"
         onClick={() => navigate(routes.invoices.detail(invoice.id))}
-        aria-label="View invoice"
-        title="View invoice"
+        aria-label="Xem chi tiết hóa đơn"
+        title="Xem chi tiết hóa đơn"
       >
         <Eye className="h-4 w-4" />
       </Button>

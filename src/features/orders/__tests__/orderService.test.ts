@@ -34,6 +34,50 @@ describe('orderService', () => {
     getMock.mockReset();
   });
 
+  const cancellation = {
+    id: 'operation-1',
+    orderId: 'order-1',
+    orderCode: 'ORD-1',
+    status: 'UNKNOWN',
+    orderStatus: 'PROCESSING',
+    idempotencyKey: 'request-1',
+  };
+
+  it.each([
+    { status: 200, data: { success: true, code: 'SUCCESS', message: 'Request processed successfully' } },
+    { status: 200, data: { success: true, data: null } },
+    null,
+  ])('returns null for an explicitly successful empty cancellation', async (response) => {
+    getMock.mockResolvedValue(response);
+    await expect(orderService.getCancellation('order-1')).resolves.toBeNull();
+    expect(getMock).toHaveBeenCalledWith('/admin/orders/order-1/cancellation');
+  });
+
+  it('retains and validates a live cancellation operation', async () => {
+    getMock.mockResolvedValue(cancellation);
+    await expect(orderService.getCancellation('order-1')).resolves.toEqual({
+      ...cancellation, shipmentId: null, lastErrorCode: null, requestedAt: null, completedAt: null,
+    });
+  });
+
+  it.each([
+    undefined,
+    { status: 500, data: { success: true } },
+    { status: 200, data: { success: false, code: 'FORBIDDEN' } },
+    { status: 200, data: { success: true, data: {} } },
+    { ...cancellation, status: 'UNRECOGNIZED' },
+    { ...cancellation, orderId: 'wrong-order' },
+  ])('fails closed on an ambiguous or invalid cancellation result', async (response) => {
+    getMock.mockResolvedValue(response);
+    await expect(orderService.getCancellation('order-1')).rejects.toThrow('Unexpected order cancellation response');
+  });
+
+  it('does not convert a transport rejection into the absence of a cancellation', async () => {
+    const failure = new Error('HTTP unavailable');
+    getMock.mockRejectedValue(failure);
+    await expect(orderService.getCancellation('order-1')).rejects.toBe(failure);
+  });
+
   it('normalizes productImageUrl from order detail items', async () => {
     getMock.mockResolvedValue({
       id: 'order-1',
@@ -87,6 +131,18 @@ describe('orderService', () => {
     expect(order.currentCustomerEmail).toBe('current@example.com');
     expect(order.currentCustomerProfileAvailable).toBe(true);
     expect(getOrderItemImage(order.items[0])).toBe('http://localhost:3000/uploads/products/cotton-tee.jpg');
+  });
+
+  it('retains the returned policy snapshot and does not reconstruct absent historical money', async () => {
+    getMock.mockResolvedValue({ items: [{
+      id: 'historical-item', productId: 'product-on-order', variantId: 'variant-on-order',
+      returnPolicySnapshot: 'STANDARD', unitPrice: 90000, quantity: 2,
+    }] });
+
+    const order = await orderService.getById('historic');
+    expect(order.items[0]).toMatchObject({
+      productId: 'product-on-order', returnPolicySnapshot: 'STANDARD', lineTotal: null,
+    });
   });
 
   it('keeps legacy snapshot absence distinct from current profile data in the admin list', async () => {

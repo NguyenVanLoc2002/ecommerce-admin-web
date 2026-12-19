@@ -25,7 +25,7 @@ function Screen() {
     queryKey: queryKeys.orders.returnDetail(request.id),
     enabled: false,
   });
-  return data?.refund ? <ReturnRefundSettlement entry={request} refund={data.refund} /> : null;
+  return data?.refund ? <ReturnRefundSettlement entry={request} refund={data.refund} canWrite canReadPayment /> : null;
 }
 
 describe('Return refund settlement', () => {
@@ -77,10 +77,10 @@ describe('Return refund settlement', () => {
     post.mockResolvedValueOnce(refund).mockResolvedValueOnce({ ...refund, status: 'COMPLETED' });
     await render(refund, 'admin@example.test');
     await submit('PP-REFUND');
-    await vi.waitFor(() => expect(container.textContent).toContain('no completed result'));
-    expect(container.textContent).not.toContain('Refund confirmed.');
+    await vi.waitFor(() => expect(container.textContent).toContain('chưa trả kết quả hoàn tất'));
+    expect(container.textContent).not.toContain('Đã xác nhận hoàn tiền.');
     await submit('PP-REFUND');
-    await vi.waitFor(() => expect(container.textContent).toContain('Refund confirmed.'));
+    await vi.waitFor(() => expect(container.textContent).toContain('Đã xác nhận hoàn tiền.'));
     expect(post).toHaveBeenCalledWith('/admin/orders/order-1/returns/return-1/refund/paypal/verify',
       { reference: 'PP-REFUND' });
   });
@@ -92,13 +92,13 @@ describe('Return refund settlement', () => {
     post.mockResolvedValueOnce(processing).mockResolvedValueOnce({ ...processing, status: 'COMPLETED' });
     await render(refund, 'maker@example.test');
     await submit('TRANSFER-1');
-    await vi.waitFor(() => expect(container.textContent).toContain('A different Admin must confirm'));
-    expect(container.textContent).not.toContain('Review and confirm transfer');
+    await vi.waitFor(() => expect(container.textContent).toContain('Một quản trị viên khác phải xác nhận'));
+    expect(container.textContent).not.toContain('Xem lại và xác nhận chuyển khoản');
     await render(processing, 'checker@example.test');
-    const button = [...container.querySelectorAll('button')].find((element) => element.textContent === 'Review and confirm transfer');
+    const button = [...container.querySelectorAll('button')].find((element) => element.textContent === 'Xem lại và xác nhận chuyển khoản');
     if (!button) throw new Error('Expected checker confirmation');
     await act(() => Promise.resolve(button.click()));
-    await vi.waitFor(() => expect(container.textContent).toContain('Refund confirmed.'));
+    await vi.waitFor(() => expect(container.textContent).toContain('Đã xác nhận hoàn tiền.'));
     expect(post).toHaveBeenNthCalledWith(1, '/admin/orders/order-1/returns/return-1/refund/cod/evidence',
       { reference: 'TRANSFER-1' });
     expect(post).toHaveBeenNthCalledWith(2, '/admin/orders/order-1/returns/return-1/refund/cod/confirm', undefined);

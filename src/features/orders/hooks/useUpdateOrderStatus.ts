@@ -20,6 +20,8 @@ export function useOrderAction(orderId: string) {
     onSuccess: (_result, request) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.lists() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.orders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.shipments.orderReference(orderId) });
       if (request.action === 'cancel') {
         void queryClient.invalidateQueries({ queryKey: ['orders', orderId, 'cancellation'] });
       }

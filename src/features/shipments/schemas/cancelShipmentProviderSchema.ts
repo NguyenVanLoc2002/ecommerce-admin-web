@@ -1,7 +1,7 @@
-import { z, zodRequiredString } from '@/shared/lib/zod';
+import { z } from '@/shared/lib/zod';
 
 export const cancelShipmentProviderSchema = z.object({
-  reason: zodRequiredString('Cancellation reason').max(500, 'Reason must be at most 500 characters'),
+  reason: z.string().trim().min(1, 'Nhập lý do hủy').max(500, 'Lý do không được vượt quá 500 ký tự'),
 });
 
 export type CancelShipmentProviderFormValues = z.infer<typeof cancelShipmentProviderSchema>;

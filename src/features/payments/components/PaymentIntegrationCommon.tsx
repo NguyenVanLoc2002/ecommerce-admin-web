@@ -80,10 +80,10 @@ export function SecretStatusCard({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-gray-800">{label}</p>
-          <p className="mt-1 text-xs text-gray-500">Actual values are never shown in the admin UI.</p>
+          <p className="mt-1 text-xs text-gray-500">Giao diện quản trị không hiển thị giá trị đã lưu.</p>
         </div>
         <Badge variant={configured ? 'success' : 'default'}>
-          {configured ? 'Configured' : 'Not configured'}
+          {configured ? 'Đã cấu hình' : 'Chưa cấu hình'}
         </Badge>
       </div>
     </div>
@@ -99,9 +99,9 @@ export function ProviderStateBadges({
 }) {
   return (
     <>
-      <Badge variant={enabled ? 'success' : 'default'}>{enabled ? 'Enabled' : 'Disabled'}</Badge>
+      <Badge variant={enabled ? 'success' : 'default'}>{enabled ? 'Đang bật' : 'Đang tắt'}</Badge>
       <Badge variant={managedInDatabase ? 'primary' : 'warning'}>
-        {managedInDatabase ? 'DB managed' : 'Env fallback'}
+        {managedInDatabase ? 'Cấu hình trong cơ sở dữ liệu' : 'Dùng biến môi trường'}
       </Badge>
     </>
   );

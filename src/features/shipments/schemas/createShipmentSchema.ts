@@ -12,10 +12,10 @@ const optionalMoneyInput = z
 
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed >= 0;
-  }, 'Amount must be 0 or greater');
+  }, 'Số tiền phải lớn hơn hoặc bằng 0');
 
 export const createShipmentSchema = z.object({
-  orderId: z.string().min(1, 'Order ID is required'),
+  orderId: z.string().min(1, 'Nhập ID đơn hàng'),
   carrierMode: z.enum(['orderSnapshot', 'configured', 'manual']),
   carrierId: z
     .string()
@@ -24,13 +24,13 @@ export const createShipmentSchema = z.object({
     .transform((value) => value?.trim() || null),
   carrier: z
     .string()
-    .max(100, 'Carrier name must be at most 100 characters')
+    .max(100, 'Tên hãng không được vượt quá 100 ký tự')
     .nullable()
     .optional()
     .transform((v) => v?.trim() || null),
   trackingNumber: z
     .string()
-    .max(100, 'Tracking code must be at most 100 characters')
+    .max(100, 'Mã theo dõi không được vượt quá 100 ký tự')
     .nullable()
     .optional()
     .transform((v) => v?.trim() || null),
@@ -51,11 +51,11 @@ export const createShipmentSchema = z.object({
     'COST_CHANGE',
     'OTHER',
   ]).nullable().optional(),
-  overrideNote: z.string().max(500, 'Override note must be at most 500 characters')
+  overrideNote: z.string().max(500, 'Chi tiết lý do không được vượt quá 500 ký tự')
     .nullable().optional().transform((v) => v?.trim() || null),
   notes: z
     .string()
-    .max(500, 'Notes must be at most 500 characters')
+    .max(500, 'Ghi chú không được vượt quá 500 ký tự')
     .nullable()
     .optional()
     .transform((v) => v?.trim() || null),
@@ -63,7 +63,7 @@ export const createShipmentSchema = z.object({
   if (values.carrierMode === 'configured' && !values.carrierId) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Carrier selection is required',
+      message: 'Chọn hãng vận chuyển',
       path: ['carrierId'],
     });
   }
@@ -71,7 +71,7 @@ export const createShipmentSchema = z.object({
   if (values.carrierMode === 'manual' && !values.carrier) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Carrier name is required',
+      message: 'Nhập tên hãng vận chuyển',
       path: ['carrier'],
     });
   }
@@ -88,14 +88,14 @@ export const createShipmentSchema = z.object({
   if (isOverride && !values.overrideReasonCode) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Select a reason for changing the checkout carrier',
+      message: 'Chọn lý do đổi hãng vận chuyển đã lưu lúc đặt đơn',
       path: ['overrideReasonCode'],
     });
   }
   if (isOverride && values.overrideReasonCode === 'OTHER' && !values.overrideNote) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Add a note when selecting Other',
+      message: 'Nhập chi tiết lý do khi chọn Khác',
       path: ['overrideNote'],
     });
   }

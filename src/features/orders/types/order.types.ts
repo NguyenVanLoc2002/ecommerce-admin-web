@@ -1,3 +1,5 @@
+import type { AdminOrderFulfillment } from '@/shared/utils/orderShipmentEligibility';
+import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
 import type {
   CarrierProviderType,
@@ -9,6 +11,8 @@ import type {
 export interface OrderItem {
   id: EntityId;
   variantId: EntityId;
+  productId?: EntityId;
+  returnPolicySnapshot?: ReturnPolicy;
   productName: string;
   variantName: string;
   sku: string;
@@ -23,7 +27,7 @@ export interface OrderItem {
   unitPrice: number;
   salePrice?: number | null;
   quantity: number;
-  lineTotal: number;
+  lineTotal: number | null;
   discountAmount: number;
 }
 
@@ -49,6 +53,7 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: OrderPaymentStatus | null;
+  adminFulfillment?: AdminOrderFulfillment | null;
   receiverName: string;
   receiverPhone: string;
   shippingStreet: string;
@@ -86,6 +91,7 @@ export interface OrderSummary {
   paymentStatus: OrderPaymentStatus | null;
   paymentMethod: PaymentMethod | null;
   shipmentStatus: string | null;
+  shipmentCreationEligible?: boolean;
   carrier: string | null;
   trackingNumber: string | null;
   attention: string | null;

@@ -13,6 +13,7 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
 // Status on the Order entity's paymentStatus field
 export const OrderPaymentStatus = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
   PENDING: 'PENDING',
   PAID: 'PAID',
   FAILED: 'FAILED',
@@ -37,6 +38,7 @@ export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 export const PaymentMethod = {
   COD: 'COD',
   ONLINE: 'ONLINE',
+  EXCHANGE: 'EXCHANGE',
   MOMO: 'MOMO',
   ZALO_PAY: 'ZALO_PAY',
   VNPAY: 'VNPAY',

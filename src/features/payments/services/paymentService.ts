@@ -6,6 +6,8 @@ import type {
   PaymentSummary,
   PaymentTransaction,
   PaymentListParams,
+  PaymentRefundAudit,
+  PaymentWebhookAudit,
   MomoPaymentIntegration,
   PaypalPaymentIntegration,
   UpdateMomoPaymentIntegrationRequest,
@@ -34,6 +36,36 @@ export const paymentService = {
     return response.map((item) => normalizePaymentTransaction(item, id));
   },
 
+  async getRefundAudit(id: EntityId, signal?: AbortSignal): Promise<PaymentRefundAudit[]> {
+    const rows = await apiClient.get<unknown[]>(`/admin/payments/${id}/refunds`, { signal });
+    return rows.map((item) => {
+      const row = toRecord(item);
+      return {
+        id: asString(row.id),
+        refundCode: asString(row.refundCode),
+        status: asString(row.status),
+        amount: asNumber(row.amount),
+        createdAt: asNullableString(row.createdAt),
+        refundedAt: asNullableString(row.refundedAt),
+      };
+    });
+  },
+
+  async getWebhookAudit(id: EntityId, signal?: AbortSignal): Promise<PaymentWebhookAudit[]> {
+    const rows = await apiClient.get<unknown[]>(`/admin/payments/${id}/webhook-logs`, { signal });
+    return rows.map((item) => {
+      const row = toRecord(item);
+      return {
+        id: asString(row.id),
+        provider: asString(row.provider),
+        status: asString(row.status),
+        signatureValid: typeof row.signatureValid === 'boolean' ? row.signatureValid : null,
+        createdAt: asNullableString(row.createdAt),
+        processedAt: asNullableString(row.processedAt),
+      };
+    });
+  },
+
   getMomoIntegration: () =>
     apiClient.get<MomoPaymentIntegration>('/admin/payments/integration/momo'),
 
@@ -56,11 +88,15 @@ function sanitizePaymentParams(params: PaymentListParams) {
     size: params.size,
     sort: params.sort,
     orderCode: normalizeString(params.orderCode),
-    method: params.method,
+    method: isPaymentFilterMethod(params.method) ? params.method : undefined,
     status: params.status,
     dateFrom: normalizeString(params.dateFrom),
     dateTo: normalizeString(params.dateTo),
   });
+}
+
+export function isPaymentFilterMethod(value: unknown): value is PaymentListParams['method'] & string {
+  return value === 'COD' || value === 'ONLINE' || value === 'EXCHANGE';
 }
 
 function normalizePaymentSummary(input: unknown): PaymentSummary {
@@ -74,7 +110,7 @@ function normalizePaymentSummary(input: unknown): PaymentSummary {
     customer: normalizeCustomer(record),
     method: asString(record.method) as PaymentSummary['method'],
     status: asString(record.status) as PaymentSummary['status'],
-    amount: asNumber(record.amount) ?? 0,
+    amount: asNumber(record.amount),
     paidAt: asNullableString(record.paidAt),
     transactionId: asNullableString(record.transactionId ?? record.providerTxnId),
     createdAt: asString(record.createdAt),
@@ -99,10 +135,11 @@ function normalizePaymentTransaction(input: unknown, paymentId: EntityId): Payme
     id: asString(record.id),
     paymentId: asString(record.paymentId ?? paymentId),
     type: asString(record.type ?? record.method ?? record.transactionCode),
-    amount: asNumber(record.amount) ?? 0,
+    amount: asNumber(record.amount),
     status: asString(record.status),
     gatewayRef: asNullableString(record.gatewayRef ?? record.providerTxnId),
     note: asNullableString(record.note),
+    provider: asNullableString(record.provider),
     referenceType: asNullableString(record.referenceType),
     createdAt: asString(record.createdAt),
   };

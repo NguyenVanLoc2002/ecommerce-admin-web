@@ -43,6 +43,7 @@ const paymentStatusMap: Record<PaymentStatus, { label: string; variant: BadgeVar
 };
 
 const orderPaymentStatusMap: Record<OrderPaymentStatus, { label: string; variant: BadgeVariant }> = {
+  NOT_REQUIRED: { label: 'Không cần thanh toán', variant: 'default' },
   PENDING: { label: 'Pending', variant: 'warning' },
   PAID: { label: 'Paid', variant: 'success' },
   FAILED: { label: 'Failed', variant: 'danger' },

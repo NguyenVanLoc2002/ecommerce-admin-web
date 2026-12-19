@@ -26,8 +26,8 @@ export function decideOrderReturn(entry: OrderReturn, action: ReturnDecision, re
   });
 }
 
-export function listOrderReturns(params: { orderId?: string; status?: ReturnStatus; page: number }) {
-  return apiClient.get<PaginatedResponse<OrderReturn>>('/admin/returns', { params });
+export function listOrderReturns(params: { orderId?: string; status?: ReturnStatus; page: number }, signal?: AbortSignal) {
+  return apiClient.get<PaginatedResponse<OrderReturn>>('/admin/returns', signal ? { params, signal } : { params });
 }
 
 export interface ReturnHandlingLine {
@@ -58,6 +58,7 @@ export interface ReturnRefund {
   status: string;
   amount: number;
   paymentMethod?: string;
+  refundedAt?: string | null;
   settlementReference?: string | null;
   settlementSubmittedBy?: string | null;
 }

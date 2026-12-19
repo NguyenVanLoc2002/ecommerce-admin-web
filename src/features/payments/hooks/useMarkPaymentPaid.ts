@@ -8,6 +8,7 @@ export function useMarkPaymentPaid(paymentId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    retry: false,
     mutationFn: (orderId: string) => paymentService.completeCod(orderId),
     onSuccess: (_payment, orderId) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.payments.lists() });

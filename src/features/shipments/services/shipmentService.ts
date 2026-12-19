@@ -174,6 +174,7 @@ function normalizeShipmentEvent(input: unknown): ShipmentEvent {
     note: asNullableString(record.note ?? record.description),
     createdAt: asString(record.createdAt ?? record.eventTime),
     createdBy: asNullableString(record.createdBy),
+    location: asNullableString(record.location),
   };
 }
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { routes } from '@/constants/routes';
-import { usePermission } from '@/constants/permissions';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import { AppError } from '@/shared/types/api.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
@@ -28,7 +29,10 @@ const DEFAULT_FILTERS: OrderListParams = {
 };
 
 export function OrderListPage() {
-  const canViewReturns = usePermission('orders', 'returns');
+  const permission = useStaffSessionPermissions();
+  const grants = permission.isSuccess && permission.data.active ? permission.data.permissions : [];
+  const canViewReturns = grants.some(({ code, allowed }) => code === 'return.read' && allowed);
+  const canReadCustomers = grants.some(({ code, allowed }) => code === 'customer.read' && allowed);
   const [filters, setFilters, resetFilters] = useTableFilters<OrderListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -38,7 +42,7 @@ export function OrderListPage() {
     keyword: debouncedKeyword || undefined,
   };
 
-  const { data, isLoading, isError, refetch } = useOrders(queryParams);
+  const { data, isLoading, isError, error, refetch } = useOrders(queryParams);
 
   const handleSortChange = (newSort: SortState) => {
     setFilters({ sort: buildSortParam(newSort), page: 0 });
@@ -50,11 +54,11 @@ export function OrderListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
+      <div className="min-w-0 space-y-4 sm:space-y-5">
         <PageHeader
-          title="Orders"
-          actions={canViewReturns ? <Link className="text-primary-700 underline" to={routes.orders.returns}>Return requests</Link> : undefined}
-          description="Search orders and review payment and fulfillment status."
+          title="Đơn hàng"
+          actions={canViewReturns ? <Link className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50" to={routes.orders.returns}>Yêu cầu đổi trả</Link> : undefined}
+          description="Theo dõi trạng thái và việc cần xử lý của từng đơn."
         />
 
         <OrderTable
@@ -67,6 +71,8 @@ export function OrderListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
+          canReadCustomers={canReadCustomers}
+          errorMessage={error instanceof AppError && error.code === 'FORBIDDEN' ? 'Bạn không có quyền xem đơn hàng.' : undefined}
         />
       </div>
 
