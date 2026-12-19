@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { useAuthStore } from '@/shared/stores/authStore';
 import type { Role } from '@/shared/types/auth.types';
 import { routes } from '@/constants/routes';
@@ -82,6 +84,19 @@ export function RoleGuard({ required }: RoleGuardProps) {
   return <Outlet />;
 }
 
+function ReturnQueueGuard() {
+  const permission = useStaffSessionPermissions();
+
+  if (permission.isPending) return <p role="status">Đang kiểm tra quyền đọc đổi trả…</p>;
+  if (permission.isError) {
+    return <ErrorCard message="Không xác minh được quyền đổi trả." onRetry={() => void permission.refetch()} />;
+  }
+  if (!permission.data.active || !permission.data.permissions.some(({ code, allowed }) => code === 'return.read' && allowed)) {
+    return <Navigate to="/403" replace />;
+  }
+  return <Outlet />;
+}
+
 function LegacyCarrierDetailRedirect() {
   const { providerId } = useParams<{ providerId: string }>();
 
@@ -140,6 +155,8 @@ export function Router() {
 
           <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
             <Route path={routes.taxConfiguration} element={<TaxConfigurationPage />} />
+          </Route>
+          <Route element={<ReturnQueueGuard />}>
             <Route path={routes.orders.returns} element={<OrderReturnsPage />} />
           </Route>
           <Route path={routes.orders.list} element={<OrderListPage />} />

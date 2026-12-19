@@ -2,15 +2,17 @@ import { Truck, Hash, Calendar, Clock, CheckCircle2, ExternalLink } from 'lucide
 import { Badge } from '@/shared/components/ui/Badge';
 import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { bookingLabels, carrierProviderLabel, overrideReasonLabels, safeTrackingUrl } from '../utils/shipmentDisplay';
+import { bookingLabels, carrierProviderLabel, overrideReasonLabels, safeTrackingUrl, shipmentBookingNoticeMode, type ShipmentBookingNoticeMode } from '../utils/shipmentDisplay';
 import type { Shipment, ShipmentOrderReference } from '../types/shipment.types';
+import { ShipmentBookingNotice } from './ShipmentBookingNotice';
 
 interface ShipmentInfoCardProps {
   shipment: Shipment;
   order?: ShipmentOrderReference;
+  bookingNoticeMode?: ShipmentBookingNoticeMode;
 }
 
-export function ShipmentInfoCard({ shipment, order }: ShipmentInfoCardProps) {
+export function ShipmentInfoCard({ shipment, order, bookingNoticeMode = shipmentBookingNoticeMode(order?.status, order?.adminFulfillment?.cancellationStatus) }: ShipmentInfoCardProps) {
   const trackingUrl = safeTrackingUrl(shipment.providerTrackingUrl);
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
@@ -69,11 +71,7 @@ export function ShipmentInfoCard({ shipment, order }: ShipmentInfoCardProps) {
             </Badge>
           </Row>
         )}
-        {(shipment.bookingStatus === 'UNKNOWN' || shipment.bookingStatus === 'PENDING') && (
-          <p role="status" className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-800">
-            Chưa xác nhận đặt vận đơn phía hãng. Không tạo vận đơn mới; cần kiểm tra hoặc đối soát với hãng.
-          </p>
-        )}
+        <ShipmentBookingNotice status={shipment.bookingStatus} mode={bookingNoticeMode} />
 
         {trackingUrl && (
           <Row icon={<ExternalLink className="h-4 w-4 text-gray-400" />} label="Liên kết theo dõi">

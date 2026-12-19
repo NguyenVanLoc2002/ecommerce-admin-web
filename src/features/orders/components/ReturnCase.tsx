@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { routes } from '@/constants/routes';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
+import { AppError } from '@/shared/types/api.types';
 import { RETURN_POLICY_LABELS, isReturnPolicy } from '@/shared/types/returnPolicy';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { orderService } from '../services/orderService';
@@ -38,7 +40,15 @@ export function ReturnCase({
     queryKey: queryKeys.orders.returnDetail(entry.id),
     queryFn: () => getReturnDetail(entry),
     retry: false,
+    gcTime: 0,
   });
+
+  const detailDenied = details.error instanceof AppError && details.error.code === 'FORBIDDEN';
+  const orderDenied = original.error instanceof AppError && original.error.code === 'FORBIDDEN';
+
+  useEffect(() => {
+    if (detailDenied || orderDenied) onForbidden();
+  }, [detailDenied, orderDenied, onForbidden]);
 
   if (details.isPending) return <p role="status" className="p-3 text-sm text-muted">Đang tải chi tiết đổi trả…</p>;
   if (details.isError) return <ErrorCard message={returnError(details.error)} onRetry={() => void details.refetch()} />;

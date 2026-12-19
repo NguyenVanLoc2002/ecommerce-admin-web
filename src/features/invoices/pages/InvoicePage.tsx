@@ -15,7 +15,7 @@ import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import {
-  getPhase3AdminErrorMessage,
+  getWave3AdminErrorMessage,
   isConcurrencyErrorCode,
 } from '@/shared/utils/adminPhase3Errors';
 import { VoidInvoiceModal } from '../components/VoidInvoiceModal';
@@ -57,7 +57,7 @@ export function InvoicePage() {
       setStatusModalOpen(false);
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Không thể vô hiệu hóa đơn.'));
+        toast.error(getWave3AdminErrorMessage(error, 'Không thể hủy hiệu lực hóa đơn.'));
 
         if (error.code === 'INVOICE_STATUS_INVALID' || isConcurrencyErrorCode(error.code)) {
           void refetch();

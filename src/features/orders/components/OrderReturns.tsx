@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
@@ -67,6 +67,13 @@ export function OrderReturns({
   const matchingOrder = code && canReadOrder && codeMatch.isSuccess ? codeMatch.data : undefined;
   const returns = useOrderReturns({ orderId: orderId ?? filterOrderId ?? matchingOrder?.id, status, page },
     canRead && (!code || Boolean(matchingOrder?.id)));
+  const { error: readError } = returns;
+  const readDenied = readError instanceof AppError && readError.code === 'FORBIDDEN';
+  const { refetch: recheckPermissions } = permission;
+  const refreshPermissions = useCallback(() => { void recheckPermissions(); }, [recheckPermissions]);
+  useEffect(() => {
+    if (readDenied) refreshPermissions();
+  }, [readDenied, refreshPermissions]);
   const items = returns.isSuccess ? returns.data.items : undefined;
   const [dismissed, setDismissed] = useState<string>();
   const savedSelection = selection?.scope === scopeKey ? selection.entry : undefined;
@@ -82,6 +89,8 @@ export function OrderReturns({
   if (permission.isPending) return <p role="status">Đang kiểm tra quyền đọc đổi trả…</p>;
   if (permission.isError) return <ErrorCard message="Không xác minh được quyền đổi trả." onRetry={() => void permission.refetch()} />;
   if (!canRead) return <p role="status">Bạn không có quyền xem yêu cầu đổi trả.</p>;
+
+  if (readDenied) return <p role="alert">Bạn không còn quyền xem yêu cầu đổi trả.</p>;
 
   // Keep the active profile open if a decision moves it out of a filtered
   // list. The detail query, not the previous list row, drives all actions.
@@ -104,7 +113,7 @@ export function OrderReturns({
       canWrite={canWrite}
       canReadOrder={canReadOrder}
       canReadPayment={canReadPayment}
-      onForbidden={() => void permission.refetch()}
+      onForbidden={refreshPermissions}
     />
   );
 

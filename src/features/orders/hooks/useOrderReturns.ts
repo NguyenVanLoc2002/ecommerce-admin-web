@@ -8,5 +8,6 @@ export function useOrderReturns(params: Parameters<typeof listOrderReturns>[0], 
     queryFn: ({ signal }) => listOrderReturns(params, signal),
     enabled,
     retry: false,
+    gcTime: 0,
   });
 }

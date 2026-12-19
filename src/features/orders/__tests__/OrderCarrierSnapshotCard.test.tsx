@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { OrderCarrierSnapshotCard } from '../components/OrderCarrierSnapshotCard';
 
 describe('OrderCarrierSnapshotCard', () => {
-  it('renders the checkout carrier snapshot when present', () => {
+  it.each(['PROCESSING', 'CANCELLED'] as const)('renders the checkout carrier snapshot for %s', (status) => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
       <OrderCarrierSnapshotCard
@@ -18,7 +18,7 @@ describe('OrderCarrierSnapshotCard', () => {
           currentCustomerName: null,
           currentCustomerEmail: null,
           currentCustomerProfileAvailable: null,
-          status: 'PROCESSING',
+          status,
           adminFulfillment: { shipmentCreationEligible: true },
           paymentMethod: 'COD',
           paymentStatus: 'PENDING',
@@ -51,8 +51,14 @@ describe('OrderCarrierSnapshotCard', () => {
     expect(markup).toContain('Hãng vận chuyển lúc mua');
     expect(markup).toContain('Giao Hang Nhanh');
     expect(markup).toContain('GHN_MAIN');
-    expect(markup).toContain('Tạo vận đơn với hãng lúc mua');
-    expect(markup).not.toContain('disabled=""');
+    if (status === 'CANCELLED') {
+      expect(markup).toContain('Thông tin hãng lúc mua được giữ để đối chiếu.');
+      expect(markup).toContain('Xem vận đơn liên quan');
+      expect(markup).not.toMatch(/Tạo vận đơn|Tác nghiệp vận đơn|Nếu không chọn hãng khác/);
+    } else {
+      expect(markup).toContain('Tạo vận đơn với hãng lúc mua');
+      expect(markup).not.toContain('disabled=""');
+    }
   });
 
   it('disables shipment creation until the order is eligible', () => {

@@ -5,12 +5,21 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { SkeletonTimeline } from '@/shared/components/feedback/Skeleton';
 import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { shipmentStatusLabels } from '../utils/shipmentDisplay';
+import type { OrderStatus } from '@/shared/types/enums';
+import type { CancellationOperation } from '../types/shipment.types';
+import { shipmentBookingNoticeMode, shipmentStatusLabels } from '../utils/shipmentDisplay';
 import { useShipmentByOrder } from '../hooks/useShipmentByOrder';
+import { ShipmentBookingNotice } from './ShipmentBookingNotice';
 import { ShipmentEventTimeline } from './ShipmentEventTimeline';
 
-export function OrderShipmentPanel({ orderId, shippingFee }: { orderId: string; shippingFee: number }) {
+export function OrderShipmentPanel({ orderId, shippingFee, orderStatus, cancellationStatus }: {
+  orderId: string;
+  shippingFee: number;
+  orderStatus: OrderStatus;
+  cancellationStatus?: CancellationOperation['status'] | null;
+}) {
   const { data: shipment, isLoading, isError, refetch } = useShipmentByOrder(orderId);
+  const bookingMode = shipmentBookingNoticeMode(orderStatus, cancellationStatus);
 
   if (isLoading) return <SkeletonTimeline items={3} />;
   if (isError) return <ErrorCard onRetry={() => void refetch()} />;
@@ -39,21 +48,17 @@ export function OrderShipmentPanel({ orderId, shippingFee }: { orderId: string; 
           className="text-xs font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           to={routes.shipments.detail(shipment.id)}
         >
-          {shipment.status === 'FAILED' || shipment.status === 'RETURNED'
+          {bookingMode === 'history' ? 'Xem lịch sử vận đơn' : shipment.status === 'FAILED' || shipment.status === 'RETURNED'
             ? 'Xem sự cố vận chuyển'
             : 'Xem chi tiết vận đơn'}
         </Link>
       </div>
 
-      {shipment.bookingStatus === 'UNKNOWN' || shipment.bookingStatus === 'PENDING' ? (
-        <p className="mt-3 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-800" role="status">
-          {shipment.bookingStatus === 'PENDING'
-            ? 'Đang chờ hãng xác nhận vận đơn. Hãy đối soát vận đơn này trước khi đặt lại.'
-            : 'Chưa xác định được kết quả đặt vận đơn. Hãy đối soát vận đơn này trước khi đặt lại.'}
-        </p>
-      ) : null}
+      {(shipment.bookingStatus === 'UNKNOWN' || shipment.bookingStatus === 'PENDING') && (
+        <div className="mt-3"><ShipmentBookingNotice status={shipment.bookingStatus} mode={bookingMode} /></div>
+      )}
 
-      {shipment.status === 'FAILED' || shipment.status === 'RETURNED' ? (
+      {bookingMode !== 'history' && (shipment.status === 'FAILED' || shipment.status === 'RETURNED') ? (
         <p className="mt-3 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-800" role="status">
           {shipment.status === 'FAILED'
             ? 'Giao hàng thất bại. Hãy xem các mốc vận chuyển và kiểm tra kết quả với hãng.'

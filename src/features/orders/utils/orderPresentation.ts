@@ -44,12 +44,12 @@ const method = {
 } as const;
 
 const attentionMap = {
-  CANCELLATION_REQUIRES_VERIFICATION: { label: 'Cần xác minh kết quả hủy', tone: 'text-warning-800' },
-  REFUND_REQUIRED: { label: 'Cần đối soát và hoàn tiền', tone: 'text-danger-700' },
+  CANCELLATION_REQUIRES_VERIFICATION: { label: 'Cần xác minh kết quả hủy', tone: 'text-warning-800', hint: 'Xác minh kết quả hủy trước khi xử lý giao hàng.' },
+  REFUND_REQUIRED: { label: 'Cần đối soát và hoàn tiền', tone: 'text-danger-700', hint: 'Đơn đã hủy nhưng đã nhận tiền. Hãy đối soát và hoàn tiền.' },
   PAYMENT_FAILED: { label: 'Thanh toán thất bại', tone: 'text-danger-700' },
   DELIVERY_FAILED: { label: 'Giao hàng thất bại', tone: 'text-danger-700' },
   RETURNED_HANDLING: { label: 'Cần xử lý hàng hoàn', tone: 'text-warning-800' },
-  DELIVERED_AWAITING_COMPLETION: { label: 'Đã giao · Chờ hoàn tất', tone: 'text-primary-700' },
+  DELIVERED_AWAITING_COMPLETION: { label: 'Đã giao · Chờ hoàn tất', tone: 'text-primary-700', hint: 'Đơn đã giao và đang chờ hoàn tất.' },
   READY_TO_SHIP: { label: 'Sẵn sàng tạo vận đơn', tone: 'text-primary-700' },
 } as const;
 
@@ -78,8 +78,8 @@ export function visibleOrderAttention(summary?: {
 }
 
 export function orderAttention(code: string) {
-  return get<{ label: string; tone: string }>(attentionMap, code)
-    ?? { label: formatEnumLabel(code), tone: 'text-gray-700' };
+  return get<{ label: string; tone: string; hint?: string }>(attentionMap, code)
+    ?? { label: 'Cần kiểm tra đơn hàng', tone: 'text-gray-700' };
 }
 
 function makeOptions(map: Record<string, Display>) {

@@ -6,6 +6,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { cn } from '@/shared/utils/cn';
 import type { PaymentTransaction } from '../types/payment.types';
+import { paymentTransactionStatusLabel, paymentTransactionTypeLabel } from '../utils/paymentPresentation';
 
 interface TransactionHistoryTableProps {
   transactions: PaymentTransaction[] | undefined;
@@ -23,15 +24,8 @@ const STATUS_STYLES: Record<string, string> = {
   FAILED: 'bg-danger-50 text-danger-700 ring-danger-200',
   ERROR: 'bg-danger-50 text-danger-700 ring-danger-200',
   REFUNDED: 'bg-gray-100 text-gray-700 ring-gray-200',
+  CANCELLED: 'bg-gray-100 text-gray-700 ring-gray-200',
 };
-
-function titleCase(value: string): string {
-  return value
-    .toLowerCase()
-    .split(/[_\s]+/)
-    .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : ''))
-    .join(' ');
-}
 
 function StatusPill({ status }: { status: string }) {
   const key = status.toUpperCase();
@@ -43,7 +37,7 @@ function StatusPill({ status }: { status: string }) {
         style,
       )}
     >
-      {titleCase(status)}
+      {paymentTransactionStatusLabel(key)}
     </span>
   );
 }
@@ -87,7 +81,7 @@ export function TransactionHistoryTable({
           {transactions.map((tx) => (
             <tr key={tx.id}>
               <td className="py-2.5 pr-4 text-sm font-semibold text-gray-800">
-                {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' ? 'Cần xử lý hoàn tiền' : titleCase(tx.type)}
+                {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' ? 'Cần xử lý hoàn tiền' : paymentTransactionTypeLabel(tx.type)}
                 {tx.referenceType === 'LATE_SUCCESS_AFTER_CANCEL' && (
                   <p className="mt-1 text-xs font-normal text-warning-800">
                     Đã nhận tiền sau khi hủy đơn. Đối chiếu giao dịch trước khi xử lý hoàn tiền.

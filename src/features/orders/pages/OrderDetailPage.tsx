@@ -23,6 +23,7 @@ import { OrderItemsTable } from '../components/OrderItemsTable';
 import { OrderPaymentSummary } from '../components/OrderPaymentSummary';
 import { OrderTaxSnapshots } from '@/features/tax/OrderTaxSnapshots';
 import { OrderShipmentPanel } from '@/features/shipments';
+import { shipmentBookingNoticeMode } from '@/features/shipments/utils/shipmentDisplay';
 import { visibleOrderAttention } from '../utils/orderPresentation';
 import { OrderStageBadge } from '../components/OrderStageBadge';
 import { OrderAttention } from '../components/OrderTable';
@@ -64,6 +65,7 @@ export function OrderDetailPage() {
   const { data: order, isLoading, isError, error, refetch } = useOrder(orderId);
   const fulfillment = order?.adminFulfillment;
   const attention = visibleOrderAttention(fulfillment);
+  const shipmentHistory = shipmentBookingNoticeMode(order?.status, fulfillment?.cancellationStatus) === 'history';
   const primaryVariant = order?.items.length === 1 ? order.items[0].variantId : undefined;
   const statusForbidden = error instanceof AppError && error.code === 'FORBIDDEN';
 
@@ -106,7 +108,7 @@ export function OrderDetailPage() {
             <SummaryCell label="Vận đơn">{fulfillment ? <OrderStageBadge kind="shipment" status={fulfillment.shipmentStatus} /> : 'Chưa xác minh được'}</SummaryCell>
             <SummaryCell label="Tổng giá trị đơn hàng"><span className="break-words text-lg font-bold tabular-nums text-primary-700 sm:text-xl">{formatMoney(order.totalAmount)}</span></SummaryCell>
           </dl>
-          {attention && <OrderAttention code={attention} reason={fulfillment?.attentionReason} />}
+          {attention && <OrderAttention code={attention} />}
 
           <OrderActionPanel order={order} refetch={() => { void refetch(); }}
             canWrite={allowed('order.write')} canCancel={allowed('order.write.restricted')}
@@ -116,7 +118,7 @@ export function OrderDetailPage() {
             }}
             relatedActions={canViewShipment || canViewPayments
               ? <>
-                {canViewShipment && <Link className={ACTION_LINK} to={linked(routes.shipments.list, { orderId: order.id })}>Tác nghiệp vận đơn</Link>}
+                {canViewShipment && <Link className={ACTION_LINK} to={linked(routes.shipments.list, { orderId: order.id })}>{shipmentHistory ? 'Xem vận đơn liên quan' : 'Tác nghiệp vận đơn'}</Link>}
                 {canViewPayments && <Link className={ACTION_LINK} to={linked(routes.payments.list, { orderCode: order.orderCode })}>Xem thanh toán</Link>}
               </> : undefined}
           />
@@ -140,7 +142,8 @@ export function OrderDetailPage() {
                 canReadProducts={canViewProduct} canReadInventory={canViewStock} />
               <OrderPaymentSummary paymentMethod={order.paymentMethod} paymentStatus={order.paymentStatus}
                 totalAmount={order.totalAmount} orderCode={order.orderCode} canReadPayments={canViewPayments} />
-              {canViewShipment && <OrderShipmentPanel orderId={order.id} shippingFee={order.shippingFee} />}
+              {canViewShipment && <OrderShipmentPanel orderId={order.id} shippingFee={order.shippingFee}
+                orderStatus={order.status} cancellationStatus={fulfillment?.cancellationStatus} />}
             </div>
             <div className="min-w-0 space-y-4">
               <Section title="Khách hàng lúc mua">

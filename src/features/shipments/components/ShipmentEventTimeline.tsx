@@ -13,7 +13,7 @@ import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import type { ShipmentStatus } from '@/shared/types/enums';
-import { shipmentStatusLabels } from '../utils/shipmentDisplay';
+import { shipmentEventNoteLabel, shipmentStatusLabels } from '../utils/shipmentDisplay';
 import type { ShipmentEvent } from '../types/shipment.types';
 
 type EventStyle = {
@@ -139,7 +139,7 @@ export function ShipmentEventTimeline({
                     </div>
                     {event.location && <p className="mt-0.5 break-words text-xs text-gray-500">{event.location}</p>}
                     {event.note && (
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-600">{event.note}</p>
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-600">{shipmentEventNoteLabel(event.note)}</p>
                     )}
                     {event.createdBy && (
                       <p className="mt-0.5 text-xs text-gray-400">Ghi bởi {event.createdBy}</p>

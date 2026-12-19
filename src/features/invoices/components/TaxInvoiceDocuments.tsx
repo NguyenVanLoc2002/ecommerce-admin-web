@@ -25,8 +25,8 @@ type Preparation = {
 const fieldClass = 'block w-full rounded-md border border-gray-300 p-2 text-sm';
 const errorText = (error: unknown) => {
   if (error instanceof AppError && error.code === 'NOT_FOUND') return 'Chưa có bản ghi thuế chính thức của hóa đơn này.';
-  if (error instanceof AppError && error.code !== 'FORBIDDEN') return error.message;
-  return 'Không thể truy cập dữ liệu kế toán. Kiểm tra quyền truy cập hoặc thử lại.';
+  if (error instanceof AppError && error.code === 'FORBIDDEN') return 'Bạn không có quyền truy cập dữ liệu kế toán của hóa đơn này.';
+  return 'Không thể truy cập dữ liệu kế toán. Vui lòng thử lại.';
 };
 
 function saveFile(content: Blob, extension: string, invoiceId: string) {

@@ -16,7 +16,7 @@ import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import {
-  getPhase3AdminErrorMessage,
+  getWave3AdminErrorMessage,
   isConcurrencyErrorCode,
 } from '@/shared/utils/adminPhase3Errors';
 import { CancelShipmentProviderModal } from '../components/CancelShipmentProviderModal';
@@ -34,6 +34,7 @@ import type { CancelShipmentProviderFormValues } from '../schemas/cancelShipment
 import type { CreateShipmentFormValues } from '../schemas/createShipmentSchema';
 import type { UpdateStatusFormValues } from '../schemas/updateStatusSchema';
 import { mapShipmentFormToUpdateRequest } from '../utils/shipmentPayload';
+import { shipmentBookingNoticeMode } from '../utils/shipmentDisplay';
 
 export function ShipmentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -94,7 +95,7 @@ export function ShipmentDetailPage() {
       toast.success('Đã cập nhật trạng thái vận đơn.');
       setStatusModalOpen(false);
     } catch (error) {
-      toast.error(error instanceof AppError ? getPhase3AdminErrorMessage(error, 'Không thể cập nhật trạng thái vận đơn.') : 'Không thể cập nhật trạng thái vận đơn.');
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể cập nhật trạng thái vận đơn.') : 'Không thể cập nhật trạng thái vận đơn.');
       if (error instanceof AppError && (error.code === 'ORDER_STATUS_INVALID' || error.code === 'SHIPMENT_STATUS_INVALID' || isConcurrencyErrorCode(error.code))) void refetch();
     } finally {
       commandRunning.current = false;
@@ -125,14 +126,15 @@ export function ShipmentDetailPage() {
         toast.success('Đã kiểm tra trạng thái vận đơn với hãng.');
       }
     } catch (error) {
-      toast.error(error instanceof AppError ? getPhase3AdminErrorMessage(error, 'Không thể đồng bộ trạng thái từ hãng.') : 'Không thể đồng bộ trạng thái từ hãng.');
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể đồng bộ trạng thái từ hãng.') : 'Không thể đồng bộ trạng thái từ hãng.');
     } finally {
       commandRunning.current = false;
     }
   };
 
   const handleReconcileBooking = async () => {
-    if (!canMaintain || !acquireCommand()) return;
+    const bookingMode = shipmentBookingNoticeMode(order?.status, cancellation?.status ?? order?.adminFulfillment?.cancellationStatus);
+    if (!canMaintain || bookingMode === 'history' || !acquireCommand()) return;
     try {
       const result = await reconcileBooking.mutateAsync();
       if (result.bookingStatus === 'SUCCEEDED') {
@@ -141,7 +143,7 @@ export function ShipmentDetailPage() {
         toast.warning('Chưa có kết quả xác nhận đặt vận đơn. Cần đối soát thêm.');
       }
     } catch (error) {
-      toast.error(error instanceof AppError ? getPhase3AdminErrorMessage(error, 'Không thể đối soát đặt vận đơn.') : 'Không thể đối soát đặt vận đơn.');
+      toast.error(error instanceof AppError ? getWave3AdminErrorMessage(error, 'Không thể đối soát đặt vận đơn.') : 'Không thể đối soát đặt vận đơn.');
     } finally {
       commandRunning.current = false;
     }
@@ -170,7 +172,7 @@ export function ShipmentDetailPage() {
         if (orderId) void cancellationQuery.refetch();
         toast.warning('Chưa xác định kết quả. Kiểm tra lại vận đơn hoặc đơn liên kết, không gửi lại ngay.');
       } else {
-        toast.error(getPhase3AdminErrorMessage(error, 'Không thể yêu cầu hủy phía hãng.'));
+        toast.error(getWave3AdminErrorMessage(error, 'Không thể yêu cầu hủy phía hãng.'));
       }
     } finally {
       commandRunning.current = false;

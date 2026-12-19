@@ -1,5 +1,5 @@
-import type { CarrierProviderType, ShipmentStatus } from '@/shared/types/enums';
-import type { BookingAttemptStatus, CarrierOverrideReason } from '../types/shipment.types';
+import type { CarrierProviderType, OrderStatus, ShipmentStatus } from '@/shared/types/enums';
+import type { BookingAttemptStatus, CancellationOperation, CarrierOverrideReason } from '../types/shipment.types';
 
 export const shipmentStatusLabels: Record<ShipmentStatus, string> = {
   PENDING: 'Chờ lấy hàng',
@@ -31,6 +31,34 @@ export const bookingLabels: Record<BookingAttemptStatus, string> = {
   UNKNOWN: 'Chưa xác định',
   INTERNAL_ONLY: 'Vận chuyển nội bộ',
 };
+
+export type ShipmentBookingNoticeMode = 'active' | 'cancellation-pending' | 'history';
+
+export function shipmentBookingNoticeMode(
+  orderStatus?: OrderStatus,
+  cancellationStatus?: CancellationOperation['status'] | null,
+  cancellationUncertain = false,
+): ShipmentBookingNoticeMode {
+  if (orderStatus === 'CANCELLED' || orderStatus === 'REFUNDED' || cancellationStatus === 'CONFIRMED') return 'history';
+  if (cancellationUncertain || cancellationStatus === 'PENDING' || cancellationStatus === 'UNKNOWN') return 'cancellation-pending';
+  return 'active';
+}
+
+// Translate only known system-generated captions. External and operator notes
+// are display data; leave them as recorded, including any reconciliation codes.
+const generatedShipmentEventNotes: Record<string, string> = {
+  'Carrier booking confirmed.': 'Hãng đã xác nhận đặt vận đơn.',
+  'Manual shipment created. Fulfillment is managed internally.': 'Đã tạo vận đơn thủ công. Đơn được giao nội bộ.',
+  'Shipment cancellation confirmed. Cancellation confirmed internally.': 'Đã xác nhận hủy vận đơn nội bộ.',
+  'Shipment cancellation confirmed. Carrier cancellation confirmed.': 'Hãng đã xác nhận hủy vận đơn.',
+};
+
+export function shipmentEventNoteLabel(note: string) {
+  if (Object.prototype.hasOwnProperty.call(generatedShipmentEventNotes, note)) return generatedShipmentEventNotes[note];
+  const manual = 'Shipment cancellation confirmed. Manual reconciliation: ';
+  if (note.startsWith(manual)) return `Đã xác nhận hủy vận đơn. Đối soát thủ công: ${note.slice(manual.length)}`;
+  return note;
+}
 
 const carrierProviderLabels: Record<CarrierProviderType, string> = {
   MANUAL: 'Thủ công',

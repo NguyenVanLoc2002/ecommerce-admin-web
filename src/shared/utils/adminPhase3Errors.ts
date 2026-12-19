@@ -56,6 +56,14 @@ export function getPhase3AdminErrorMessage(error: AppError, fallbackMessage: str
   return PHASE3_ADMIN_ERROR_MESSAGES[error.code] ?? error.message ?? fallbackMessage;
 }
 
+// Wave 3's dialogs and toasts should not expose untranslated server messages.
+export function getWave3AdminErrorMessage(error: AppError, fallbackMessage: string) {
+  if (error.code === 'FORBIDDEN') return 'Bạn không có quyền thực hiện thao tác này.';
+  if (error.code === 'ORDER_CANNOT_CANCEL') return 'Đơn không còn đủ điều kiện hủy. Hãy tải lại để kiểm tra trạng thái hiện tại.';
+  return Object.prototype.hasOwnProperty.call(PHASE3_ADMIN_ERROR_MESSAGES, error.code)
+    ? PHASE3_ADMIN_ERROR_MESSAGES[error.code] : fallbackMessage;
+}
+
 export function isConcurrencyErrorCode(code?: string) {
   return code !== undefined && CONCURRENCY_ERROR_CODES.has(code);
 }

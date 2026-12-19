@@ -82,4 +82,13 @@ describe('OrderTable density and accessibility', () => {
     expect(allowed).toContain('Khách lúc đặt');
     expect(allowed).not.toContain('Khách hiện tại không được ghi đè lúc đặt');
   });
+
+  it.each([
+    ['CANCELLATION_REQUIRES_VERIFICATION', 'Verify the cancellation outcome before fulfillment', 'Xác minh kết quả hủy trước khi xử lý giao hàng.'],
+    ['DELIVERED_AWAITING_COMPLETION', 'Delivered order is awaiting completion', 'Đơn đã giao và đang chờ hoàn tất.'],
+  ])('localizes the tooltip for %s without displaying the service reason', (attention, attentionReason, hint) => {
+    const markup = renderState(false, false, { ...item, attention, attentionReason });
+    expect(markup).toContain(`title="${hint}"`);
+    expect(markup).not.toContain(attentionReason);
+  });
 });

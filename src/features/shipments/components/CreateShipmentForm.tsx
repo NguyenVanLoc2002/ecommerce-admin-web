@@ -9,7 +9,7 @@ import { Select } from '@/shared/components/ui/Select';
 import { FormField } from '@/shared/components/form/FormField';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { AppError } from '@/shared/types/api.types';
-import { getPhase3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
+import { getWave3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 import { cn } from '@/shared/utils/cn';
 import { carrierProviderLabel, overrideReasonLabels } from '../utils/shipmentDisplay';
 import { Modal } from '@/shared/components/ui/Modal';
@@ -179,7 +179,7 @@ export function CreateShipmentForm({
           return;
         }
 
-        setError('root.server', { message: getPhase3AdminErrorMessage(error, 'Không thể tạo vận đơn.') });
+        setError('root.server', { message: getWave3AdminErrorMessage(error, 'Không thể tạo vận đơn.') });
         return;
       }
 

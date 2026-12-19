@@ -11,7 +11,7 @@ describe('OrderShipmentPanel', () => {
   it('explains that shipment history is unavailable before shipment creation', () => {
     useShipmentByOrderMock.mockReturnValue({ data: null, isLoading: false, isError: false, refetch: vi.fn() });
 
-    const markup = renderToStaticMarkup(<OrderShipmentPanel orderId="order-1" shippingFee={25000} />);
+    const markup = renderToStaticMarkup(<OrderShipmentPanel orderId="order-1" shippingFee={25000} orderStatus="PROCESSING" />);
 
     expect(markup).toContain('Chưa có vận đơn');
     expect(markup).toContain('Các mốc vận chuyển sẽ hiển thị sau khi tạo vận đơn.');
@@ -30,13 +30,13 @@ describe('OrderShipmentPanel', () => {
 
     const markup = renderToStaticMarkup(
       <MemoryRouter>
-        <OrderShipmentPanel orderId="order-1" shippingFee={25000} />
+        <OrderShipmentPanel orderId="order-1" shippingFee={25000} orderStatus="PROCESSING" />
       </MemoryRouter>,
     );
 
     expect(markup).toContain(message);
     expect(markup).toContain('Chờ lấy hàng');
-    expect(markup).toContain('Hãy đối soát vận đơn này trước khi đặt lại.');
+    expect(markup).toContain('Không tạo vận đơn mới khi chưa đối soát với hãng.');
   });
 
   it.each([
@@ -52,7 +52,7 @@ describe('OrderShipmentPanel', () => {
 
     const markup = renderToStaticMarkup(
       <MemoryRouter>
-        <OrderShipmentPanel orderId="order-1" shippingFee={25000} />
+        <OrderShipmentPanel orderId="order-1" shippingFee={25000} orderStatus="SHIPPED" />
       </MemoryRouter>,
     );
 
@@ -60,5 +60,38 @@ describe('OrderShipmentPanel', () => {
     expect(markup).toContain('Xem sự cố vận chuyển');
     expect(markup).toContain('role="status"');
     expect(markup).toContain(message);
+  });
+
+  it.each(['UNKNOWN', 'PENDING'] as const)('shows %s only as historical reconciliation after cancellation', (bookingStatus) => {
+    useShipmentByOrderMock.mockReturnValue({
+      data: { id: 'shipment-1', bookingStatus, status: 'FAILED', events: [], estimatedCarrierCost: null, carrierCost: null },
+      isLoading: false, isError: false,
+    });
+
+    const markup = renderToStaticMarkup(<MemoryRouter>
+      <OrderShipmentPanel orderId="order-1" shippingFee={25000} orderStatus="CANCELLED" cancellationStatus="CONFIRMED" />
+    </MemoryRouter>);
+
+    expect(markup).toContain('Lịch sử đối soát: chưa có xác nhận kết quả đặt vận đơn.');
+    expect(markup).toContain('Xem lịch sử vận đơn');
+    expect(markup).toContain('Giao thất bại');
+    expect(markup).toContain('href="/shipments/shipment-1"');
+    expect(markup).not.toContain('role="status"');
+    expect(markup).not.toContain('đặt lại');
+  });
+
+  it.each(['UNKNOWN', 'PENDING'] as const)('maintains a live warning for a %s cancellation on an active order', (cancellationStatus) => {
+    useShipmentByOrderMock.mockReturnValue({
+      data: { id: 'shipment-1', bookingStatus: 'UNKNOWN', status: 'PENDING', events: [], estimatedCarrierCost: null, carrierCost: null },
+      isLoading: false, isError: false,
+    });
+
+    const markup = renderToStaticMarkup(<MemoryRouter>
+      <OrderShipmentPanel orderId="order-1" shippingFee={25000} orderStatus="PROCESSING" cancellationStatus={cancellationStatus} />
+    </MemoryRouter>);
+
+    expect(markup).toContain('role="status"');
+    expect(markup).toContain('Đang chờ xác minh hủy. Không đặt lại vận đơn.');
+    expect(markup).not.toContain('Lịch sử đối soát:');
   });
 });

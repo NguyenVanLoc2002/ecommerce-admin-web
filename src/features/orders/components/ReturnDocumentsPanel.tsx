@@ -41,7 +41,11 @@ export function ReturnDocumentsPanel({ entry, canWrite, onForbidden }: {
 
   useEffect(() => () => operation.current?.abort(), []);
   const list = useQuery({ queryKey: [...key, page],
-    queryFn: ({ signal }) => listReturnDocuments(entry, page, signal), retry: false });
+    queryFn: ({ signal }) => listReturnDocuments(entry, page, signal), retry: false, gcTime: 0 });
+  const documentsDenied = list.error instanceof AppError && list.error.code === 'FORBIDDEN';
+  useEffect(() => {
+    if (documentsDenied) onForbidden();
+  }, [documentsDenied, onForbidden]);
   const status = useQuery({
     queryKey: [...key, 'upload', upload?.assetId],
     queryFn: ({ signal }) => getReturnDocumentUpload(entry, upload!.assetId, signal),
@@ -51,6 +55,7 @@ export function ReturnDocumentsPanel({ entry, canWrite, onForbidden }: {
         ? 2000 : false
     ),
     retry: false,
+    gcTime: 0,
   });
   const current = status.data ?? upload;
 
@@ -182,7 +187,7 @@ export function ReturnDocumentsPanel({ entry, canWrite, onForbidden }: {
           ))}
         </ul>
       ) : <p className="text-sm">Không có chứng từ trên trang này.</p>)}
-      {list.data && (list.data.hasPrevious || list.data.hasNext || page > 0) && (
+      {list.isSuccess && (list.data.hasPrevious || list.data.hasNext || page > 0) && (
         <nav aria-label="Phân trang chứng từ" className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" disabled={busy || page === 0} onClick={() => setPage((n) => n - 1)}>Trang trước</Button>
           <span className="text-sm">Trang {page + 1}</span>

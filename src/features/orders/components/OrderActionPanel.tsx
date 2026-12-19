@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
-import { getPhase3AdminErrorMessage, isConcurrencyErrorCode } from '@/shared/utils/adminPhase3Errors';
+import { getWave3AdminErrorMessage, isConcurrencyErrorCode } from '@/shared/utils/adminPhase3Errors';
 import { useOrderAction } from '../hooks/useUpdateOrderStatus';
 import { useCancellationOperation } from '../hooks/useCancellationOperation';
 import type { CancellationOperation } from '../services/orderService';
@@ -63,7 +63,7 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
 
   function onFailure(error: unknown, fallback: string) {
     const message = error instanceof AppError
-      ? getPhase3AdminErrorMessage(error, fallback)
+      ? getWave3AdminErrorMessage(error, fallback)
       : fallback;
     setErrorMessage(message);
     if (!(error instanceof AppError) || error.code === 'FORBIDDEN' ||

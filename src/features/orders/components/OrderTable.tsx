@@ -112,8 +112,7 @@ export function OrderTable({
       id: 'attention', header: 'Cần xử lý', ...column('w-[7.25rem]'),
       cell: ({ row }) => {
         const attention = visibleOrderAttention(row.original);
-        const { attentionReason } = row.original;
-        return attention ? <OrderAttention code={attention} reason={attentionReason} /> : <span className="text-gray-500">—</span>;
+        return attention ? <OrderAttention code={attention} /> : <span className="text-gray-500">—</span>;
       },
     },
     {
@@ -176,10 +175,10 @@ export function OrderTable({
   </section>;
 }
 
-export function OrderAttention({ code, reason }: { code: string; reason?: string | null }) {
-  const { label, tone } = orderAttention(code);
+export function OrderAttention({ code }: { code: string }) {
+  const { label, tone, hint } = orderAttention(code);
   const Icon = code === 'READY_TO_SHIP' ? Truck : code === 'DELIVERED_AWAITING_COMPLETION' ? PackageCheck : CircleAlert;
-  return <span title={reason ?? undefined} className={`inline-flex max-w-44 items-start gap-1.5 text-xs font-semibold ${tone}`}>
+  return <span title={hint} className={`inline-flex max-w-44 items-start gap-1.5 text-xs font-semibold ${tone}`}>
     <Icon className="mt-px size-3.5 shrink-0" aria-hidden />{label}
   </span>;
 }

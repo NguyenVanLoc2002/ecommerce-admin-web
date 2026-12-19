@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { carrierProviderLabel } from '@/features/shipments/utils/shipmentDisplay';
+import { carrierProviderLabel, shipmentBookingNoticeMode } from '@/features/shipments/utils/shipmentDisplay';
 import { getOrderShipmentEligibilityMessage } from '@/shared/utils/orderShipmentEligibility';
 import { routes } from '@/constants/routes';
 import type { Order } from '../types/order.types';
@@ -23,6 +23,8 @@ export function OrderCarrierSnapshotCard({
 }: OrderCarrierSnapshotCardProps) {
   const hasSnapshot = Boolean(order.carrierId || order.carrierName);
   const eligibilityMessage = getOrderShipmentEligibilityMessage(order);
+  const history = shipmentBookingNoticeMode(order.status, order.adminFulfillment?.cancellationStatus) === 'history';
+  const showCreate = canCreateShipment && !history;
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
@@ -53,7 +55,7 @@ export function OrderCarrierSnapshotCard({
             <p>Phí vận chuyển: {formatMoney(order.shippingFee)}</p>
           </div>
           <p className="text-xs text-gray-500">
-            Nếu không chọn hãng khác, hệ thống có thể dùng hãng đã lưu lúc đặt đơn.
+            {history ? 'Thông tin hãng lúc mua được giữ để đối chiếu.' : 'Nếu không chọn hãng khác, hệ thống có thể dùng hãng đã lưu lúc đặt đơn.'}
           </p>
         </div>
       ) : (
@@ -61,21 +63,21 @@ export function OrderCarrierSnapshotCard({
           <p className="text-sm text-gray-600">
             Chưa lưu thông tin hãng vận chuyển lúc đặt đơn.
           </p>
-          <p className="text-xs text-gray-500">
+          {!history && <p className="text-xs text-gray-500">
             Nếu đơn đủ điều kiện tạo vận đơn, hãy chọn hãng đã cấu hình hoặc nhập tên hãng thủ công.
-          </p>
+          </p>}
         </div>
       )}
 
-      {canCreateShipment && <Button className="w-full" onClick={onCreateShipment} disabled={Boolean(eligibilityMessage)}>
+      {showCreate && <Button className="w-full" onClick={onCreateShipment} disabled={Boolean(eligibilityMessage)}>
         {hasSnapshot ? 'Tạo vận đơn với hãng lúc mua' : 'Tạo vận đơn'}
       </Button>}
-      {canCreateShipment && eligibilityMessage && <p className="text-xs text-warning-700" role="status">{eligibilityMessage}</p>}
+      {showCreate && eligibilityMessage && <p className="text-xs text-warning-700" role="status">{eligibilityMessage}</p>}
       {canReadShipments && <Link
         className="block text-center text-xs font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         to={`${routes.shipments.list}?orderId=${encodeURIComponent(String(order.id))}`}
       >
-        Tác nghiệp vận đơn
+        {history ? 'Xem vận đơn liên quan' : 'Tác nghiệp vận đơn'}
       </Link>}
     </div>
   );
