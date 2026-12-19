@@ -56,6 +56,7 @@ export function VoucherUsageTable({
       },
       {
         id: 'usedAt',
+        sortField: 'createdAt',
         header: 'Thời điểm dùng',
         enableSorting: true,
         className: 'min-w-24',

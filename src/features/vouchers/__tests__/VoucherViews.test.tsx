@@ -78,7 +78,7 @@ describe('Wave 5 Voucher views', () => {
   it('renders only the authoritative recorded amount; does not invent order names or unauthorized links', () => {
     const props = {
       data: page(usage), isLoading: false, error: null, onRetry: noop,
-      sort: 'usedAt,desc', onSortChange: noop, onPageChange: noop, onPageSizeChange: noop,
+      sort: 'createdAt,desc', onSortChange: noop, onPageChange: noop, onPageSizeChange: noop,
     };
     render(<VoucherUsageTable {...props} canOpenOrder={false} canOpenCustomer={false} />);
     expect(element.querySelector('[data-historical-discount]')?.textContent).toBe(formatMoney(100000));
@@ -92,10 +92,21 @@ describe('Wave 5 Voucher views', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it('sorts the usedAt display column by the Backend VoucherUsage.createdAt property', () => {
+    const onSortChange = vi.fn();
+    render(<VoucherUsageTable data={page(usage)} isLoading={false} error={null}
+      onRetry={noop} sort="createdAt,desc" onSortChange={onSortChange}
+      onPageChange={noop} onPageSizeChange={noop} canOpenOrder={false} canOpenCustomer={false} />);
+    const timestamp = [...element.querySelectorAll('th')].find((th) => th.textContent?.includes('Thời điểm dùng'));
+    expect(timestamp?.getAttribute('aria-sort')).toBe('descending');
+    act(() => timestamp?.click());
+    expect(onSortChange).toHaveBeenCalledWith('createdAt,asc');
+  });
+
   it('does not display cached usage when the refetch receives a 403', () => {
     render(<VoucherUsageTable data={page(usage)} isLoading={false} error={new AppError({
       success: false, code: 'FORBIDDEN', message: '', path: '', timestamp: '',
-    })} onRetry={noop} sort="usedAt,desc" onSortChange={noop} onPageChange={noop} onPageSizeChange={noop} canOpenOrder canOpenCustomer />);
+    })} onRetry={noop} sort="createdAt,desc" onSortChange={noop} onPageChange={noop} onPageSizeChange={noop} canOpenOrder canOpenCustomer />);
     expect(element.textContent).toContain('không có quyền xem');
     expect(element.querySelector('[data-historical-discount]')).toBeNull();
     expect(element.querySelectorAll('a')).toHaveLength(0);

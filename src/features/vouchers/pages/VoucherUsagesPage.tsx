@@ -20,7 +20,7 @@ import { VoucherUsageTable } from '../components/VoucherUsageTable';
 import { VoucherFacts, VoucherPanel } from '../components/VoucherPanel';
 import { classifyVoucherWriteError, voucherDiscount, voucherEffect, voucherReadError } from '../lib/voucherModel';
 
-const DEFAULT_FILTERS = { page: 0, size: 20, sort: 'usedAt,desc' };
+const DEFAULT_FILTERS = { page: 0, size: 20, sort: 'createdAt,desc' };
 
 export function VoucherUsagesPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +32,9 @@ export function VoucherUsagesPage() {
   const [filters, setFilters] = useTableFilters(DEFAULT_FILTERS);
   const voucherQuery = useVoucher(id);
   const voucher = voucherQuery.isSuccess ? voucherQuery.data : undefined;
-  const usageQuery = useVoucherUsages(voucher ? id : undefined, filters);
+  // usedAt is the response field; the persisted voucher-usage property is createdAt.
+  const sort = filters.sort === 'createdAt,asc' ? filters.sort : DEFAULT_FILTERS.sort;
+  const usageQuery = useVoucherUsages(voucher ? id : undefined, { ...filters, sort });
   const errorKind = classifyVoucherWriteError(voucherQuery.error);
 
   useBreadcrumbLabel(id ? routes.vouchers.usages(id) : undefined, voucher?.code);
@@ -74,7 +76,7 @@ export function VoucherUsagesPage() {
                   isLoading={usageQuery.isPending}
                   error={usageQuery.error}
                   onRetry={() => void usageQuery.refetch()}
-                  sort={filters.sort}
+                  sort={sort}
                   onSortChange={(sort) => setFilters({ sort, page: 0 })}
                   onPageChange={(page) => setFilters({ page })}
                   onPageSizeChange={(size) => setFilters({ size, page: 0 })}
