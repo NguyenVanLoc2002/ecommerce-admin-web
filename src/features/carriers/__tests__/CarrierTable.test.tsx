@@ -54,12 +54,12 @@ describe('CarrierTable', () => {
       />,
     );
 
-    expect(markup).toContain('Search provider, code, or base URL...');
-    expect(markup).toContain('All providers');
-    expect(markup).toContain('All statuses');
+    expect(markup).toContain('Tìm tên, mã hoặc URL gốc');
+    expect(markup).toContain('Tất cả loại');
+    expect(markup).toContain('Tất cả trạng thái');
     expect(markup).toContain('Giao Hang Nhanh');
     expect(markup).toContain('GHN_MAIN');
-    expect(markup).toContain('Enabled');
+    expect(markup).toContain('Đã bật');
     expect(markup).toContain('2 / 3');
     expect(markup).toContain('Failed');
     expect(markup).toContain('Provider rejected the API key');

@@ -181,8 +181,8 @@ test('shipping provider filters wrap inside the viewport at 390px', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await fixtureApi(page);
   await page.goto('/integrations/shipping-providers');
-  await expect(page.getByRole('heading', { name: 'Shipping Provider Integrations', level: 1, exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No shipping provider integrations found.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đối tác vận chuyển', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy đối tác vận chuyển' })).toBeVisible();
   await expect(page.getByRole('combobox')).toHaveCount(3);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await noPageOverflow(page);
