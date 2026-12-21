@@ -67,10 +67,13 @@ function FreeShippingForm({ policy }: { policy: FreeShippingPolicy }) {
       <p id="shipping-threshold-help" className="text-sm text-gray-600">
         Tính trên tiền hàng sau giảm giá, chưa gồm phí giao hàng.
       </p>
-      <p className="text-sm">
-        Phiên bản {policy.revision} · {policy.enabled ? 'Đang bật' : 'Đang tắt'} ·{' '}
-        {policy.threshold?.toLocaleString('vi-VN') ?? '—'} ₫
-      </p>
+      <section className="rounded-xl border bg-indigo-50 p-4 text-sm">
+        <h2 className="mb-2 font-semibold">Cấu hình đã ghi nhận</h2>
+        <p>
+          Phiên bản {policy.revision} · {policy.enabled ? 'Đang bật' : 'Đang tắt'} ·{' '}
+          {policy.threshold?.toLocaleString('vi-VN') ?? '—'} ₫
+        </p>
+      </section>
       {changed && valid && (
         <p className="text-sm">
           Sau khi lưu · {enabled ? 'Bật' : 'Tắt'} · {amount?.toLocaleString('vi-VN') ?? '—'} ₫

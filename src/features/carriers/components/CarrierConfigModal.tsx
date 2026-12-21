@@ -26,7 +26,7 @@ function SecretState({ label, saved }: { label: string; saved: boolean }) {
   return (
     <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
       <span className="text-sm text-gray-600">{label}</span>
-      <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Saved' : 'Not saved'}</Badge>
+      <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Not saved'}</Badge>
     </div>
   );
 }
@@ -135,15 +135,15 @@ export function CarrierConfigModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={carrier ? `Configure ${carrier.name}` : 'Configure Carrier'}
-      description="Configure supported provider credentials and runtime settings."
+      title={carrier ? `Cấu hình ${carrier.name}` : 'Configure Carrier'}
+      description="Thiết lập thông tin xác thực và cấu hình kết nối."
       size="xl"
       inline={inline}
       closeOnBackdropClick={false}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -151,7 +151,7 @@ export function CarrierConfigModal({
             disabled={!canWrite || form.formState.isSubmitting}
             isLoading={isSubmitting}
           >
-            {isSubmitting ? 'Saving...' : 'Save configuration'}
+            {isSubmitting ? 'Đang lưu…' : 'Save configuration'}
           </Button>
         </>
       }
@@ -237,7 +237,7 @@ export function CarrierConfigModal({
                     checked={field.value}
                     onChange={field.onChange}
                     disabled={isSubmitting}
-                    label={field.value ? 'Enabled' : 'Disabled'}
+                    label={field.value ? 'Đang bật' : 'Đang tắt'}
                   />
                 </div>
               )}

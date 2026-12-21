@@ -14,13 +14,7 @@ interface CarrierDetailModalProps {
   onConfigure: (carrier: Carrier) => void;
 }
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2">
       <span className="text-sm text-gray-500">{label}</span>
@@ -29,14 +23,12 @@ function DetailRow({
   );
 }
 
-function SecretBadge({
-  label,
-  saved,
-}: {
-  label: string;
-  saved: boolean;
-}) {
-  return <Badge variant={saved ? 'success' : 'default'}>{label}: {saved ? 'Saved' : 'Not saved'}</Badge>;
+function SecretBadge({ label, saved }: { label: string; saved: boolean }) {
+  return (
+    <Badge variant={saved ? 'success' : 'default'}>
+      {label}: {saved ? 'Đã lưu' : 'Not saved'}
+    </Badge>
+  );
 }
 
 export function CarrierDetailModal({
@@ -54,7 +46,7 @@ export function CarrierDetailModal({
       open={open}
       onClose={onClose}
       title={carrier.name}
-      description={`Carrier code ${carrier.code}`}
+      description={`Mã đối tác ${carrier.code}`}
       size="xl"
       footer={
         <>
@@ -79,12 +71,19 @@ export function CarrierDetailModal({
           <div className="rounded-lg border border-gray-200 p-4">
             <h3 className="text-sm font-semibold text-gray-900">Metadata</h3>
             <div className="mt-3 divide-y divide-gray-100">
-              <DetailRow label="Code" value={<span className="font-mono">{carrier.code}</span>} />
+              <DetailRow label="Mã" value={<span className="font-mono">{carrier.code}</span>} />
               <DetailRow label="Provider" value={formatEnumLabel(carrier.providerType)} />
-              <DetailRow label="Base URL" value={carrier.baseUrl ?? <span className="text-gray-300">-</span>} />
+              <DetailRow
+                label="Base URL"
+                value={carrier.baseUrl ?? <span className="text-gray-300">-</span>}
+              />
               <DetailRow
                 label="Last health check"
-                value={carrier.lastHealthCheckAt ? formatDateTime(carrier.lastHealthCheckAt) : 'Not checked'}
+                value={
+                  carrier.lastHealthCheckAt
+                    ? formatDateTime(carrier.lastHealthCheckAt)
+                    : 'Not checked'
+                }
               />
               <DetailRow label="Created" value={formatDateTime(carrier.createdAt)} />
               <DetailRow label="Updated" value={formatDateTime(carrier.updatedAt)} />
@@ -107,16 +106,20 @@ export function CarrierDetailModal({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-lg border border-gray-200 p-4">
-            <h3 className="text-sm font-semibold text-gray-900">Connection health</h3>
+            <h3 className="text-sm font-semibold text-gray-900">Trạng thái kết nối</h3>
             <div className="mt-3 space-y-3">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Status</p>
+                <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+                  Trạng thái
+                </p>
                 <div className="mt-1">
                   <CarrierConnectionBadge status={carrier.connectionStatus} />
                 </div>
               </div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Last error</p>
+                <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+                  Last error
+                </p>
                 <p className="mt-1 text-sm text-gray-600">
                   {carrier.lastHealthCheckError || 'No recent provider error'}
                 </p>
@@ -125,7 +128,7 @@ export function CarrierDetailModal({
           </div>
 
           <div className="rounded-lg border border-gray-200 p-4">
-            <h3 className="text-sm font-semibold text-gray-900">Description</h3>
+            <h3 className="text-sm font-semibold text-gray-900">Mô tả</h3>
             <p className="mt-3 text-sm text-gray-600">
               {carrier.description || 'No description provided.'}
             </p>

@@ -73,7 +73,7 @@ export function UserDetailPage() {
                   leftIcon={<Pencil className="h-4 w-4" aria-hidden />}
                   onClick={() => setEditingId(user.id)}
                 >
-                  Edit profile
+                  Sửa hồ sơ
                 </Button>
                 {statusAction && (
                   <Button
@@ -88,7 +88,7 @@ export function UserDetailPage() {
                     }
                     onClick={() => setAccountAction({ id: user.id, action: statusAction })}
                   >
-                    {statusAction === 'lock' ? 'Lock account' : 'Unlock account'}
+                    {statusAction === 'lock' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
                   </Button>
                 )}
               </>
@@ -151,40 +151,50 @@ export function UserDetailPage() {
           ) : activeTab === 'history' ? (
             <StaffHistoryTab key={user.id} userId={user.id} />
           ) : (
-            <section className="rounded-lg border border-gray-200 bg-white">
-              <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900 sm:px-6">
-                Account information
-              </h2>
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
-                <DetailItem label="Trạng thái">
-                  <UserStatusBadge status={user.status} />
-                </DetailItem>
-                <DetailItem label="Roles">
-                  {user.roles.length ? (
-                    <ul className="flex flex-wrap gap-1.5">
-                      {user.roles.map((role) => (
-                        <li key={role}>
-                          <UserRoleBadge role={role} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    'No roles assigned'
-                  )}
-                </DetailItem>
-                <DetailItem label="First name">{user.firstName || 'Not provided'}</DetailItem>
-                <DetailItem label="Last name">{user.lastName || 'Not provided'}</DetailItem>
-                <DetailItem label="Email">{user.email}</DetailItem>
-                <DetailItem label="Điện thoại">{user.phoneNumber || 'Not provided'}</DetailItem>
-                <DetailItem label="Created at">{formatDateTime(user.createdAt)}</DetailItem>
-                <DetailItem label="Account ID">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>{user.id}</span>
-                    <CopyValueButton value={user.id} label="Copy ID" />
-                  </div>
-                </DetailItem>
-              </dl>
-            </section>
+            <div className="grid gap-5 xl:grid-cols-2">
+              {' '}
+              <section className="rounded-lg border border-gray-200 bg-white">
+                <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900 sm:px-6">
+                  Hồ sơ nhân viên
+                </h2>
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
+                  <DetailItem label="Tên">{user.firstName || 'Chưa cung cấp'}</DetailItem>
+                  <DetailItem label="Họ">{user.lastName || 'Chưa cung cấp'}</DetailItem>
+                  <DetailItem label="Email">{user.email}</DetailItem>
+                  <DetailItem label="Điện thoại">{user.phoneNumber || 'Chưa cung cấp'}</DetailItem>
+                </dl>
+              </section>{' '}
+              <section className="rounded-lg border border-gray-200 bg-white">
+                <h2 className="border-b border-gray-200 px-5 py-4 text-base font-semibold text-gray-900 sm:px-6">
+                  Tài khoản
+                </h2>
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
+                  <DetailItem label="Trạng thái">
+                    <UserStatusBadge status={user.status} />
+                  </DetailItem>
+                  <DetailItem label="Vai trò">
+                    {user.roles.length ? (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {user.roles.map((role) => (
+                          <li key={role}>
+                            <UserRoleBadge role={role} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      'Chưa có vai trò'
+                    )}
+                  </DetailItem>
+                  <DetailItem label="Ngày tạo">{formatDateTime(user.createdAt)}</DetailItem>
+                  <DetailItem label="Mã tài khoản">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{user.id}</span>
+                      <CopyValueButton value={user.id} label="Sao chép mã" />
+                    </div>
+                  </DetailItem>
+                </dl>
+              </section>
+            </div>
           ))
         )}
       </div>

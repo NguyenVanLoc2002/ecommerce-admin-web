@@ -77,7 +77,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
             ) : (
               <Unlock className="h-4 w-4" />
             )}
-            {statusAction === 'lock' ? 'Lock account' : 'Unlock account'}
+            {statusAction === 'lock' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
           </button>
         )}
         <button
@@ -88,7 +88,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
           title={canManage ? 'Soft-delete staff account' : 'You cannot manage this account.'}
         >
           <Trash2 className="h-4 w-4" />
-          Soft-delete account
+          Xóa mềm tài khoản
         </button>
       </DropdownMenu>
       {action && canManage && (

@@ -13,25 +13,24 @@ import type { UserAccountAction } from '../hooks/useUserAccountActions';
 import type { AdminUser } from '../types/user.types';
 
 const reasonSchema = z.object({
-  reason: z.string().trim().min(1, 'Enter a reason.').max(500, 'Use 500 characters or fewer.'),
+  reason: z.string().trim().min(1, 'Nhập lý do.').max(500, 'Nhập tối đa 500 ký tự.'),
 });
 
 const ACTIONS = {
   lock: {
-    label: 'Lock account',
-    impact: 'This account will be unable to sign in until it is unlocked.',
-    success: 'Staff account locked.',
+    label: 'Khóa tài khoản',
+    impact: 'Tài khoản sẽ không thể đăng nhập cho đến khi được mở khóa.',
+    success: 'Đã khóa tài khoản.',
   },
   unlock: {
-    label: 'Unlock account',
-    impact: 'This account will be able to sign in again.',
-    success: 'Staff account unlocked.',
+    label: 'Mở khóa tài khoản',
+    impact: 'Tài khoản sẽ có thể đăng nhập trở lại.',
+    success: 'Đã mở khóa tài khoản.',
   },
   delete: {
-    label: 'Soft-delete account',
-    impact:
-      'This account will be removed from the staff list and unable to sign in. Its record will be retained.',
-    success: 'Staff account deleted.',
+    label: 'Xóa mềm tài khoản',
+    impact: 'Tài khoản sẽ bị ẩn khỏi danh sách và không thể đăng nhập. Hồ sơ vẫn được giữ lại.',
+    success: 'Đã xóa mềm tài khoản.',
   },
 } as const;
 
@@ -104,7 +103,7 @@ export function UserAccountActionDialog({ user, action, onClose }: UserAccountAc
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={isSubmitting}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -121,7 +120,7 @@ export function UserAccountActionDialog({ user, action, onClose }: UserAccountAc
         <p className="break-all text-sm font-medium text-gray-700">{user.email}</p>
         <div className="space-y-1.5">
           <label htmlFor={reasonId} className="text-sm font-medium text-gray-700">
-            Reason
+            Lý do
           </label>
           <Textarea
             {...register('reason')}

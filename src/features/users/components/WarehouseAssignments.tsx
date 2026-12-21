@@ -1,3 +1,4 @@
+import { Drawer } from '@/shared/components/ui/Drawer';
 import { useState, useRef } from 'react';
 import { Button } from '@/shared/components/ui/Button';
 import { Modal } from '@/shared/components/ui/Modal';
@@ -15,11 +16,13 @@ export function WarehouseAssignments({
   canList: boolean;
 }) {
   const { view, options, write } = useWarehouseAssignments(actor, id, canList);
+  const [selecting, setSelecting] = useState(false);
   const [choice, select] = useState('');
   const [reason, note] = useState('');
   const [review, preview] = useState<AssignmentChange>();
   const locked = useRef(false);
   const reset = () => {
+    setSelecting(false);
     select('');
     note('');
     preview(undefined);
@@ -88,48 +91,59 @@ export function WarehouseAssignments({
         </p>
       )}
       {!version?.trim() && <Button onClick={reload}>Thiếu phiên bản, tải lại</Button>}
-      <label className="block">
-        Kho cần thay đổi
-        <select
-          className="mt-1 block w-full rounded-lg border p-2"
-          value={choice}
-          onChange={(e) => {
-            select(e.target.value);
-            write.reset();
-          }}
-          disabled={pending}
-        >
-          <option value="">Chọn kho</option>
-          {available.map((key) => (
-            <option key={key} value={key}>
-              {name(key)} · {ids.includes(key) ? 'Gỡ' : 'Gán'}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block">
-        Lý do phân công
-        <textarea
-          className="mt-1 block w-full rounded-lg border p-2"
-          maxLength={500}
-          value={reason}
-          onChange={(e) => note(e.target.value)}
-          disabled={pending}
-        />
-      </label>
       <Button
-        disabled={!valid || pending}
-        onClick={() =>
-          preview({
-            warehouseId: choice,
-            assigned: !ids.includes(choice),
-            version,
-            reason: reason.trim(),
-          })
-        }
+        disabled={pending || !version?.trim() || !available.length}
+        onClick={() => setSelecting(true)}
       >
-        Xem lại phân công
+        Thay đổi phân công
       </Button>
+      <Drawer title="Phân công kho" open={selecting && !review} onClose={reset} size="lg">
+        <div className="space-y-4 [overflow-wrap:anywhere]">
+          <p>Phạm vi hiện tại — {list(ids)}</p>
+          <label className="block">
+            Kho cần thay đổi
+            <select
+              className="mt-1 block w-full rounded-lg border p-2"
+              value={choice}
+              onChange={(e) => {
+                select(e.target.value);
+                write.reset();
+              }}
+              disabled={pending}
+            >
+              <option value="">Chọn kho</option>
+              {available.map((key) => (
+                <option key={key} value={key}>
+                  {name(key)} · {ids.includes(key) ? 'Gỡ' : 'Gán'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            Lý do phân công
+            <textarea
+              className="mt-1 block w-full rounded-lg border p-2"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => note(e.target.value)}
+              disabled={pending}
+            />
+          </label>
+          <Button
+            disabled={!valid || pending}
+            onClick={() =>
+              preview({
+                warehouseId: choice,
+                assigned: !ids.includes(choice),
+                version,
+                reason: reason.trim(),
+              })
+            }
+          >
+            Xem lại phân công
+          </Button>
+        </div>
+      </Drawer>
       {write.isSuccess && <p role="status">Đã cập nhật phân công kho.</p>}
       {review && (
         <Modal

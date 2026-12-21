@@ -16,7 +16,7 @@ const STATUS_OPTIONS = [
 ];
 
 const ROLE_OPTIONS = [
-  { value: '', label: 'All roles' },
+  { value: '', label: 'Tất cả vai trò' },
   ...USER_FILTER_ROLE_VALUES.map((role) => ({
     value: role,
     label: formatEnumLabel(role),
@@ -80,10 +80,10 @@ export function UserFiltersDrawer({
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
+            Đặt lại
           </Button>
           <Button size="sm" onClick={handleApply}>
-            Apply filters
+            Áp dụng
           </Button>
         </>
       }

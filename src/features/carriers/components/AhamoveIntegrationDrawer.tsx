@@ -165,7 +165,7 @@ function SecretState({
           <p className="text-sm font-medium text-gray-800">{label}</p>
           {detail && <p className="mt-1 font-mono text-xs text-gray-500">{detail}</p>}
         </div>
-        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Saved' : 'Not saved'}</Badge>
+        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Not saved'}</Badge>
       </div>
     </div>
   );
@@ -521,7 +521,7 @@ export function AhamoveIntegrationDrawer({
       <Drawer
         open={open}
         onClose={requestClose}
-        title={carrier ? `Configure ${carrier.name}` : 'Configure AhaMove'}
+        title={carrier ? `Cấu hình ${carrier.name}` : 'Configure AhaMove'}
         description="Provider credentials, pickup source, and shipment defaults are saved together. Secrets remain write-only."
         size="lg"
         inline={inline}
@@ -535,7 +535,11 @@ export function AhamoveIntegrationDrawer({
               isLoading={updateAhamoveIntegration.isPending}
               disabled={!canWrite || !canManageIntegration || isBusy || form.formState.isSubmitting}
             >
-              {updateAhamoveIntegration.isPending ? 'Saving…' : isDirty ? 'Save changes' : 'Saved'}
+              {updateAhamoveIntegration.isPending
+                ? 'Đang lưu…'
+                : isDirty
+                  ? 'Lưu thay đổi'
+                  : 'Đã lưu'}
             </Button>
           </>
         }
@@ -615,7 +619,7 @@ export function AhamoveIntegrationDrawer({
               </div>
 
               <Section
-                title="Provider credentials"
+                title="Thông tin xác thực"
                 description="Secrets stay write-only. Leave any secret blank to keep the saved backend value."
                 accent={<ShieldEllipsis className="mt-1 h-4 w-4 text-gray-400" />}
               >
@@ -694,7 +698,7 @@ export function AhamoveIntegrationDrawer({
                         checked={field.value}
                         onChange={field.onChange}
                         disabled={isBusy}
-                        label={field.value ? 'Enabled' : 'Disabled'}
+                        label={field.value ? 'Đang bật' : 'Đang tắt'}
                       />
                     </div>
                   )}
@@ -702,7 +706,7 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Managed pickup warehouse"
+                title="Kho lấy hàng"
                 description="Select the active warehouse that owns the pickup profile used for AhaMove quotes and shipments."
                 accent={<ShieldCheck className="mt-1 h-4 w-4 text-gray-400" />}
               >
@@ -748,7 +752,7 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="AhaMove account"
+                title="Tài khoản AhaMove"
                 description="Account details used for AhaMove authentication and connection checks."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
@@ -770,7 +774,7 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Shipment defaults"
+                title="Mặc định vận chuyển"
                 description="Defaults sent with AhaMove shipment and quote requests."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
@@ -792,7 +796,7 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Connection health"
+                title="Trạng thái kết nối"
                 description="Run a safe token-mint test against the saved config, or include current edits for API key, base URL, and account phone."
                 accent={<RefreshCw className="mt-1 h-4 w-4 text-gray-400" />}
               >
@@ -861,7 +865,7 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Webhook setup"
+                title="Thiết lập webhook"
                 description="Generate the partner token and copy the exact setup values the AhaMove portal expects."
                 accent={<Webhook className="mt-1 h-4 w-4 text-gray-400" />}
               >

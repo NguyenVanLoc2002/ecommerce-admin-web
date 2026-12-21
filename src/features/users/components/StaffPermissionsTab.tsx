@@ -92,7 +92,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={headingId} className="text-base font-semibold text-gray-900">
-            Assigned roles
+            Vai trò đã gán
           </h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {permissions.data.roles.map((role) => (
@@ -109,7 +109,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
             disabled={refreshing}
             onClick={() => setChange({ draft: { kind: 'roles' }, snapshot: permissions.data })}
           >
-            Edit roles
+            Sửa vai trò
           </Button>
         )}
       </div>
@@ -121,20 +121,23 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
           canList={tokenRole === 'SUPER_ADMIN' && Boolean(allowed('warehouse.read'))}
         />
       ) : (
-        <p className="text-sm text-gray-600">Không có quyền phân công kho cho tài khoản này.</p>
+        <section className="rounded-xl border bg-white p-4">
+          <h3 className="font-semibold">Phân công kho</h3>
+          <p className="text-sm text-gray-600">Không có quyền phân công kho cho tài khoản này.</p>
+        </section>
       )}
       {session.isError && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700" role="status">
           Unable to verify your editing access.
           <Button size="sm" variant="secondary" onClick={() => void session.refetch()}>
-            Retry
+            Thử lại
           </Button>
         </div>
       )}
       <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-900">Global permissions</h3>
-          <Checkbox label="Overrides only" checked={onlyOverrides} onChange={setOnlyOverrides} />
+          <h3 className="text-sm font-semibold text-gray-900">Quyền toàn cục (GLOBAL)</h3>
+          <Checkbox label="Chỉ hiện ghi đè" checked={onlyOverrides} onChange={setOnlyOverrides} />
         </div>
         <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
@@ -184,21 +187,21 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
           <div className="overflow-x-auto">
             <table
               className="w-full text-left text-sm text-gray-700"
-              aria-label="Global permissions"
+              aria-label="Quyền toàn cục (GLOBAL)"
             >
               <thead className="bg-gray-50">
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Permission
+                    Quyền
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Source
+                    Nguồn
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Override
+                    Ghi đè
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Effective access
+                    Hiệu lực
                   </th>
                 </tr>
               </thead>

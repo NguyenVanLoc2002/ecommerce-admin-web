@@ -88,7 +88,7 @@ export function UserTable({
         enableSorting: true,
         cell: ({ row }) => (
           <span className="text-sm text-gray-700">
-            {row.original.phoneNumber ?? 'Not provided'}
+            {row.original.phoneNumber ?? 'Chưa cung cấp'}
           </span>
         ),
       },
