@@ -42,7 +42,7 @@ export function VoucherListPage() {
           ) : undefined
         } />
         <VoucherPanel title="Danh sách voucher">
-          <VoucherTable data={query.isSuccess ? query.data : undefined} isLoading={query.isPending}
+          <VoucherTable data={query.isSuccess ? query.data : undefined} isLoading={query.isPending} isFetching={query.isFetching}
             error={query.error} onRetry={() => void query.refetch()} onReconcile={async () => (await query.refetch()).isSuccess}
             filters={filters} onFiltersChange={setFilters} onOpenFilters={() => setFiltersOpen(true)} onReset={resetFilters}
             canWrite={permission.canWrite && hasAccess} recheckWrite={permission.recheckWrite} />

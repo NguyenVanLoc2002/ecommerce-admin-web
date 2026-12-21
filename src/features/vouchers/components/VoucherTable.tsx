@@ -25,6 +25,7 @@ import { classifyVoucherWriteError, voucherDiscount, voucherEffect, voucherReadE
 interface VoucherTableProps {
   data: PaginatedResponse<Voucher> | undefined;
   isLoading: boolean;
+  isFetching?: boolean;
   error: Error | null;
   onRetry: () => void;
   filters: VoucherListParams;
@@ -46,25 +47,34 @@ async function copyCode(code: string) {
 }
 
 export function VoucherTable({
-  data, isLoading, error, onRetry, filters, onFiltersChange, onOpenFilters, onReset, canWrite, recheckWrite, onReconcile,
+  data, isLoading, isFetching, error, onRetry, filters, onFiltersChange, onOpenFilters, onReset, canWrite, recheckWrite, onReconcile,
 }: VoucherTableProps) {
   const tableRegion = useRef<HTMLDivElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
   const [deleted, setDeleted] = useState<{ id: string; index: number }>();
 
   useEffect(() => {
-    if (!deleted || isLoading) return;
+    if (!deleted || isLoading || isFetching) return;
+    // The mutation can resolve before the refetch reaches this render.
+    if (filters.deletedState === SoftDeleteState.ACTIVE && data?.items.some(({ id }) => id === deleted.id)) return;
+    // The server may return an empty, out-of-range page after the final row
+    // is deleted. Keep the focus target until the replacement page settles.
+    if (data && !error && !data.items.length && data.totalPages > 0 && filters.page >= data.totalPages) {
+      onFiltersChange({ page: data.totalPages - 1 });
+      return;
+    }
     setDeleted(undefined);
     // A surviving opener is handled by the dialog. Do not steal focus from
     // a user who moved elsewhere while the refetch was in flight.
-    if (document.activeElement !== document.body) return;
-    const rows = data?.items ?? [];
+    if (!data || error || document.activeElement !== document.body) return;
+    const rows = data.items;
     const order = [...rows.slice(deleted.index), ...rows.slice(0, deleted.index).reverse()];
     const buttons = Array.from(tableRegion.current?.querySelectorAll<HTMLButtonElement>('[data-voucher-action]') ?? []);
     const actions = new Map(buttons.map((button) => [button.dataset.voucherAction, button]));
     const next = order.find(({ id }) => actions.has(id));
-    (actions.get(deleted.id) ?? (next && actions.get(next.id)) ?? filterButton.current)?.focus();
-  }, [data, deleted, isLoading]);
+    const target = actions.get(deleted.id) ?? (next && actions.get(next.id));
+    (target ?? (data.totalItems === 0 ? filterButton.current : tableRegion.current))?.focus();
+  }, [data, deleted, error, filters.deletedState, filters.page, isFetching, isLoading, onFiltersChange]);
 
   const activeFilters: Array<[keyof VoucherListParams, string]> = [];
   if (filters.code) activeFilters.push(['code', `Mã: ${filters.code}`]);
