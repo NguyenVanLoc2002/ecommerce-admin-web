@@ -6,6 +6,7 @@ export function useDeletePromotion() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    retry: false,
     mutationFn: (id: string) => promotionService.remove(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.lists() });

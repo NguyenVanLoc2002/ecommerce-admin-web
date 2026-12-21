@@ -7,6 +7,7 @@ export function useVouchers(params: VoucherListParams) {
   return useQuery({
     queryKey: queryKeys.vouchers.list(params),
     queryFn: () => voucherService.getList(params),
-    staleTime: 30_000,
+    retry: false,
+    staleTime: 0,
   });
 }

@@ -6,79 +6,49 @@ import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { usePermission } from '@/constants/permissions';
+import { useMarketingPermission } from '@/features/marketing/useMarketingPermission';
 import { routes } from '@/constants/routes';
 import { SoftDeleteState } from '@/shared/types/api.types';
 import { useVouchers } from '../hooks/useVouchers';
 import { VoucherTable } from '../components/VoucherTable';
 import { VoucherFiltersDrawer } from '../components/VoucherFiltersDrawer';
+import { VoucherPanel } from '../components/VoucherPanel';
+import { classifyVoucherWriteError } from '../lib/voucherModel';
 import type { VoucherListParams } from '../types/voucher.types';
 
 const DEFAULT_FILTERS: VoucherListParams = {
-  page: 0,
-  size: 20,
-  sort: 'createdAt,desc',
-  code: undefined,
-  promotionId: undefined,
-  active: undefined,
-  dateFrom: undefined,
-  dateTo: undefined,
-  deletedState: SoftDeleteState.ACTIVE,
+  page: 0, size: 20, sort: 'createdAt,desc', code: undefined, promotionId: undefined,
+  active: undefined, dateFrom: undefined, dateTo: undefined, deletedState: SoftDeleteState.ACTIVE,
 };
+const FILTER_KEYS: Array<keyof VoucherListParams> = ['active'];
 
 export function VoucherListPage() {
   const navigate = useNavigate();
-  const canWrite = usePermission('vouchers', 'write');
-  const [filters, setFilters, resetFilters] = useTableFilters<VoucherListParams>(DEFAULT_FILTERS, {
-    booleanKeys: ['active'],
-  });
+  const permission = useMarketingPermission('voucher');
+  const [filters, setFilters, resetFilters] = useTableFilters(DEFAULT_FILTERS, { booleanKeys: FILTER_KEYS });
   const [filtersOpen, setFiltersOpen] = useState(false);
-
   const debouncedCode = useDebounce(filters.code ?? '', 300);
-  const queryParams: VoucherListParams = { ...filters, code: debouncedCode || undefined };
-
-  const { data, isLoading, isError, refetch } = useVouchers(queryParams);
-
-  const handleFiltersApply = (updates: Partial<VoucherListParams>) => {
-    setFilters({ ...updates, page: 0 });
-  };
+  const query = useVouchers({ ...filters, code: debouncedCode.trim() || undefined });
+  const hasAccess = classifyVoucherWriteError(query.error) !== 'forbidden';
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <PageHeader
-          title="Vouchers"
-          description="Manage discount voucher codes linked to promotions."
-          actions={
-            canWrite ? (
-              <Button
-                onClick={() => navigate(routes.vouchers.create)}
-                leftIcon={<Plus className="h-4 w-4" />}
-              >
-                New Voucher
-              </Button>
-            ) : undefined
-          }
-        />
-
-        <VoucherTable
-          data={data}
-          isLoading={isLoading}
-          isError={isError}
-          onRetry={() => void refetch()}
-          filters={filters}
-          onFiltersChange={setFilters}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+      <div className="min-w-0 space-y-4" data-frame="IND-EX-VOU-001">
+        <PageHeader title="Voucher" actions={
+          permission.canWrite && hasAccess ? (
+            <Button type="button" onClick={() => navigate(routes.vouchers.create)} leftIcon={<Plus className="size-4" aria-hidden />}>
+              Tạo voucher
+            </Button>
+          ) : undefined
+        } />
+        <VoucherPanel title="Danh sách voucher">
+          <VoucherTable data={query.isSuccess ? query.data : undefined} isLoading={query.isPending}
+            error={query.error} onRetry={() => void query.refetch()} onReconcile={async () => (await query.refetch()).isSuccess}
+            filters={filters} onFiltersChange={setFilters} onOpenFilters={() => setFiltersOpen(true)} onReset={resetFilters}
+            canWrite={permission.canWrite && hasAccess} recheckWrite={permission.recheckWrite} />
+        </VoucherPanel>
       </div>
-
-      <VoucherFiltersDrawer
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        filters={filters}
-        onApply={handleFiltersApply}
-        onReset={resetFilters}
-      />
+      {hasAccess && filtersOpen && <VoucherFiltersDrawer canReadPromotion={permission.hasPermission('promotion.read')} onClose={() => setFiltersOpen(false)} filters={filters} onApply={setFilters} />}
     </AdminLayout>
   );
 }

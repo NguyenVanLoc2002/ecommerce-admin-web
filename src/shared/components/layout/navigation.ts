@@ -30,6 +30,7 @@ export interface SidebarNavItem {
   icon: ElementType;
   adminOnly?: boolean;
   requiresReservationAccess?: boolean;
+  marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
 
@@ -152,14 +153,14 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         label: 'Khuyến mãi',
         to: routes.promotions.list,
         icon: Percent,
-        adminOnly: true,
+        marketingRead: 'promotion',
         matchPrefixes: [routes.promotions.list],
       },
       {
         label: 'Voucher',
         to: routes.vouchers.list,
         icon: Ticket,
-        adminOnly: true,
+        marketingRead: 'voucher',
         matchPrefixes: [routes.vouchers.list],
       },
     ],

@@ -7,6 +7,7 @@ export function useCreateVoucher() {
 
   return useMutation({
     mutationFn: voucherService.create,
+    retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.lists() });
     },
