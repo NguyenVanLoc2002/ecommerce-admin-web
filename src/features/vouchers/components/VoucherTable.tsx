@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, SlidersHorizontal, Ticket } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
@@ -48,6 +48,24 @@ async function copyCode(code: string) {
 export function VoucherTable({
   data, isLoading, error, onRetry, filters, onFiltersChange, onOpenFilters, onReset, canWrite, recheckWrite, onReconcile,
 }: VoucherTableProps) {
+  const tableRegion = useRef<HTMLDivElement>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const [deleted, setDeleted] = useState<{ id: string; index: number }>();
+
+  useEffect(() => {
+    if (!deleted || isLoading) return;
+    setDeleted(undefined);
+    // A surviving opener is handled by the dialog. Do not steal focus from
+    // a user who moved elsewhere while the refetch was in flight.
+    if (document.activeElement !== document.body) return;
+    const rows = data?.items ?? [];
+    const order = [...rows.slice(deleted.index), ...rows.slice(0, deleted.index).reverse()];
+    const buttons = Array.from(tableRegion.current?.querySelectorAll<HTMLButtonElement>('[data-voucher-action]') ?? []);
+    const actions = new Map(buttons.map((button) => [button.dataset.voucherAction, button]));
+    const next = order.find(({ id }) => actions.has(id));
+    (actions.get(deleted.id) ?? (next && actions.get(next.id)) ?? filterButton.current)?.focus();
+  }, [data, deleted, isLoading]);
+
   const activeFilters: Array<[keyof VoucherListParams, string]> = [];
   if (filters.code) activeFilters.push(['code', `Mã: ${filters.code}`]);
   if (filters.promotionId) activeFilters.push(['promotionId', `ID khuyến mãi: ${filters.promotionId}`]);
@@ -125,7 +143,8 @@ export function VoucherTable({
       {
         id: 'actions', header: 'Thao tác', headerClassName: 'whitespace-nowrap', className: 'w-16 text-center',
         cell: ({ row }) => resolveSoftDeleteState(row.original, filters.deletedState) === false
-          ? <VoucherRowActions voucher={row.original} canWrite={canWrite} recheckWrite={recheckWrite} onReconcile={onReconcile} />
+          ? <VoucherRowActions voucher={row.original} canWrite={canWrite} recheckWrite={recheckWrite} onReconcile={onReconcile}
+            onDeleted={(id) => setDeleted({ id, index: row.index })} />
           : <span className="text-muted">—</span>,
       },
     ],
@@ -144,7 +163,7 @@ export function VoucherTable({
           value={filters.active == null ? '' : String(filters.active)}
           onChange={(event) => onFiltersChange({ active: event.target.value ? event.target.value === 'true' : undefined, page: 0 })} />}
         actions={
-          <Button variant="secondary" type="button" size="sm" onClick={onOpenFilters} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>
+          <Button ref={filterButton} variant="secondary" type="button" size="sm" onClick={onOpenFilters} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>
             Bộ lọc{activeFilters.length ? ` (${activeFilters.length})` : ''}
           </Button>
         }
@@ -163,7 +182,7 @@ export function VoucherTable({
       {isLoading && <SkeletonTable rows={8} />}
       {error && <ErrorCard message={voucherReadError(error)} onRetry={onRetry} />}
       {!isLoading && !error && (
-        <div role="region" aria-label="Bảng danh sách voucher" tabIndex={0}
+        <div ref={tableRegion} role="region" aria-label="Bảng danh sách voucher" tabIndex={0}
           className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:outline-primary-600">
           <DataTable
             className="!overflow-visible"

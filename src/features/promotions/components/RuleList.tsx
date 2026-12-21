@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2, Plus } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -32,11 +32,23 @@ export function RuleList({ promotionId, scope, rules, canWrite, recheckWrite }: 
   const [issue, setIssue] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const lock = useRef(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [completedRemoval, setCompletedRemoval] = useState<{ id: string; opener: HTMLButtonElement }>();
   const { confirm } = useConfirmDialog();
   const mutation = useDeleteRule(promotionId);
   const queryClient = useQueryClient();
   const expectedRule = scope === 'PRODUCT' || scope === 'CATEGORY' || scope === 'BRAND' ? scopeRule[scope] : undefined;
   const missingRule = expectedRule && !rules.some((rule) => rule.ruleType === expectedRule);
+
+  useEffect(() => {
+    if (!completedRemoval || mutation.isPending) return;
+    const stillPresent = rules.some((rule) => rule.id === completedRemoval.id);
+    // Only recover lost focus, never move an operator's new focus.
+    if (document.activeElement === document.body) {
+      (stillPresent ? completedRemoval.opener : addButton.current)?.focus();
+    }
+    if (!stillPresent) setCompletedRemoval(undefined);
+  }, [completedRemoval, mutation.isPending, rules]);
 
   async function refreshRules() {
     setOpen(false);
@@ -51,7 +63,7 @@ export function RuleList({ promotionId, scope, rules, canWrite, recheckWrite }: 
     }
   }
 
-  async function removeRule(rule: PromotionRule) {
+  async function removeRule(rule: PromotionRule, opener: HTMLButtonElement) {
     if (!canWrite || lock.current || issue || refreshing) return;
     lock.current = true;
     try {
@@ -68,6 +80,7 @@ export function RuleList({ promotionId, scope, rules, canWrite, recheckWrite }: 
         return;
       }
       await mutation.mutateAsync(rule.id);
+      setCompletedRemoval({ id: rule.id, opener });
       toast.success('Đã gỡ điều kiện.');
     } catch (error) {
       const outcome = promotionWriteFailure(error);
@@ -82,7 +95,7 @@ export function RuleList({ promotionId, scope, rules, canWrite, recheckWrite }: 
     <PromotionPanel title="Điều kiện áp dụng">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-muted">Thêm hoặc gỡ điều kiện cho khuyến mãi đã lưu. Các thao tác này độc lập với biểu mẫu.</p>
-        {canWrite && <Button type="button" variant="secondary" size="sm" disabled={refreshing || Boolean(issue)}
+        {canWrite && <Button ref={addButton} type="button" variant="secondary" size="sm" disabled={refreshing || Boolean(issue)}
           leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>Thêm điều kiện</Button>}
       </div>
       {missingRule && <p className="rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-700">
@@ -110,7 +123,7 @@ export function RuleList({ promotionId, scope, rules, canWrite, recheckWrite }: 
               {canWrite && <Button type="button" variant="ghost" size="icon-sm" className="shrink-0 text-danger-700"
                 disabled={mutation.isPending || refreshing || Boolean(issue)}
                 aria-label={`Gỡ điều kiện: ${RULE_LABELS[rule.ruleType] ?? rule.ruleType}`}
-                onClick={() => void removeRule(rule)}><Trash2 className="h-4 w-4" /></Button>}
+                onClick={(event) => void removeRule(rule, event.currentTarget)}><Trash2 className="h-4 w-4" /></Button>}
             </li>
           ))}
         </ul>}

@@ -15,9 +15,10 @@ interface VoucherRowActionsProps {
   canWrite: boolean;
   recheckWrite: () => Promise<boolean>;
   onReconcile: () => Promise<boolean>;
+  onDeleted: (id: string) => void;
 }
 
-export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile }: VoucherRowActionsProps) {
+export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile, onDeleted }: VoucherRowActionsProps) {
   const navigate = useNavigate();
   const anchor = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
@@ -39,6 +40,7 @@ export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile
       }
       await remove.mutateAsync(voucher.id);
       setDeleting(false);
+      onDeleted(voucher.id);
       toast.success('Đã xóa mềm voucher.');
     } catch (error) {
       setIssue(classifyVoucherWriteError(error));
@@ -51,6 +53,7 @@ export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile
   return (
     <>
       <Button ref={anchor} variant="ghost" size="icon-sm" type="button" onClick={() => setOpen(!open)}
+        data-voucher-action={voucher.id}
         aria-label={`Thao tác voucher ${voucher.code}`} aria-haspopup="menu" aria-expanded={open}>
         <MoreHorizontal className="size-4" aria-hidden />
       </Button>

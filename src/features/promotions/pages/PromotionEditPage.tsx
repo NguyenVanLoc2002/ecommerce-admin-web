@@ -72,6 +72,9 @@ export function PromotionEditPage() {
         <Button type="button" variant="link" className="text-sm font-semibold" leftIcon={<ArrowLeft className="h-4 w-4" />}
           onClick={() => void goBack()}>Về danh sách khuyến mãi</Button>
         <PageHeader title={title} />
+        {!isEdit && access.canWrite && <p className="text-sm text-muted">
+          Sau khi lưu, thêm hoặc gỡ điều kiện trong mục Điều kiện áp dụng trên trang chỉnh sửa.
+        </p>}
         {access.pending || isLoading ? <SkeletonTable rows={5} /> : null}
         {access.error && <ErrorCard message="Không xác minh được quyền khuyến mãi." onRetry={() => void access.refetch()} />}
         {!access.error && isEdit && isNotFound && <NotFoundState title="Không tìm thấy khuyến mãi" message="Bản ghi không còn khả dụng hoặc đã bị xóa." />}

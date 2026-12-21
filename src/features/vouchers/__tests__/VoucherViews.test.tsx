@@ -10,8 +10,8 @@ import type { Voucher, VoucherUsage } from '../types/voucher.types';
 import { AppError, type PaginatedResponse, SoftDeleteState } from '@/shared/types/api.types';
 import { formatMoney } from '@/shared/utils/formatMoney';
 
-const { get, post, patch } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
-vi.mock('@/shared/lib/axios', () => ({ apiClient: { get, post, patch, delete: vi.fn() } }));
+const { get, post, patch, remove } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
+vi.mock('@/shared/lib/axios', () => ({ apiClient: { get, post, patch, delete: remove } }));
 
 const voucher: Voucher = {
   id: '3e5f4c60-ff6b-4c9c-9446-140f86ceac88', code: 'LOCEN130',
@@ -125,6 +125,49 @@ describe('Wave 5 Voucher views', () => {
     expect(element.querySelectorAll('a')).toHaveLength(0);
     expect(element.textContent).toContain('Chưa rõ');
   });
+
+  it.each(['next', 'previous', 'empty', 'page-change'] as const)(
+    'restores focus after a successful delete and list update (%s)', async (kind) => {
+      const other = { ...voucher, id: 'neighbor', code: 'NEXT' };
+      const oldRows = kind === 'empty' || kind === 'page-change' ? [voucher]
+        : kind === 'previous' ? [other, voucher] : [voucher, other];
+      const settledRows = kind === 'empty' ? [] : [other];
+      const props = {
+        isLoading: false, error: null, onRetry: noop, onFiltersChange: noop,
+        onOpenFilters: noop, onReset: noop, canWrite: true, recheckWrite: allow, onReconcile: allow,
+      };
+      const view = (items: Voucher[], loading = false) => <VoucherTable {...props}
+        isLoading={loading} data={{ ...page(voucher), items }}
+        filters={{ page: loading ? 1 : 0, size: 20, code: 'LOCEN', deletedState: SoftDeleteState.ACTIVE }} />;
+
+      let finish!: () => void;
+      remove.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+      render(view(oldRows));
+      const opener = element.querySelector<HTMLButtonElement>('[data-voucher-action="' + voucher.id + '"]')!;
+      opener.focus();
+      const openDelete = async () => {
+        await act(() => Promise.resolve(opener.click()));
+        await act(() => Promise.resolve(getButton('Xóa mềm', document.querySelector('[role=menu]')!).click()));
+      };
+      await openDelete();
+      await act(() => Promise.resolve(getButton('Hủy', document.querySelector('[role=dialog]')!).click()));
+      expect(document.activeElement).toBe(opener);
+      expect(remove).not.toHaveBeenCalled();
+
+      await openDelete();
+      await act(() => Promise.resolve(getButton('Xóa mềm', document.querySelector('[role=dialog]')!).click()));
+      expect(remove).toHaveBeenCalledExactlyOnceWith('/admin/vouchers/' + voucher.id);
+      // The invalidation can retire the row (and its open modal) before the
+      // mutation promise returns to the component.
+      render(kind === 'page-change' ? view([], true) : view(settledRows));
+      await act(() => Promise.resolve(finish()));
+      if (kind === 'page-change') render(view(settledRows));
+      const target = kind === 'empty' ? getButton('Bộ lọc (1)') : element.querySelector('[data-voucher-action="neighbor"]');
+      expect(target).not.toBeNull();
+      expect(document.activeElement).toBe(target);
+      expect(element.contains(document.activeElement)).toBe(true);
+    },
+  );
 
   it('reviews edit before writing, never requests promotion options, and sends one changed-field PATCH on two clicks', async () => {
     let finish!: (value: Voucher) => void;
