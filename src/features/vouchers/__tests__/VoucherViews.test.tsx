@@ -21,6 +21,7 @@ vi.mock('@/features/marketing/useMarketingPermission', () => ({
 vi.mock('@/shared/lib/axios', () => ({ apiClient: { get, post, patch, delete: remove } }));
 
 const voucher: Voucher = {
+  writeVersion: '0',
   id: '3e5f4c60-ff6b-4c9c-9446-140f86ceac88', code: 'LOCEN130',
   promotionId: '515dba26-0fa1-4559-89b3-ebe94b882381', promotionName: 'Khuyến mãi 130 nghìn',
   discountType: 'FIXED_AMOUNT', discountValue: 130000, maxDiscountAmount: null,
@@ -227,16 +228,29 @@ describe('Wave 5 Voucher views', () => {
     const toggle = element.querySelector<HTMLButtonElement>('button[role=switch]');
     if (!toggle) throw new Error('Expected voucher active toggle');
     await act(() => Promise.resolve(toggle.click()));
+    // A background refresh must not authorize a stale draft with the new version.
+    render(<VoucherForm voucher={{ ...voucher, writeVersion: '1' }} canWrite canReadPromotion recheckWrite={recheck}
+      onSuccess={onSuccess} onCancel={noop} onReconcile={noop} />);
     const dialog = await openReview();
     expect(patch).not.toHaveBeenCalled();
     const confirm = getButton('Lưu thay đổi', dialog);
     await act(() => { confirm.click(); confirm.click(); return Promise.resolve(); });
     expect(recheck).toHaveBeenCalledTimes(1);
     expect(get).not.toHaveBeenCalled();
-    expect(patch).toHaveBeenCalledExactlyOnceWith(`/admin/vouchers/${voucher.id}`, { active: false });
+    expect(patch).toHaveBeenCalledExactlyOnceWith(`/admin/vouchers/${voucher.id}`, { active: false, writeVersion: '0' });
     await act(() => Promise.resolve(finish({ ...voucher, active: false })));
     expect(onSuccess).toHaveBeenCalledOnce();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('never falls back to an unconditional PATCH when the server omits the version', async () => {
+    render(<VoucherForm voucher={{ ...voucher, writeVersion: undefined }} canWrite canReadPromotion recheckWrite={allow}
+      onSuccess={noop} onCancel={noop} onReconcile={noop} />);
+    const dialog = await openReview();
+    await act(() => Promise.resolve(getButton('Lưu thay đổi', dialog).click()));
+    expect(element.textContent).toContain('Thiếu phiên bản');
+    expect(getButton('Xem lại').disabled).toBe(true);
+    expect(patch).not.toHaveBeenCalled();
   });
 
   it('blocks replay after a concurrent write until a deliberate reload', async () => {

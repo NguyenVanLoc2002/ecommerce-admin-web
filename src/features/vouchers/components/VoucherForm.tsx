@@ -42,7 +42,9 @@ interface VoucherFormProps {
   onReconcile: () => void;
 }
 
-export function VoucherForm({ voucher, canWrite, canReadPromotion, recheckWrite, onSuccess, onCancel, onReconcile }: VoucherFormProps) {
+export function VoucherForm({ voucher: initialVoucher, canWrite, canReadPromotion, recheckWrite, onSuccess, onCancel, onReconcile }: VoucherFormProps) {
+  // Keep the draft and its version together until an explicit reload remounts the form.
+  const [voucher] = useState(initialVoucher);
   const isEditMode = voucher !== undefined;
   const form = useForm<VoucherFormValues>({
     resolver: zodResolver(voucherSchema(voucher)),
@@ -68,7 +70,7 @@ export function VoucherForm({ voucher, canWrite, canReadPromotion, recheckWrite,
   }, [selectedId, selectedPromo]);
   const preferenceActive = useWatch({ control: form.control, name: 'active' });
   const context = voucher ?? (canReadPromotion && !promotions.isError ? pickedPromo : undefined);
-  const blockedSave = issue === 'conflict' || issue === 'uncertain' || issue === 'missing' || issue === 'forbidden';
+  const blockedSave = issue === 'unversioned' || issue === 'conflict' || issue === 'uncertain' || issue === 'missing' || issue === 'forbidden';
   const canReview = canWrite && !blockedSave && (isEditMode || canReadPromotion && !promotions.isError);
   const createVoucher = useCreateVoucher();
   const updateVoucher = useUpdateVoucher(voucher?.id ?? '');
@@ -89,13 +91,18 @@ export function VoucherForm({ voucher, canWrite, canReadPromotion, recheckWrite,
         return;
       }
       if (voucher) {
+        if (!voucher.writeVersion) {
+          setReview(null);
+          setIssue('unversioned');
+          return;
+        }
         const payload = voucherPatch(review, voucher, startDate, endDate);
         if (!Object.keys(payload).length) {
           setReview(null);
           setIssue('unchanged');
           return;
         }
-        await updateVoucher.mutateAsync(payload);
+        await updateVoucher.mutateAsync({ ...payload, writeVersion: voucher.writeVersion });
       } else {
         await createVoucher.mutateAsync({
           code: review.code || null,

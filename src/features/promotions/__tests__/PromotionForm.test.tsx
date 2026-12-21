@@ -10,6 +10,7 @@ import { promotionService } from '../services/promotionService';
 import type { Promotion } from '../types/promotion.types';
 
 const promotion: Promotion = {
+  writeVersion: '0',
   id: 'ecb00000-0000-4000-8000-000000000001',
   name: 'Ưu đãi LOCEN',
   description: null,
@@ -40,15 +41,19 @@ describe('promotion editor confirms writes against the existing contract', () =>
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
+    await renderEditor(promotion);
+  });
+
+  async function renderEditor(record: Promotion) {
     await act(() => Promise.resolve().then(() => root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
         <ConfirmDialogProvider>
-          <PromotionForm promotion={promotion} onSuccess={success} onCancel={() => undefined}
+          <PromotionForm promotion={record} onSuccess={success} onCancel={() => undefined}
             onReload={reload} onDirtyState={() => undefined} recheckWrite={recheck} />
         </ConfirmDialogProvider>
       </QueryClientProvider>,
     )));
-  });
+  }
 
   afterEach(async () => {
     await act(() => Promise.resolve().then(() => root.unmount()));
@@ -74,6 +79,17 @@ describe('promotion editor confirms writes against the existing contract', () =>
     await act(() => Promise.resolve().then(() => Simulate.submit(container.querySelector('form')!)));
   }
 
+  it('blocks an edit when the original GET lacks a version', async () => {
+    await act(() => Promise.resolve().then(() => root.render(null)));
+    await renderEditor({ ...promotion, writeVersion: undefined });
+    const update = vi.spyOn(promotionService, 'update');
+    await set('discountValue', '25');
+    await review();
+    await act(() => Promise.resolve(button('Lưu thay đổi').click()));
+    expect(container.textContent).toContain('Thiếu phiên bản');
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('requires a review, keeps immutable fields disabled, and suspends duplicate confirmation', async () => {
     let complete: (value: Promotion) => void = () => undefined;
     const update = vi.spyOn(promotionService, 'update').mockImplementation(
@@ -82,6 +98,7 @@ describe('promotion editor confirms writes against the existing contract', () =>
     expect(container.querySelector<HTMLSelectElement>('#scope')?.disabled).toBe(true);
     expect(container.querySelector<HTMLSelectElement>('#discountType')?.disabled).toBe(true);
     await set('discountValue', '25');
+    await renderEditor({ ...promotion, writeVersion: '1' });
     await review();
     expect(update).not.toHaveBeenCalled();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('20%');
@@ -91,7 +108,7 @@ describe('promotion editor confirms writes against the existing contract', () =>
       Simulate.click(save);
       Simulate.click(save);
     }));
-    expect(update).toHaveBeenCalledExactlyOnceWith(promotion.id, { discountValue: 25 });
+    expect(update).toHaveBeenCalledExactlyOnceWith(promotion.id, { discountValue: 25, writeVersion: '0' });
     await act(() => Promise.resolve().then(() => complete({ ...promotion, discountValue: 25 })));
     expect(success).toHaveBeenCalledWith({ ...promotion, discountValue: 25 }, false);
   });

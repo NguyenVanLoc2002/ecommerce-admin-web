@@ -65,6 +65,8 @@ function configRows(values: PromotionFormValues, uses: number): Array<[string, s
 }
 
 export function PromotionForm({ promotion, onSuccess, onCancel, onReload, recheckWrite, onDirtyState }: PromotionFormProps) {
+  // A background refetch must not advance the version of an open draft.
+  const [writeVersion] = useState(promotion?.writeVersion);
   const [baseline] = useState<PromotionFormValues>(() => promotion
     ? { ...promotion, description: promotion.description ?? '', maxDiscountAmount: promotion.maxDiscountAmount ?? undefined,
         minimumOrderAmount: promotion.minimumOrderAmount ?? undefined, usageLimit: promotion.usageLimit ?? undefined }
@@ -131,9 +133,14 @@ export function PromotionForm({ promotion, onSuccess, onCancel, onReload, rechec
       let saved: Promotion;
       if (promotion) {
         // Send only changed fields to avoid overwriting unrelated concurrent edits.
-        const patch: UpdatePromotionRequest = {};
+        if (!writeVersion) {
+          setReview(undefined);
+          setFailure({ message: 'Thiếu phiên bản khuyến mãi. Hãy tải lại bản ghi trước khi lưu.', blocked: true });
+          return;
+        }
+        const patch: Omit<UpdatePromotionRequest, 'writeVersion'> = {};
         const comparable = { ...changes, active };
-        for (const key of Object.keys(comparable) as (keyof UpdatePromotionRequest)[]) {
+        for (const key of Object.keys(comparable) as (keyof typeof comparable)[]) {
           if (comparable[key] !== undefined && comparable[key] !== baseline[key]) Object.assign(patch, { [key]: comparable[key] });
         }
         if (!Object.keys(patch).length) {
@@ -141,7 +148,7 @@ export function PromotionForm({ promotion, onSuccess, onCancel, onReload, rechec
           setFailure({ message: 'Không có thay đổi để lưu.', blocked: false });
           return;
         }
-        saved = await update.mutateAsync(patch);
+        saved = await update.mutateAsync({ ...patch, writeVersion });
       } else {
         saved = await create.mutateAsync({ ...changes, description: description || undefined, discountType, scope });
       }

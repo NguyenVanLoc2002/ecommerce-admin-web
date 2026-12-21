@@ -7,6 +7,7 @@ import type {
 import type { DiscountType } from '@/shared/types/enums';
 
 export interface Voucher extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   code: string;
   promotionId: EntityId;
@@ -52,6 +53,7 @@ export interface CreateVoucherRequest {
 }
 
 export interface UpdateVoucherRequest {
+  writeVersion: string;
   usageLimit?: number;
   usageLimitPerUser?: number;
   startDate?: string;

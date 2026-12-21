@@ -64,6 +64,7 @@ export function classifyVoucherWriteError(error: unknown) {
 }
 
 export const voucherWriteMessages = {
+  unversioned: 'Thiếu phiên bản voucher. Hãy tải lại bản ghi trước khi lưu.',
   duplicate: 'Mã voucher này đã được sử dụng.',
   forbidden: 'Bạn không còn quyền thực hiện thao tác này.',
   missing: 'Không tìm thấy bản ghi. Hãy tải lại trước khi tiếp tục.',

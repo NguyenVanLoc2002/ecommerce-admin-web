@@ -27,7 +27,7 @@ export function voucherWindow(values: Pick<VoucherFormValues, 'startDay' | 'star
 
 export function voucherPatch(values: VoucherFormValues, voucher: Voucher, startDate: string, endDate: string) {
   const current = voucherFormDefaults(voucher);
-  const patch: UpdateVoucherRequest = {};
+  const patch: Omit<UpdateVoucherRequest, 'writeVersion'> = {};
   if (startDate !== voucher.startDate) patch.startDate = startDate;
   if (endDate !== voucher.endDate) patch.endDate = endDate;
   if (values.usageLimit !== undefined && current.usageLimit !== values.usageLimit) patch.usageLimit = values.usageLimit;
