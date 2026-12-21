@@ -21,7 +21,7 @@ import { CarrierConnectionBadge } from './CarrierConnectionBadge';
 import { CarrierRowActions } from './CarrierRowActions';
 
 const PROVIDER_OPTIONS = [
-  { value: '', label: 'All providers' },
+  { value: '', label: 'Tất cả loại' },
   ...CARRIER_PROVIDER_TYPE_VALUES.map((providerType) => ({
     value: providerType,
     label: formatEnumLabel(providerType),
@@ -29,15 +29,15 @@ const PROVIDER_OPTIONS = [
 ];
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'ACTIVE', label: 'Hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 const CONFIG_OPTIONS = [
-  { value: '', label: 'All configs' },
-  { value: 'true', label: 'Enabled' },
-  { value: 'false', label: 'Disabled' },
+  { value: '', label: 'Tất cả cấu hình' },
+  { value: 'true', label: 'Đã bật' },
+  { value: 'false', label: 'Đã tắt' },
 ];
 
 const AVATAR_PALETTE = [
@@ -62,13 +62,7 @@ function paletteIndex(name: string) {
   return hash % AVATAR_PALETTE.length;
 }
 
-function CarrierAvatar({
-  name,
-  logoUrl,
-}: {
-  name: string;
-  logoUrl: string | null;
-}) {
+function CarrierAvatar({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(logoUrl) && !failed;
 
@@ -97,7 +91,9 @@ function CarrierAvatar({
 }
 
 function countSavedSecrets(carrier: Carrier) {
-  return Number(carrier.hasApiKey) + Number(carrier.hasSecretKey) + Number(carrier.hasWebhookSecret);
+  return (
+    Number(carrier.hasApiKey) + Number(carrier.hasSecretKey) + Number(carrier.hasWebhookSecret)
+  );
 }
 
 interface CarrierTableProps {
@@ -133,7 +129,7 @@ export function CarrierTable({
     () => [
       {
         id: 'name',
-        header: 'Provider / Carrier',
+        header: 'Nhà vận chuyển',
         className: 'sticky left-0 z-[1] min-w-[220px] bg-white',
         headerClassName: 'sticky left-0 z-20 min-w-[220px] bg-gray-50',
         enableSorting: true,
@@ -149,7 +145,7 @@ export function CarrierTable({
       },
       {
         id: 'providerType',
-        header: 'Provider code / type',
+        header: 'Mã và loại',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="space-y-1">
@@ -162,36 +158,36 @@ export function CarrierTable({
       },
       {
         id: 'status',
-        header: 'Catalog',
+        header: 'Danh mục',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="space-y-1">
             <StatusBadge type="entity" status={row.original.status} />
             <p className="text-xs text-gray-500">
-              {row.original.status === 'ACTIVE' ? 'Selectable in catalog' : 'Hidden from selection'}
+              {row.original.status === 'ACTIVE' ? 'Có thể chọn' : 'Đã ẩn'}
             </p>
           </div>
         ),
       },
       {
         id: 'configEnabled',
-        header: 'Config status',
+        header: 'Cấu hình',
         cell: ({ row }) => (
           <Badge variant={row.original.configEnabled ? 'success' : 'default'}>
-            {row.original.configEnabled ? 'Enabled' : 'Disabled'}
+            {row.original.configEnabled ? 'Đã bật' : 'Đã tắt'}
           </Badge>
         ),
       },
       {
         id: 'savedSecrets',
-        header: 'Secrets saved',
+        header: 'Khóa đã lưu',
         cell: ({ row }) => (
           <span className="text-sm text-gray-600">{countSavedSecrets(row.original)} / 3</span>
         ),
       },
       {
         id: 'connectionStatus',
-        header: 'Connection status',
+        header: 'Kết nối',
         cell: ({ row }) => (
           <div className="space-y-1">
             <CarrierConnectionBadge status={row.original.connectionStatus} />
@@ -203,11 +199,13 @@ export function CarrierTable({
       },
       {
         id: 'lastHealthCheckAt',
-        header: 'Last health check',
+        header: 'Kiểm tra gần nhất',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
-            {row.original.lastHealthCheckAt ? formatDateTime(row.original.lastHealthCheckAt) : 'Not checked'}
+            {row.original.lastHealthCheckAt
+              ? formatDateTime(row.original.lastHealthCheckAt)
+              : 'Not checked'}
           </span>
         ),
       },
@@ -242,14 +240,16 @@ export function CarrierTable({
       <TableToolbar
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined })}
-        searchPlaceholder="Search provider, code, or base URL..."
+        searchPlaceholder="Tìm tên, mã hoặc URL gốc"
         filters={
           <>
             <Select
               options={PROVIDER_OPTIONS}
               value={filters.providerType ?? ''}
               onChange={(event) =>
-                onFiltersChange({ providerType: event.target.value as Carrier['providerType'] || undefined })
+                onFiltersChange({
+                  providerType: (event.target.value as Carrier['providerType']) || undefined,
+                })
               }
               className="h-9 w-40 text-sm"
             />
@@ -257,7 +257,7 @@ export function CarrierTable({
               options={STATUS_OPTIONS}
               value={filters.status ?? ''}
               onChange={(event) =>
-                onFiltersChange({ status: event.target.value as Carrier['status'] || undefined })
+                onFiltersChange({ status: (event.target.value as Carrier['status']) || undefined })
               }
               className="h-9 w-36 text-sm"
             />
@@ -275,7 +275,7 @@ export function CarrierTable({
         }
         actions={
           <Button size="md" onClick={onCreateNew} leftIcon={<Plus className="h-4 w-4" />}>
-            Add provider
+            Thêm đối tác
           </Button>
         }
       />
@@ -289,9 +289,9 @@ export function CarrierTable({
         emptyState={
           <EmptyState
             icon={<Truck className="h-10 w-10" />}
-            title="No shipping provider integrations found."
-            message="Create or configure a provider before staff start using provider-backed shipment flows."
-            action={{ label: 'Add provider', onClick: onCreateNew }}
+            title="Không tìm thấy đối tác vận chuyển"
+            message="Kiểm tra bộ lọc hoặc thêm đối tác mới."
+            action={{ label: 'Thêm đối tác', onClick: onCreateNew }}
           />
         }
       />

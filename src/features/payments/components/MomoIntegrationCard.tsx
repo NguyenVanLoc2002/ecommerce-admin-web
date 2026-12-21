@@ -1,14 +1,17 @@
-import { useEffect } from 'react';
+import { Modal } from '@/shared/components/ui/Modal';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import { labels } from '@/shared/components/integrations/credentialLabels';
+import { useEffect, useState, useRef } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/shared/components/ui/Button';
-import { Checkbox } from '@/shared/components/ui/Checkbox';
+import { CredentialField, type Mode } from '@/shared/components/integrations/CredentialField';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { Toggle } from '@/shared/components/ui/Toggle';
 import { ErrorCard } from '@/shared/components/feedback';
 import { FormField } from '@/shared/components/form/FormField';
 import { AppError } from '@/shared/types/api.types';
 import { toast } from '@/shared/stores/uiStore';
-import { getPhase3AdminErrorMessage } from '@/shared/utils/adminPhase3Errors';
 import { useMomoPaymentIntegration } from '../hooks/useMomoPaymentIntegration';
 import { useUpdateMomoPaymentIntegration } from '../hooks/useUpdateMomoPaymentIntegration';
 import {
@@ -58,7 +61,6 @@ export function MomoIntegrationCard() {
     clearErrors,
     formState: { errors, isDirty },
     setError,
-    setValue,
   } = form;
 
   useEffect(() => {
@@ -71,58 +73,119 @@ export function MomoIntegrationCard() {
 
   const integration = integrationQuery.data;
   const rootError = errors.root?.server?.message;
-  const clearPartnerCode = form.watch('clearPartnerCode');
-  const clearAccessKey = form.watch('clearAccessKey');
-  const clearSecretKey = form.watch('clearSecretKey');
-
-  const handleClearToggle = (
-    secretField: 'partnerCode' | 'accessKey' | 'secretKey',
-    clearField: 'clearPartnerCode' | 'clearAccessKey' | 'clearSecretKey',
-    checked: boolean,
-  ) => {
-    setValue(clearField, checked, { shouldDirty: true });
-    if (checked) {
-      setValue(secretField, '', { shouldDirty: true });
-      clearErrors(secretField);
+  const { confirm } = useConfirmDialog();
+  const [modes, setModes] = useState<Record<string, Mode>>({});
+  const busy = useRef(false);
+  const [editing, edit] = useState(false);
+  const access = useStaffSessionPermissions({
+    refetchOnWindowFocus: true,
+    refetchInterval: editing ? 15000 : undefined,
+  });
+  const allowed = (code: string) =>
+    access.isSuccess &&
+    access.data.active &&
+    access.data.permissions.some((g) => g.code === code && g.allowed);
+  const canWrite = allowed('payment.write');
+  const canRead = allowed('payment.read');
+  useEffect(() => {
+    if (!canWrite || !canRead) {
+      edit(false);
+      setModes({});
+      form.reset(
+        integration && canRead ? mapMomoIntegrationToFormValues(integration) : DEFAULT_VALUES,
+      );
     }
-  };
+  }, [canWrite, canRead, form, integration]);
 
+  const [uncertain, setUncertain] = useState(false);
+  const credentials = {
+    partnerCode: 'Mã đối tác',
+    accessKey: 'Khóa truy cập',
+    secretKey: 'Khóa bí mật',
+  } as const;
   const handleSubmit = form.handleSubmit(async (values) => {
     clearErrors();
 
+    if (!canWrite || !canRead || busy.current || uncertain || !integration) return;
+    const names = Object.keys(credentials) as Array<keyof typeof credentials>;
+    for (const name of names) {
+      if (modes[name] === 'replace' && !values[name]?.trim()) {
+        setError(
+          name,
+          { message: 'Nhập giá trị mới hoặc chọn Giữ nguyên.' },
+          { shouldFocus: true },
+        );
+        return;
+      }
+    }
     const payload = buildMomoIntegrationPayload(values, form.formState.dirtyFields);
     if (Object.keys(payload).length === 0) {
       toast.info('Không có thay đổi nào trong cấu hình MoMo.');
       return;
     }
 
+    busy.current = true;
     try {
+      const actions = names.map(
+        (name) => credentials[name] + ' — ' + labels[modes[name] ?? 'keep'],
+      );
+      const fields = Object.keys(payload).filter(
+        (field) => !(field in credentials) && field !== 'environment' && field !== 'enabled',
+      );
+      if (
+        !(await confirm({
+          title: 'Xác nhận cấu hình thanh toán',
+          description: [
+            'Môi trường ' + (integration.environment || '—') + ' → ' + (values.environment || '—'),
+            values.enabled ? 'Bật thanh toán' : 'Tắt thanh toán',
+            ...actions,
+            ...(fields.length ? ['Trường thay đổi ' + fields.join(', ')] : []),
+          ].join(' · '),
+          confirmLabel: 'Xác nhận lưu',
+          cancelLabel: 'Hủy',
+        }))
+      )
+        return;
+
+      const fresh = await access.refetch();
+      if (
+        !fresh.isSuccess ||
+        !fresh.data.active ||
+        !['payment.read', 'payment.write'].every((code) =>
+          fresh.data.permissions.some((g) => g.allowed && g.code === code),
+        )
+      )
+        return;
       const savedIntegration = await updateIntegration.mutateAsync(payload);
       form.reset(mapMomoIntegrationToFormValues(savedIntegration));
+      setModes({});
+      edit(false);
       toast.success('Đã lưu cấu hình MoMo.');
     } catch (error) {
-      if (error instanceof AppError) {
-        if (error.fieldErrors?.length) {
-          error.fieldErrors.forEach(({ field, message }) => {
-            setError(field as Path<MomoPaymentIntegrationFormValues>, { message });
+      if (error instanceof AppError && error.fieldErrors?.length) {
+        for (const { field } of error.fieldErrors)
+          setError(field as Path<MomoPaymentIntegrationFormValues>, {
+            message: 'Kiểm tra lại giá trị cấu hình.',
           });
-          return;
-        }
-
-        setError('root.server', {
-          message: getPhase3AdminErrorMessage(error, 'Không lưu được cấu hình MoMo.'),
-        });
-        return;
+      } else {
+        setUncertain(true);
       }
-
-      setError('root.server', { message: 'Không lưu được cấu hình MoMo.' });
+    } finally {
+      busy.current = false;
     }
   });
 
-  if (integrationQuery.isLoading && !integration) {
+  if (access.isPending || (integrationQuery.isLoading && !integration)) {
     return <IntegrationCardSkeleton />;
   }
 
+  if (!canRead)
+    return (
+      <ErrorCard
+        message="Không thể xác minh quyền đọc cấu hình."
+        onRetry={() => void access.refetch()}
+      />
+    );
   if (integrationQuery.isError || !integration) {
     return (
       <IntegrationCard
@@ -150,209 +213,196 @@ export function MomoIntegrationCard() {
     >
       {!integration.managedInDatabase ? (
         <IntegrationNotice>
-          Đối tác đang dùng cấu hình từ biến môi trường máy chủ. Khi lưu, cấu hình trong cơ sở dữ liệu được ưu tiên; trường để trống vẫn có thể dùng giá trị từ biến môi trường.
+          Đối tác đang dùng cấu hình từ biến môi trường máy chủ. Khi lưu, cấu hình trong cơ sở dữ
+          liệu được ưu tiên; trường để trống vẫn có thể dùng giá trị từ biến môi trường.
         </IntegrationNotice>
       ) : (
         <IntegrationNotice variant="warning">
-          Đối tác dùng cấu hình trong cơ sở dữ liệu. Để trống ô thông tin xác thực để giữ nguyên giá trị hiện tại. Xóa thông tin xác thực
-          chỉ xóa giá trị trong cơ sở dữ liệu, không xóa giá trị từ biến môi trường.
+          Đối tác dùng cấu hình trong cơ sở dữ liệu. Để trống ô thông tin xác thực để giữ nguyên giá
+          trị hiện tại. Xóa thông tin xác thực chỉ xóa giá trị trong cơ sở dữ liệu, không xóa giá
+          trị từ biến môi trường.
         </IntegrationNotice>
       )}
 
-      {rootError && (
-        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
-          {rootError}
-        </div>
-      )}
+      <p className="text-sm">Môi trường — {integration.environment || 'Chưa cấu hình'}</p>
+      <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>
+      <Modal
+        open={editing}
+        size="full"
+        title="Cấu hình MoMo"
+        closeDisabled={updateIntegration.isPending}
+        onClose={() => {
+          if (busy.current) return;
+          if (isDirty && !window.confirm('Bỏ thay đổi chưa lưu?')) return;
+          form.reset(mapMomoIntegrationToFormValues(integration));
+          setModes({});
+          edit(false);
+        }}
+      >
+        {rootError && (
+          <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+            {rootError}
+          </div>
+        )}
 
-      <FormProvider {...form}>
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
-          <Controller
-            control={form.control}
-            name="enabled"
-            render={({ field }) => (
-              <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-900">Bật đối tác thanh toán</p>
-                  <p className="text-xs text-gray-500">
-                    Chỉ bật khi cấu hình từ cơ sở dữ liệu và biến môi trường đã có đủ thông tin bắt buộc.
-                  </p>
-                </div>
-                <Toggle
-                  checked={field.value}
-                  onChange={field.onChange}
-                  disabled={updateIntegration.isPending}
-                  label={field.value ? 'Đang bật' : 'Đang tắt'}
-                />
-              </div>
-            )}
-          />
-
-          <IntegrationSection
-            title="Thông tin xác thực"
-            description="Không hiển thị giá trị xác thực đã lưu. Để trống để giữ giá trị hiện tại."
-          >
-            <div className="grid gap-3 md:grid-cols-3">
-              <SecretStatusCard label="Mã đối tác" configured={integration.hasPartnerCode} />
-              <SecretStatusCard label="Khóa truy cập" configured={integration.hasAccessKey} />
-              <SecretStatusCard label="Khóa bí mật" configured={integration.hasSecretKey} />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="space-y-2">
-                <FormField
-                  name="partnerCode"
-                  label="Mã đối tác"
-                  type="password"
-                  placeholder="Nhập mã đối tác mới"
-                  hint={clearPartnerCode ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
-                  disabled={updateIntegration.isPending || clearPartnerCode}
-                  autoComplete="new-password"
-                />
-                <Controller
-                  control={form.control}
-                  name="clearPartnerCode"
-                  render={({ field }) => (
-                    <Checkbox
-                      checked={field.value}
-                      onChange={(checked) => handleClearToggle('partnerCode', 'clearPartnerCode', checked)}
-                      disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
-                    />
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <FormField
-                  name="accessKey"
-                  label="Khóa truy cập"
-                  type="password"
-                  placeholder="Nhập khóa truy cập mới"
-                  hint={clearAccessKey ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
-                  disabled={updateIntegration.isPending || clearAccessKey}
-                  autoComplete="new-password"
-                />
-                <Controller
-                  control={form.control}
-                  name="clearAccessKey"
-                  render={({ field }) => (
-                    <Checkbox
-                      checked={field.value}
-                      onChange={(checked) => handleClearToggle('accessKey', 'clearAccessKey', checked)}
-                      disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
-                    />
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <FormField
-                  name="secretKey"
-                  label="Khóa bí mật"
-                  type="password"
-                  placeholder="Nhập khóa bí mật mới"
-                  hint={clearSecretKey ? 'Giá trị trong cơ sở dữ liệu sẽ bị xóa khi lưu.' : 'Để trống để giữ giá trị hiện tại.'}
-                  disabled={updateIntegration.isPending || clearSecretKey}
-                  autoComplete="new-password"
-                />
-                <Controller
-                  control={form.control}
-                  name="clearSecretKey"
-                  render={({ field }) => (
-                    <Checkbox
-                      checked={field.value}
-                      onChange={(checked) => handleClearToggle('secretKey', 'clearSecretKey', checked)}
-                      disabled={updateIntegration.isPending || !integration.managedInDatabase}
-                      label="Xóa giá trị trong cơ sở dữ liệu khi lưu"
-                    />
-                  )}
-                />
-              </div>
-            </div>
-          </IntegrationSection>
-
-          <IntegrationSection
-            title="Cấu hình chính"
-            description="Các trường hiển thị cấu hình đang được áp dụng."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                name="environment"
-                label="Môi trường"
-                placeholder="Ví dụ: test"
-                hint="Nhập tên môi trường MoMo mà hệ thống hỗ trợ."
-                disabled={updateIntegration.isPending}
-              />
-              <FormField
-                name="requestType"
-                label="Loại yêu cầu"
-                placeholder="captureWallet"
-                disabled={updateIntegration.isPending}
-              />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                name="createUrl"
-                label="URL tạo giao dịch"
-                placeholder="https://test-payment.momo.vn/v2/gateway/api/create"
-                disabled={updateIntegration.isPending}
-              />
-              <FormField
-                name="redirectUrl"
-                label="URL chuyển hướng"
-                placeholder="https://admin.example.com/payments/momo/return"
-                disabled={updateIntegration.isPending}
-              />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                name="ipnUrl"
-                label="URL nhận thông báo IPN"
-                placeholder="https://api.example.com/api/v1/payments/callback"
-                disabled={updateIntegration.isPending}
-              />
-              <FormField
-                name="lang"
-                label="Ngôn ngữ"
-                placeholder="vi"
-                disabled={updateIntegration.isPending}
-              />
-            </div>
-          </IntegrationSection>
-
-          <IntegrationSection
-            title="Thời gian chờ"
-            description="Để trống để dùng thời gian chờ mặc định của máy chủ."
-          >
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                name="connectTimeoutMs"
-                label="Thời gian chờ kết nối (ms)"
-                type="number"
-                placeholder="15000"
-                disabled={updateIntegration.isPending}
-              />
-              <FormField
-                name="readTimeoutMs"
-                label="Thời gian chờ đọc phản hồi (ms)"
-                type="number"
-                placeholder="15000"
-                disabled={updateIntegration.isPending}
-              />
-            </div>
-          </IntegrationSection>
-
-          <div className="flex justify-end">
-            <Button type="submit" isLoading={updateIntegration.isPending}>
-              {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình MoMo'}
+        {uncertain && (
+          <div role="alert">
+            Chưa xác minh được kết quả lưu.{' '}
+            <Button type="button" onClick={() => window.location.reload()}>
+              Tải lại cấu hình
             </Button>
           </div>
-        </form>
-      </FormProvider>
+        )}
+        <FormProvider {...form}>
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
+            <fieldset
+              disabled={!canWrite || uncertain || updateIntegration.isPending}
+              className="min-w-0 space-y-6"
+            >
+              <Controller
+                control={form.control}
+                name="enabled"
+                render={({ field }) => (
+                  <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Bật đối tác thanh toán</p>
+                      <p className="text-xs text-gray-500">
+                        Chỉ bật khi cấu hình từ cơ sở dữ liệu và biến môi trường đã có đủ thông tin
+                        bắt buộc.
+                      </p>
+                    </div>
+                    <Toggle
+                      checked={field.value}
+                      onChange={field.onChange}
+                      disabled={updateIntegration.isPending}
+                      label={field.value ? 'Đang bật' : 'Đang tắt'}
+                    />
+                  </div>
+                )}
+              />
+
+              <IntegrationSection
+                title="Thông tin xác thực"
+                description="Không hiển thị giá trị xác thực đã lưu. Để trống để giữ giá trị hiện tại."
+              >
+                <div className="grid gap-3 md:grid-cols-3">
+                  <SecretStatusCard label="Mã đối tác" configured={integration.hasPartnerCode} />
+                  <SecretStatusCard label="Khóa truy cập" configured={integration.hasAccessKey} />
+                  <SecretStatusCard label="Khóa bí mật" configured={integration.hasSecretKey} />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-3">
+                  <CredentialField
+                    name="partnerCode"
+                    label="Mã đối tác"
+                    mode={modes.partnerCode ?? 'keep'}
+                    canClear={integration.managedInDatabase}
+                    disabled={updateIntegration.isPending}
+                    change={(mode) => setModes((prev) => ({ ...prev, partnerCode: mode }))}
+                  />
+
+                  <CredentialField
+                    name="accessKey"
+                    label="Khóa truy cập"
+                    mode={modes.accessKey ?? 'keep'}
+                    canClear={integration.managedInDatabase}
+                    disabled={updateIntegration.isPending}
+                    change={(mode) => setModes((prev) => ({ ...prev, accessKey: mode }))}
+                  />
+
+                  <CredentialField
+                    name="secretKey"
+                    label="Khóa bí mật"
+                    mode={modes.secretKey ?? 'keep'}
+                    canClear={integration.managedInDatabase}
+                    disabled={updateIntegration.isPending}
+                    change={(mode) => setModes((prev) => ({ ...prev, secretKey: mode }))}
+                  />
+                </div>
+              </IntegrationSection>
+
+              <IntegrationSection
+                title="Cấu hình chính"
+                description="Các trường hiển thị cấu hình đang được áp dụng."
+              >
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    name="environment"
+                    label="Môi trường"
+                    placeholder="Ví dụ: test"
+                    hint="Nhập tên môi trường MoMo mà hệ thống hỗ trợ."
+                    disabled={updateIntegration.isPending}
+                  />
+                  <FormField
+                    name="requestType"
+                    label="Loại yêu cầu"
+                    placeholder="captureWallet"
+                    disabled={updateIntegration.isPending}
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    name="createUrl"
+                    label="URL tạo giao dịch"
+                    placeholder="https://test-payment.momo.vn/v2/gateway/api/create"
+                    disabled={updateIntegration.isPending}
+                  />
+                  <FormField
+                    name="redirectUrl"
+                    label="URL chuyển hướng"
+                    placeholder="https://admin.example.com/payments/momo/return"
+                    disabled={updateIntegration.isPending}
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    name="ipnUrl"
+                    label="URL nhận thông báo IPN"
+                    placeholder="https://api.example.com/api/v1/payments/callback"
+                    disabled={updateIntegration.isPending}
+                  />
+                  <FormField
+                    name="lang"
+                    label="Ngôn ngữ"
+                    placeholder="vi"
+                    disabled={updateIntegration.isPending}
+                  />
+                </div>
+              </IntegrationSection>
+
+              <IntegrationSection
+                title="Thời gian chờ"
+                description="Để trống để dùng thời gian chờ mặc định của máy chủ."
+              >
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    name="connectTimeoutMs"
+                    label="Thời gian chờ kết nối (ms)"
+                    type="number"
+                    placeholder="15000"
+                    disabled={updateIntegration.isPending}
+                  />
+                  <FormField
+                    name="readTimeoutMs"
+                    label="Thời gian chờ đọc phản hồi (ms)"
+                    type="number"
+                    placeholder="15000"
+                    disabled={updateIntegration.isPending}
+                  />
+                </div>
+              </IntegrationSection>
+
+              <div className="flex justify-end">
+                <Button type="submit" disabled={uncertain} isLoading={updateIntegration.isPending}>
+                  {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình MoMo'}
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+        </FormProvider>
+      </Modal>
     </IntegrationCard>
   );
 }

@@ -21,9 +21,9 @@ import { StaffPermissionsTab } from '../components/StaffPermissionsTab';
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const STAFF_TABS = [
-  { id: 'profile', label: 'Profile' },
-  { id: 'permissions', label: 'Roles and permissions' },
-  { id: 'history', label: 'History' },
+  { id: 'profile', label: 'Hồ sơ' },
+  { id: 'permissions', label: 'Phân quyền' },
+  { id: 'history', label: 'Lịch sử' },
 ] as const;
 
 export function UserDetailPage() {
@@ -156,7 +156,7 @@ export function UserDetailPage() {
                 Account information
               </h2>
               <dl className="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
-                <DetailItem label="Status">
+                <DetailItem label="Trạng thái">
                   <UserStatusBadge status={user.status} />
                 </DetailItem>
                 <DetailItem label="Roles">
@@ -175,7 +175,7 @@ export function UserDetailPage() {
                 <DetailItem label="First name">{user.firstName || 'Not provided'}</DetailItem>
                 <DetailItem label="Last name">{user.lastName || 'Not provided'}</DetailItem>
                 <DetailItem label="Email">{user.email}</DetailItem>
-                <DetailItem label="Phone number">{user.phoneNumber || 'Not provided'}</DetailItem>
+                <DetailItem label="Điện thoại">{user.phoneNumber || 'Not provided'}</DetailItem>
                 <DetailItem label="Created at">{formatDateTime(user.createdAt)}</DetailItem>
                 <DetailItem label="Account ID">
                   <div className="flex flex-wrap items-center gap-2">

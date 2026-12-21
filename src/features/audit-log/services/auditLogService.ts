@@ -1,3 +1,4 @@
+import { protectAudit } from './protectAudit';
 import { apiClient } from '@/shared/lib/axios';
 import type { EntityId, PaginatedResponse } from '@/shared/types/api.types';
 import { cleanParams } from '@/shared/utils/cleanParams';
@@ -42,7 +43,7 @@ function normalizeAuditLog(input: unknown): AuditLog {
     actor: asString(record.actor),
     ipAddress: asNullableString(record.ipAddress),
     requestId: asNullableString(record.requestId),
-    details: normalizeDetails(record.details),
+    details: protectAudit(normalizeDetails(record.details)),
     createdAt: asString(record.createdAt),
   };
 }
@@ -54,9 +55,7 @@ function normalizeDetails(value: unknown): AuditLog['details'] {
 }
 
 function toRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
+  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
 function asString(value: unknown): string {

@@ -62,7 +62,7 @@ export function UserTable({
     () => [
       {
         id: 'name',
-        header: 'Name',
+        header: 'Họ tên',
         cell: ({ row }) => (
           <Link
             to={routes.users.detail(row.original.id)}
@@ -84,7 +84,7 @@ export function UserTable({
       },
       {
         id: 'phoneNumber',
-        header: 'Phone',
+        header: 'Điện thoại',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="text-sm text-gray-700">
@@ -94,7 +94,7 @@ export function UserTable({
       },
       {
         id: 'roles',
-        header: 'Roles',
+        header: 'Vai trò',
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1.5">
             {row.original.roles.map((role) => (
@@ -105,13 +105,13 @@ export function UserTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         enableSorting: true,
         cell: ({ row }) => <UserStatusBadge status={row.original.status} />,
       },
       {
         id: 'createdAt',
-        header: 'Created',
+        header: 'Ngày tạo',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
@@ -152,7 +152,7 @@ export function UserTable({
               onClick={onOpenFilters}
               leftIcon={<SlidersHorizontal className="h-4 w-4" />}
             >
-              Filters
+              Bộ lọc
               {activeFilterCount > 0 && (
                 <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[10px] font-bold text-white">
                   {activeFilterCount}
@@ -160,7 +160,7 @@ export function UserTable({
               )}
             </Button>
             <Button size="sm" onClick={onCreate} leftIcon={<Plus className="h-4 w-4" />}>
-              Add Staff
+              Thêm nhân viên
             </Button>
           </>
         }
@@ -176,9 +176,9 @@ export function UserTable({
         emptyState={
           <EmptyState
             icon={<Users className="h-10 w-10" />}
-            title="No staff users found"
+            title="Không tìm thấy nhân viên"
             message="Try adjusting your filters or create a new staff member."
-            action={{ label: 'Add Staff', onClick: onCreate }}
+            action={{ label: 'Thêm nhân viên', onClick: onCreate }}
           />
         }
       />

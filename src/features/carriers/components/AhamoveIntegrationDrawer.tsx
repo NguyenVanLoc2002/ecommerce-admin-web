@@ -1,8 +1,18 @@
+import { CredentialField, type Mode } from '@/shared/components/integrations/CredentialField';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { routes } from '@/constants/routes';
-import { CircleAlert, ExternalLink, RefreshCw, ShieldCheck, ShieldEllipsis, Webhook } from 'lucide-react';
+import {
+  CircleAlert,
+  ExternalLink,
+  RefreshCw,
+  ShieldCheck,
+  ShieldEllipsis,
+  Webhook,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
@@ -181,11 +191,7 @@ function ValueRow({
   );
 }
 
-function ResultPanel({
-  result,
-}: {
-  result: AhamoveConnectionTestResponse;
-}) {
+function ResultPanel({ result }: { result: AhamoveConnectionTestResponse }) {
   const presentation = getAhamoveConnectionResultPresentation(result);
   const missingQuoteFields = normalizeMissingQuoteFields(result.missingQuoteFields);
   const panelClassName = {
@@ -207,15 +213,23 @@ function ResultPanel({
       <p className="mt-3 text-sm text-gray-800">{result.message}</p>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Resolved base URL</p>
-          <p className="mt-1 break-all text-sm text-gray-800">{result.resolvedBaseUrl ?? 'Not resolved'}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Resolved base URL
+          </p>
+          <p className="mt-1 break-all text-sm text-gray-800">
+            {result.resolvedBaseUrl ?? 'Not resolved'}
+          </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Resolved phone</p>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Resolved phone
+          </p>
           <p className="mt-1 text-sm text-gray-800">{result.resolvedPhone ?? 'Not resolved'}</p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Quote readiness</p>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Quote readiness
+          </p>
           <p className="mt-1 text-sm text-gray-800">
             {result.quoteReady === true
               ? 'Ready'
@@ -225,7 +239,9 @@ function ResultPanel({
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Quote verification</p>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Quote verification
+          </p>
           <p className="mt-1 text-sm text-gray-800">
             {result.quoteVerified === true
               ? 'Verified by live quote test'
@@ -291,6 +307,13 @@ export function AhamoveIntegrationDrawer({
   carrier,
   inline = false,
 }: AhamoveIntegrationDrawerProps) {
+  const { confirm } = useConfirmDialog();
+  const [modes, setModes] = useState<Record<string, Mode>>({});
+  const access = useStaffSessionPermissions({ refetchOnWindowFocus: true });
+  const canWrite =
+    access.isSuccess &&
+    access.data.active &&
+    access.data.permissions.some((g) => g.code === 'carrier.write' && g.allowed);
   const form = useForm<AhamoveIntegrationFormValues>({
     resolver: zodResolver(ahamoveIntegrationSchema),
     defaultValues: DEFAULT_FORM_VALUES,
@@ -301,7 +324,10 @@ export function AhamoveIntegrationDrawer({
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const initializedCarrierIdRef = useRef<string | null>(null);
 
-  const integrationQuery = useAhamoveIntegration(carrier?.id, open && carrier?.providerType === 'AHAMOVE');
+  const integrationQuery = useAhamoveIntegration(
+    carrier?.id,
+    open && carrier?.providerType === 'AHAMOVE',
+  );
   const webhookSetupQuery = useAhamoveWebhookSetup(
     carrier?.id,
     open && carrier?.providerType === 'AHAMOVE' && showSetupInstructions,
@@ -366,12 +392,38 @@ export function AhamoveIntegrationDrawer({
 
     clearErrors();
 
+    if (!canWrite || access.isFetching) return;
+    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa webhook' };
+    const fields = Object.keys(names) as Array<keyof typeof names>;
+    for (const key of fields)
+      if (modes[key] === 'replace' && !values[key]?.trim()) {
+        form.setError(key, { message: 'Nhập khóa mới hoặc chọn Giữ nguyên.' });
+        return;
+      }
+    if (
+      !(await confirm({
+        title: 'Xác nhận cấu hình vận chuyển',
+        description: fields
+          .map((key) => names[key] + ' — ' + (values[key] ? 'Thay thế' : 'Giữ nguyên'))
+          .join(' · '),
+        confirmLabel: 'Xác nhận lưu',
+      }))
+    )
+      return;
+    const current = await access.refetch();
+    if (
+      !current.isSuccess ||
+      !current.data.active ||
+      !current.data.permissions.some((g) => g.code === 'carrier.write' && g.allowed)
+    )
+      return;
     try {
       const savedIntegration = await updateAhamoveIntegration.mutateAsync({
         id: carrier.id,
         body: buildSavePayload(values),
       });
       form.reset(mapIntegrationToFormValues(savedIntegration));
+      setModes({});
       initializedCarrierIdRef.current = carrier.id;
       setTestResult(null);
       toast.success('AhaMove configuration saved.');
@@ -481,7 +533,7 @@ export function AhamoveIntegrationDrawer({
             <Button
               onClick={() => void handleSave()}
               isLoading={updateAhamoveIntegration.isPending}
-              disabled={!canManageIntegration || isBusy}
+              disabled={!canWrite || !canManageIntegration || isBusy || form.formState.isSubmitting}
             >
               {updateAhamoveIntegration.isPending ? 'Saving…' : isDirty ? 'Save changes' : 'Saved'}
             </Button>
@@ -491,8 +543,16 @@ export function AhamoveIntegrationDrawer({
         {!carrier ? null : (
           <FormProvider {...form}>
             <div className="space-y-5">
-              <p role="status" aria-live="polite" className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600">
-                {updateAhamoveIntegration.isPending ? 'Saving provider settings…' : isDirty ? 'Unsaved changes. Save applies all editable configuration sections.' : 'Configuration is saved.'}
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600"
+              >
+                {updateAhamoveIntegration.isPending
+                  ? 'Saving provider settings…'
+                  : isDirty
+                    ? 'Unsaved changes. Save applies all editable configuration sections.'
+                    : 'Configuration is saved.'}
               </p>
 
               {integrationQuery.isLoading && !integration ? (
@@ -524,7 +584,9 @@ export function AhamoveIntegrationDrawer({
                   <Badge variant={integration?.enabled ? 'success' : 'warning'} dot>
                     Config {integration?.enabled ? 'enabled' : 'disabled'}
                   </Badge>
-                  <CarrierConnectionBadge status={integration?.connectionStatus ?? carrier.connectionStatus} />
+                  <CarrierConnectionBadge
+                    status={integration?.connectionStatus ?? carrier.connectionStatus}
+                  />
                   <QuoteHealthIndicator
                     quoteReady={integration?.quoteReady}
                     quoteVerified={integration?.quoteVerified}
@@ -545,7 +607,8 @@ export function AhamoveIntegrationDrawer({
                       Config enabled
                     </p>
                     <p className="mt-1 text-sm text-slate-100">
-                      Controls whether provider-backed shipment calls may use the saved AhaMove config.
+                      Controls whether provider-backed shipment calls may use the saved AhaMove
+                      config.
                     </p>
                   </div>
                 </div>
@@ -557,8 +620,14 @@ export function AhamoveIntegrationDrawer({
                 accent={<ShieldEllipsis className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-2">
-                  <SecretState label="API key" saved={integration?.hasApiKey ?? carrier.hasApiKey} />
-                  <SecretState label="Secret key" saved={integration?.hasSecretKey ?? carrier.hasSecretKey} />
+                  <SecretState
+                    label="API key"
+                    saved={integration?.hasApiKey ?? carrier.hasApiKey}
+                  />
+                  <SecretState
+                    label="Secret key"
+                    saved={integration?.hasSecretKey ?? carrier.hasSecretKey}
+                  />
                   <SecretState
                     label="Webhook secret"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
@@ -571,29 +640,32 @@ export function AhamoveIntegrationDrawer({
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
+                  <CredentialField
                     name="apiKey"
-                    label="API key"
-                    type="password"
-                    placeholder="Leave blank to keep the saved key"
-                    disabled={isBusy}
+                    label="Khóa API"
+                    mode={modes.apiKey ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, apiKey: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
-                  <FormField
+                  <CredentialField
                     name="secretKey"
-                    label="Secret key"
-                    type="password"
-                    placeholder="Leave blank to keep the saved secret"
-                    disabled={isBusy}
+                    label="Khóa bí mật"
+                    mode={modes.secretKey ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, secretKey: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
+                  <CredentialField
                     name="webhookSecret"
-                    label="Webhook secret"
-                    type="password"
-                    placeholder="Leave blank to keep the saved webhook secret"
-                    disabled={isBusy}
+                    label="Khóa webhook"
+                    mode={modes.webhookSecret ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, webhookSecret: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
                   <FormField
                     name="baseUrl"
@@ -610,9 +682,12 @@ export function AhamoveIntegrationDrawer({
                   render={({ field }) => (
                     <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">Enable AhaMove shipments</p>
+                        <p className="text-sm font-medium text-gray-900">
+                          Enable AhaMove shipments
+                        </p>
                         <p className="mt-1 text-sm text-gray-500">
-                          Disable this if the catalog entry should remain visible while provider-backed calls stay off.
+                          Disable this if the catalog entry should remain visible while
+                          provider-backed calls stay off.
                         </p>
                       </div>
                       <Toggle
@@ -641,7 +716,11 @@ export function AhamoveIntegrationDrawer({
                   <FormSelect
                     name="pickupWarehouseId"
                     label="Pickup warehouse"
-                    placeholder={warehouseOptionsQuery.isLoading ? 'Loading warehouses...' : 'Select an active warehouse'}
+                    placeholder={
+                      warehouseOptionsQuery.isLoading
+                        ? 'Loading warehouses...'
+                        : 'Select an active warehouse'
+                    }
                     options={pickupWarehouseOptions}
                     disabled={isBusy || warehouseOptionsQuery.isLoading}
                     hint="The warehouse must have address, contact name, contact phone, latitude, and longitude."
@@ -649,9 +728,20 @@ export function AhamoveIntegrationDrawer({
                 )}
                 {missingQuoteFields.includes('pickupWarehouse') ? (
                   <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-                    The saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin. AhaMove quotes and booking are unavailable.
+                    The saved pickup warehouse is inactive, unavailable, or missing an address,
+                    contact, or verified pin. AhaMove quotes and booking are unavailable.
                     {integration?.pickupWarehouseId && (
-                      <> <a className="font-medium underline" href={routes.warehouses.edit(integration.pickupWarehouseId)} target="_blank" rel="noreferrer">Review warehouse pickup</a></>
+                      <>
+                        {' '}
+                        <a
+                          className="font-medium underline"
+                          href={routes.warehouses.edit(integration.pickupWarehouseId)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Review warehouse pickup
+                        </a>
+                      </>
                     )}
                   </div>
                 ) : null}
@@ -709,19 +799,29 @@ export function AhamoveIntegrationDrawer({
                 <div className="grid gap-3 md:grid-cols-3">
                   <ValueRow
                     label="Connection status"
-                    value={<CarrierConnectionBadge status={integration?.connectionStatus ?? carrier.connectionStatus} />}
+                    value={
+                      <CarrierConnectionBadge
+                        status={integration?.connectionStatus ?? carrier.connectionStatus}
+                      />
+                    }
                   />
                   <ValueRow
                     label="Last health check"
                     value={
                       integration?.lastHealthCheckAt || carrier.lastHealthCheckAt
-                        ? formatDateTime(integration?.lastHealthCheckAt ?? carrier.lastHealthCheckAt ?? '')
+                        ? formatDateTime(
+                            integration?.lastHealthCheckAt ?? carrier.lastHealthCheckAt ?? '',
+                          )
                         : 'Not checked yet'
                     }
                   />
                   <ValueRow
                     label="Resolved error"
-                    value={integration?.lastHealthCheckError ?? carrier.lastHealthCheckError ?? 'No recent error'}
+                    value={
+                      integration?.lastHealthCheckError ??
+                      carrier.lastHealthCheckError ??
+                      'No recent error'
+                    }
                   />
                 </div>
 
@@ -816,7 +916,12 @@ export function AhamoveIntegrationDrawer({
                     <ValueRow
                       label="Webhook URL"
                       value={webhookSetupQuery.data.webhookUrl}
-                      action={<CopyValueButton value={webhookSetupQuery.data.webhookUrl} label="Copy URL" />}
+                      action={
+                        <CopyValueButton
+                          value={webhookSetupQuery.data.webhookUrl}
+                          label="Copy URL"
+                        />
+                      }
                     />
                     <ValueRow label="Auth header" value={webhookSetupQuery.data.authHeader} />
                     {webhookSetupQuery.data.authScheme && (
@@ -871,18 +976,24 @@ export function AhamoveIntegrationDrawer({
       >
         <div className="space-y-4">
           <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-4 text-sm text-warning-800">
-            The raw webhook token is shown exactly once in this modal. Close the drawer or refresh the page and only the masked version will remain.
+            The raw webhook token is shown exactly once in this modal. Close the drawer or refresh
+            the page and only the masked version will remain.
           </div>
 
           <div className="rounded-xl border border-gray-200 px-4 py-4">
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Raw token</p>
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+              Raw token
+            </p>
             <p className="mt-2 break-all font-mono text-sm text-gray-900">{rawWebhookToken}</p>
           </div>
 
           {tokenResponse && (
             <div className="grid gap-3 md:grid-cols-2">
               <ValueRow label="Masked token" value={tokenResponse.maskedToken ?? 'Not available'} />
-              <ValueRow label="Generated at" value={formatDateTimeSeconds(tokenResponse.generatedAt)} />
+              <ValueRow
+                label="Generated at"
+                value={formatDateTimeSeconds(tokenResponse.generatedAt)}
+              />
             </div>
           )}
         </div>

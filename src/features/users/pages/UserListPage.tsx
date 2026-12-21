@@ -58,8 +58,8 @@ export function UserListPage() {
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Staff"
-          description="Manage internal staff, admins, and system access. Customer accounts are managed under Customers."
+          title="Nhân viên"
+          description="Quản lý tài khoản nội bộ, vai trò và quyền truy cập."
         />
 
         <UserTable

@@ -11,10 +11,7 @@ import { IntegrationErrorAlert } from '@/shared/components/integrations/Integrat
 import { IntegrationSummaryCards } from '@/shared/components/integrations/IntegrationSummaryCards';
 import { useMomoPaymentIntegration } from '../hooks/useMomoPaymentIntegration';
 import { usePaypalPaymentIntegration } from '../hooks/usePaypalPaymentIntegration';
-import type {
-  MomoPaymentIntegration,
-  PaypalPaymentIntegration,
-} from '../types/payment.types';
+import type { MomoPaymentIntegration, PaypalPaymentIntegration } from '../types/payment.types';
 
 type PaymentProviderSummary = {
   providerCode: 'momo' | 'paypal';
@@ -30,16 +27,17 @@ type PaymentProviderSummary = {
 
 function buildMomoSummary(integration: MomoPaymentIntegration): PaymentProviderSummary {
   const requiredFieldsReady = Boolean(
-    integration.hasPartnerCode
-      && integration.hasAccessKey
-      && integration.hasSecretKey
-      && integration.createUrl
-      && integration.redirectUrl
-      && integration.ipnUrl,
+    integration.hasPartnerCode &&
+    integration.hasAccessKey &&
+    integration.hasSecretKey &&
+    integration.createUrl &&
+    integration.redirectUrl &&
+    integration.ipnUrl,
   );
-  const secretsSaved = Number(integration.hasPartnerCode)
-    + Number(integration.hasAccessKey)
-    + Number(integration.hasSecretKey);
+  const secretsSaved =
+    Number(integration.hasPartnerCode) +
+    Number(integration.hasAccessKey) +
+    Number(integration.hasSecretKey);
 
   return {
     providerCode: 'momo',
@@ -48,7 +46,11 @@ function buildMomoSummary(integration: MomoPaymentIntegration): PaymentProviderS
     enabled: integration.enabled,
     secretsSaved: `${secretsSaved} / 3`,
     webhookReady: Boolean(integration.ipnUrl),
-    healthLabel: !integration.enabled ? 'Đang tắt' : requiredFieldsReady ? 'Đã cấu hình' : 'Cần bổ sung cấu hình',
+    healthLabel: !integration.enabled
+      ? 'Đang tắt'
+      : requiredFieldsReady
+        ? 'Đã cấu hình'
+        : 'Cần bổ sung cấu hình',
     healthVariant: !integration.enabled ? 'default' : requiredFieldsReady ? 'success' : 'warning',
     lastHealthCheck: 'Chưa có dữ liệu',
   };
@@ -56,11 +58,11 @@ function buildMomoSummary(integration: MomoPaymentIntegration): PaymentProviderS
 
 function buildPaypalSummary(integration: PaypalPaymentIntegration): PaymentProviderSummary {
   const requiredFieldsReady = Boolean(
-    integration.hasClientId
-      && integration.hasClientSecret
-      && integration.baseUrl
-      && integration.returnUrl
-      && integration.cancelUrl,
+    integration.hasClientId &&
+    integration.hasClientSecret &&
+    integration.baseUrl &&
+    integration.returnUrl &&
+    integration.cancelUrl,
   );
   const secretsSaved = Number(integration.hasClientId) + Number(integration.hasClientSecret);
 
@@ -71,7 +73,11 @@ function buildPaypalSummary(integration: PaypalPaymentIntegration): PaymentProvi
     enabled: integration.enabled,
     secretsSaved: `${secretsSaved} / 2`,
     webhookReady: Boolean(integration.webhookId),
-    healthLabel: !integration.enabled ? 'Đang tắt' : requiredFieldsReady ? 'Đã cấu hình' : 'Cần bổ sung cấu hình',
+    healthLabel: !integration.enabled
+      ? 'Đang tắt'
+      : requiredFieldsReady
+        ? 'Đã cấu hình'
+        : 'Cần bổ sung cấu hình',
     healthVariant: !integration.enabled ? 'default' : requiredFieldsReady ? 'success' : 'warning',
     lastHealthCheck: 'Chưa có dữ liệu',
   };
@@ -116,7 +122,9 @@ function SummaryTable({
                   </Badge>
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-600">{provider.secretsSaved}</td>
-                <td className="px-6 py-4 text-sm text-gray-600">{provider.webhookReady ? 'Đã cấu hình' : 'Chưa cấu hình'}</td>
+                <td className="px-6 py-4 text-sm text-gray-600">
+                  {provider.webhookReady ? 'Đã cấu hình' : 'Chưa cấu hình'}
+                </td>
                 <td className="px-6 py-4">
                   <Badge variant={provider.healthVariant}>{provider.healthLabel}</Badge>
                 </td>
@@ -150,12 +158,14 @@ export function PaymentProviderListPage() {
     (momoQuery.isLoading && !momoQuery.data) || (paypalQuery.isLoading && !paypalQuery.data);
   const hasError = momoQuery.isError || paypalQuery.isError;
 
-  const providers =
-    momoQuery.data && paypalQuery.data
-      ? [buildMomoSummary(momoQuery.data), buildPaypalSummary(paypalQuery.data)]
-      : [];
+  const providers = [
+    ...(momoQuery.isSuccess ? [buildMomoSummary(momoQuery.data)] : []),
+    ...(paypalQuery.isSuccess ? [buildPaypalSummary(paypalQuery.data)] : []),
+  ];
 
-  const configuredProviders = providers.filter((provider) => provider.healthVariant === 'success').length;
+  const configuredProviders = providers.filter(
+    (provider) => provider.healthVariant === 'success',
+  ).length;
   const enabledProviders = providers.filter((provider) => provider.enabled).length;
   const webhookReadyProviders = providers.filter((provider) => provider.webhookReady).length;
 
@@ -167,7 +177,7 @@ export function PaymentProviderListPage() {
           description="Quản lý thông tin xác thực, cấu hình thanh toán, webhook và IPN của đối tác."
         />
 
-        {providers.length > 0 && (
+        {providers.length > 0 && !hasError && !isLoading && (
           <IntegrationSummaryCards
             items={[
               {
@@ -194,28 +204,37 @@ export function PaymentProviderListPage() {
           />
         )}
 
-        {isLoading ? (
-          <SkeletonTable rows={4} />
-        ) : hasError ? (
+        {momoQuery.isError && (
           <IntegrationErrorAlert
-            title="Không tải được danh sách đối tác thanh toán."
-            message="Hãy thử tải lại cấu hình."
+            title="Không tải được cấu hình MoMo."
+            message="Thử tải lại riêng MoMo."
             retryLabel="Thử lại"
-            onRetry={() => {
-              void momoQuery.refetch();
-              void paypalQuery.refetch();
-            }}
+            onRetry={() => void momoQuery.refetch()}
           />
-        ) : providers.length === 0 ? (
-          <EmptyState
-            icon={<CreditCard className="h-10 w-10" />}
-            title="Chưa có đối tác thanh toán."
-            message="Thiết lập đối tác trước khi dùng phương thức thanh toán qua đối tác."
+        )}
+        {paypalQuery.isError && (
+          <IntegrationErrorAlert
+            title="Không tải được cấu hình PayPal."
+            message="Thử tải lại riêng PayPal."
+            retryLabel="Thử lại"
+            onRetry={() => void paypalQuery.refetch()}
           />
+        )}
+        {isLoading && <SkeletonTable rows={1} />}
+        {providers.length === 0 ? (
+          hasError || isLoading ? null : (
+            <EmptyState
+              icon={<CreditCard className="h-10 w-10" />}
+              title="Chưa có đối tác thanh toán."
+              message="Thiết lập đối tác trước khi dùng phương thức thanh toán qua đối tác."
+            />
+          )
         ) : (
           <SummaryTable
             providers={providers}
-            onManage={(providerCode) => navigate(routes.integrations.paymentProviders.detail(providerCode))}
+            onManage={(providerCode) =>
+              navigate(routes.integrations.paymentProviders.detail(providerCode))
+            }
           />
         )}
       </div>

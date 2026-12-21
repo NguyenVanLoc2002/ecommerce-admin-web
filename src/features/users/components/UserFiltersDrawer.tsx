@@ -4,18 +4,11 @@ import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
-import {
-  USER_FILTER_ROLE_VALUES,
-  USER_STATUS_VALUES,
-} from '../schemas/userSchema';
-import type {
-  AdminUserListParams,
-  AdminUserRole,
-  AdminUserStatus,
-} from '../types/user.types';
+import { USER_FILTER_ROLE_VALUES, USER_STATUS_VALUES } from '../schemas/userSchema';
+import type { AdminUserListParams, AdminUserRole, AdminUserStatus } from '../types/user.types';
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
+  { value: '', label: 'Tất cả trạng thái' },
   ...USER_STATUS_VALUES.map((status) => ({
     value: status,
     label: formatEnumLabel(status),
@@ -82,7 +75,7 @@ export function UserFiltersDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Filter Staff"
+      title="Lọc nhân viên"
       size="sm"
       footer={
         <>
@@ -100,21 +93,19 @@ export function UserFiltersDrawer({
           <Input
             value={merged.email ?? ''}
             onChange={(event) => setFilters({ email: event.target.value || undefined })}
-            placeholder="Search by email"
+            placeholder="Tìm theo email"
           />
         </Field>
 
-        <Field label="Phone number">
+        <Field label="Điện thoại">
           <Input
             value={merged.phoneNumber ?? ''}
-            onChange={(event) =>
-              setFilters({ phoneNumber: event.target.value || undefined })
-            }
-            placeholder="Search by phone number"
+            onChange={(event) => setFilters({ phoneNumber: event.target.value || undefined })}
+            placeholder="Tìm theo số điện thoại"
           />
         </Field>
 
-        <Field label="Status">
+        <Field label="Trạng thái">
           <Select
             options={STATUS_OPTIONS}
             value={merged.status ?? ''}
@@ -126,7 +117,7 @@ export function UserFiltersDrawer({
           />
         </Field>
 
-        <Field label="Role">
+        <Field label="Vai trò">
           <Select
             options={ROLE_OPTIONS}
             value={merged.role ?? ''}
@@ -140,13 +131,7 @@ export function UserFiltersDrawer({
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-sm font-medium text-gray-700">{label}</label>

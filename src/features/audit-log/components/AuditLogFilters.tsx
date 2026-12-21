@@ -4,26 +4,26 @@ import { Button } from '@/shared/components/ui/Button';
 import { Select, type SelectOption } from '@/shared/components/ui/Select';
 import { Input } from '@/shared/components/ui/Input';
 import { AuditAction } from '@/shared/types/enums';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { auditLabel } from '../auditLabels';
 import type { AuditLogListParams } from '../types/auditLog.types';
 
 const ACTION_OPTIONS: SelectOption[] = [
-  { value: '', label: 'All actions' },
+  { value: '', label: 'Tất cả thao tác' },
   ...Object.values(AuditAction).map((value) => ({
     value,
-    label: formatEnumLabel(value),
+    label: auditLabel(value),
   })),
 ];
 
 const ENTITY_TYPE_OPTIONS = [
-  { value: '', label: 'All entity types' },
-  { value: 'ORDER', label: 'Order' },
-  { value: 'PRODUCT', label: 'Product' },
-  { value: 'STOCK', label: 'Stock' },
-  { value: 'VOUCHER', label: 'Voucher' },
-  { value: 'PAYMENT', label: 'Payment' },
-  { value: 'REVIEW', label: 'Review' },
-  { value: 'USER', label: 'User' },
+  { value: '', label: 'Tất cả đối tượng' },
+  { value: 'ORDER', label: 'Đơn hàng' },
+  { value: 'PRODUCT', label: 'Sản phẩm' },
+  { value: 'STOCK', label: 'Tồn kho' },
+  { value: 'VOUCHER', label: 'Phiếu giảm giá' },
+  { value: 'PAYMENT', label: 'Thanh toán' },
+  { value: 'REVIEW', label: 'Đánh giá' },
+  { value: 'USER', label: 'Nhân viên' },
 ];
 
 interface AuditLogFiltersProps {
@@ -69,22 +69,22 @@ export function AuditLogFilters({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Filter Audit Log"
+      title="Lọc nhật ký thao tác"
       size="sm"
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
+            Đặt lại
           </Button>
           <Button size="sm" onClick={handleApply}>
-            Apply filters
+            Áp dụng
           </Button>
         </>
       }
     >
       <div className="space-y-5">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Action</label>
+          <label className="text-sm font-medium text-gray-700">Thao tác</label>
           <Select
             options={ACTION_OPTIONS}
             value={merged.action ?? ''}
@@ -97,7 +97,7 @@ export function AuditLogFilters({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Entity Type</label>
+          <label className="text-sm font-medium text-gray-700">Loại đối tượng</label>
           <Select
             options={ENTITY_TYPE_OPTIONS}
             value={merged.entityType ?? ''}
@@ -106,7 +106,7 @@ export function AuditLogFilters({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Entity ID</label>
+          <label className="text-sm font-medium text-gray-700">Mã đối tượng</label>
           <Input
             type="text"
             value={merged.entityId ?? ''}
@@ -116,17 +116,17 @@ export function AuditLogFilters({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Actor</label>
+          <label className="text-sm font-medium text-gray-700">Người thực hiện</label>
           <Input
             type="text"
             value={merged.actor ?? ''}
             onChange={(event) => set({ actor: event.target.value || undefined })}
-            placeholder="Admin username or email"
+            placeholder="Tên tài khoản hoặc email"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">From Date</label>
+          <label className="text-sm font-medium text-gray-700">Từ ngày</label>
           <Input
             type="date"
             value={merged.fromDate ?? ''}
@@ -135,7 +135,7 @@ export function AuditLogFilters({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">To Date</label>
+          <label className="text-sm font-medium text-gray-700">Đến ngày</label>
           <Input
             type="date"
             value={merged.toDate ?? ''}

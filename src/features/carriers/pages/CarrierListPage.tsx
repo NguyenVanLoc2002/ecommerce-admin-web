@@ -71,11 +71,19 @@ export function CarrierListPage() {
     if (editingCarrier) {
       await updateCarrier.mutateAsync({
         id: editingCarrier.id,
-        body: { ...values, logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''), logoStorageKey: values.logoStorageKey || undefined },
+        body: {
+          ...values,
+          logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''),
+          logoStorageKey: values.logoStorageKey || undefined,
+        },
       });
       toast.success('Carrier saved.');
     } else {
-      await createCarrier.mutateAsync({ ...values, logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''), logoStorageKey: values.logoStorageKey || undefined });
+      await createCarrier.mutateAsync({
+        ...values,
+        logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''),
+        logoStorageKey: values.logoStorageKey || undefined,
+      });
       toast.success('Carrier created.');
     }
 
@@ -86,38 +94,40 @@ export function CarrierListPage() {
   const carriers = data?.items ?? [];
   const catalogActiveCount = carriers.filter((carrier) => carrier.status === 'ACTIVE').length;
   const configEnabledCount = carriers.filter((carrier) => carrier.configEnabled).length;
-  const connectedCount = carriers.filter((carrier) => carrier.connectionStatus === 'CONNECTED').length;
+  const connectedCount = carriers.filter(
+    (carrier) => carrier.connectionStatus === 'CONNECTED',
+  ).length;
   const webhookReadyCount = carriers.filter((carrier) => carrier.hasWebhookSecret).length;
 
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Shipping Provider Integrations"
-          description="Manage carrier credentials, runtime configuration, webhook readiness, and connection health."
+          title="Đối tác vận chuyển"
+          description="Quản lý thông tin xác thực, cấu hình, webhook và trạng thái kết nối."
         />
 
         <IntegrationSummaryCards
           items={[
             {
-              label: 'Catalog active',
+              label: 'Đang hoạt động',
               value: String(catalogActiveCount),
-              hint: 'Active providers remain selectable in shipment creation flows.',
+              hint: 'Có thể chọn khi tạo vận đơn.',
             },
             {
-              label: 'Runtime enabled',
+              label: 'Đã bật cấu hình',
               value: String(configEnabledCount),
-              hint: 'Enabled runtime config allows provider-backed calls when credentials are complete.',
+              hint: 'Cần đủ thông tin xác thực để kết nối.',
             },
             {
-              label: 'Connected',
+              label: 'Đã kết nối',
               value: String(connectedCount),
-              hint: 'Connected means the latest backend connection check passed, not that quote defaults are fully configured.',
+              hint: 'Lần kiểm tra kết nối gần nhất thành công. Báo giá cần cấu hình riêng.',
             },
             {
-              label: 'Webhook ready',
+              label: 'Webhook sẵn sàng',
               value: String(webhookReadyCount),
-              hint: 'Webhook-ready means a provider secret is already stored for callback validation.',
+              hint: 'Đã lưu khóa để xác minh thông báo từ đối tác.',
             },
           ]}
         />
@@ -134,7 +144,9 @@ export function CarrierListPage() {
           onCreateNew={openCreate}
           onView={(carrier) => navigate(routes.integrations.shippingProviders.detail(carrier.id))}
           onEdit={openEdit}
-          onConfigure={(carrier) => navigate(routes.integrations.shippingProviders.detail(carrier.id))}
+          onConfigure={(carrier) =>
+            navigate(routes.integrations.shippingProviders.detail(carrier.id))
+          }
         />
       </div>
 

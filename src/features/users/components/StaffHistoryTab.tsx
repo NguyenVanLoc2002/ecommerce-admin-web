@@ -1,3 +1,4 @@
+import { auditLabel } from '@/features/audit-log/auditLabels';
 import { useState } from 'react';
 import { AuditLogChangesCell, useAuditLogs, type AuditLogDetails } from '@/features/audit-log';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
@@ -67,7 +68,7 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
           return (
             <li key={entry.id} className="space-y-2 px-4 py-3 text-sm text-gray-700">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-gray-900">{formatEnumLabel(entry.action)}</h2>
+                <h2 className="font-semibold text-gray-900">{auditLabel(entry.action)}</h2>
                 <time dateTime={entry.createdAt} className="text-xs text-gray-500">
                   {formatDateTime(entry.createdAt)}
                 </time>
@@ -85,7 +86,7 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
                 </p>
               )}
               {typeof record?.reason === 'string' && (
-                <p className="whitespace-pre-wrap break-words">Reason: {record.reason}</p>
+                <p className="whitespace-pre-wrap break-words">Lý do — {record.reason}</p>
               )}
               {revokedCodes.length > 0 && (
                 <p className="break-words">Revoked overrides: {revokedCodes.join(', ')}</p>
