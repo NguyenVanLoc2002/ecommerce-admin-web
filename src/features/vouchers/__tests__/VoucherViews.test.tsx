@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VoucherListPage } from '../pages/VoucherListPage';
 import { VoucherForm } from '../components/VoucherForm';
 import { VoucherTable } from '../components/VoucherTable';
 import { VoucherUsageTable } from '../components/VoucherUsageTable';
@@ -11,6 +12,12 @@ import { AppError, type PaginatedResponse, SoftDeleteState } from '@/shared/type
 import { formatMoney } from '@/shared/utils/formatMoney';
 
 const { get, post, patch, remove } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
+vi.mock('@/shared/components/layout/AdminLayout', () => ({
+  AdminLayout: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock('@/features/marketing/useMarketingPermission', () => ({
+  useMarketingPermission: () => ({ canWrite: true, recheckWrite: () => Promise.resolve(true) }),
+}));
 vi.mock('@/shared/lib/axios', () => ({ apiClient: { get, post, patch, delete: remove } }));
 
 const voucher: Voucher = {
@@ -71,6 +78,7 @@ describe('Wave 5 Voucher views', () => {
     act(() => root.unmount());
     element.remove();
     client.clear();
+    vi.useRealTimers();
     vi.resetAllMocks();
     vi.unstubAllGlobals();
   });
@@ -137,7 +145,7 @@ describe('Wave 5 Voucher views', () => {
         onOpenFilters: noop, onReset: noop, canWrite: true, recheckWrite: allow, onReconcile: allow,
       };
       const view = (items: Voucher[], loading = false) => <VoucherTable {...props}
-        isLoading={loading} data={{ ...page(voucher), items }}
+        isLoading={loading} data={{ ...page(voucher), items, totalItems: items.length, totalPages: items.length ? 1 : 0 }}
         filters={{ page: loading ? 1 : 0, size: 20, code: 'LOCEN', deletedState: SoftDeleteState.ACTIVE }} />;
 
       let finish!: () => void;
@@ -168,6 +176,46 @@ describe('Wave 5 Voucher views', () => {
       expect(element.contains(document.activeElement)).toBe(true);
     },
   );
+
+  it.each([10, 20])('recovers the filtered page after deleting its only row (size %i)', async (size) => {
+    vi.useFakeTimers();
+    const params = { size, code: 'LOCEN', sort: 'code,asc', active: true };
+    const first = { ...voucher, id: 'neighbor', code: 'LOCEN001' };
+    let resolvePage!: (value: PaginatedResponse<Voucher>) => void;
+    const previous = new Promise<PaginatedResponse<Voucher>>((resolve) => { resolvePage = resolve; });
+    const last = { ...page(voucher), size, page: 1, totalItems: size + 1, totalPages: 2, hasPrevious: true };
+    get.mockResolvedValueOnce(last)
+      .mockResolvedValueOnce({ ...last, items: [], totalItems: size, totalPages: 1 })
+      .mockReturnValueOnce(previous);
+    remove.mockResolvedValueOnce(undefined);
+    act(() => root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/vouchers?page=1&size=' + size + '&code=LOCEN&sort=code,asc&active=true']}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <VoucherListPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ));
+    const flushQuery = () => act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    await flushQuery();
+    const opener = element.querySelector<HTMLButtonElement>('[data-voucher-action]')!;
+    await act(() => Promise.resolve(opener.click()));
+    await act(() => Promise.resolve(getButton('Xóa mềm', document.querySelector('[role=menu]')!).click()));
+    await act(() => Promise.resolve(getButton('Xóa mềm', document.querySelector('[role=dialog]')!).click()));
+    await flushQuery();
+    expect(get).toHaveBeenNthCalledWith(3, '/admin/vouchers', {
+      params: expect.objectContaining({ ...params, page: 0 }) as unknown,
+    });
+    expect(document.activeElement).not.toBe(getButton('Bộ lọc (2)'));
+    const search = element.querySelector<HTMLInputElement>('input')!;
+    if (size === 20) search.focus();
+    resolvePage({ ...page(first), size });
+    await flushQuery();
+    const neighbor = element.querySelector('[data-voucher-action="neighbor"]');
+    expect(neighbor).not.toBeNull();
+    expect(document.activeElement).toBe(size === 20 ? search : neighbor);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
 
   it('reviews edit before writing, never requests promotion options, and sends one changed-field PATCH on two clicks', async () => {
     let finish!: (value: Voucher) => void;
