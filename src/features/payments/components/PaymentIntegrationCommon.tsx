@@ -166,7 +166,7 @@ export function PaymentConfigurationSummary({
             </Badge>
             {!enabled ? <p>Đối tác đang tắt.</p> : null}
             {missing.length ? <p>Thiếu hoặc không hợp lệ: {missing.join(', ')}.</p> : null}
-            <p>Trạng thái kết nối: Chưa xác minh</p>
+            <p>Trạng thái kết nối: <span>Chưa xác minh</span></p>
           </div>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             {[...credentials, ...connections].map(({ label, configured }) => (
