@@ -108,39 +108,77 @@ export function ProviderStateBadges({
 }
 
 export function PaymentConfigurationSummary({
+  enabled,
   environment,
-  credentialsConfigured,
+  connectTimeoutMs,
+  readTimeoutMs,
+  credentials,
+  connections,
   settings,
+  requirements,
 }: {
+  enabled: boolean;
   environment: string | null | undefined;
-  credentialsConfigured: boolean;
-  settings: { label: string; value: string | number | null }[];
+  connectTimeoutMs: number | null;
+  readTimeoutMs: number | null;
+  credentials: { label: string; configured: boolean }[];
+  connections: { label: string; configured: boolean }[];
+  settings: { label: string; value: string | number | null | undefined }[];
+  requirements: { label: string; configured: boolean }[];
 }) {
+  const missing = [
+    ...credentials,
+    ...connections,
+    ...requirements,
+    { label: 'Môi trường', configured: Boolean(environment?.trim()) },
+    { label: 'Timeout kết nối tối thiểu 30.000 ms', configured: (connectTimeoutMs ?? 0) >= 30_000 },
+    { label: 'Timeout đọc tối thiểu 30.000 ms', configured: (readTimeoutMs ?? 0) >= 30_000 },
+  ]
+    .filter(({ configured }) => !configured)
+    .map(({ label }) => label);
   return (
-    <IntegrationSection title="Tổng quan cấu hình">
-      <dl className="grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3">
-        <div className="min-w-0">
-          <dt className="text-sm text-gray-600">Môi trường</dt>
-          <dd className="mt-1 break-words text-sm font-medium">{environment || 'Chưa cấu hình'}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-gray-600">Thông tin xác thực</dt>
-          <dd className="mt-1 text-sm font-medium">
-            {credentialsConfigured ? 'Đã cấu hình' : 'Chưa cấu hình đầy đủ'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-gray-600">Kết nối</dt>
-          <dd className="mt-1 text-sm font-medium">Chưa xác minh</dd>
-        </div>
-        {settings.map(({ label, value }) => (
-          <div className="min-w-0" key={label}>
-            <dt className="text-sm text-gray-600">{label}</dt>
-            <dd className="mt-1 break-words text-sm font-medium">{value ?? '—'}</dd>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 rounded-xl border border-gray-200 p-4">
+        <IntegrationSection title="Tổng quan cấu hình">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-gray-600">Môi trường</dt>
+              <dd className="break-words font-medium">{environment || 'Chưa cấu hình'}</dd>
+            </div>
+            {[
+              ...settings,
+              { label: 'Timeout kết nối (ms)', value: connectTimeoutMs },
+              { label: 'Timeout đọc (ms)', value: readTimeoutMs },
+            ].map(({ label, value }) => (
+              <div className="min-w-0" key={label}>
+                <dt className="text-gray-600">{label}</dt>
+                <dd className="break-words font-medium">{value === '' || value == null ? 'Chưa cấu hình' : value}</dd>
+              </div>
+            ))}
+          </dl>
+        </IntegrationSection>
+      </div>
+      <div className="min-w-0 rounded-xl border border-gray-200 p-4">
+        <IntegrationSection title="Thông tin kết nối">
+          <div className="space-y-2 text-sm">
+            <Badge variant={enabled && !missing.length ? 'primary' : 'warning'}>
+              {enabled && !missing.length ? 'Đủ mục cấu hình kiểm tra được' : 'Chưa sẵn sàng'}
+            </Badge>
+            {!enabled ? <p>Đối tác đang tắt.</p> : null}
+            {missing.length ? <p>Thiếu hoặc không hợp lệ: {missing.join(', ')}.</p> : null}
+            <p>Trạng thái kết nối: Chưa xác minh</p>
           </div>
-        ))}
-      </dl>
-    </IntegrationSection>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {[...credentials, ...connections].map(({ label, configured }) => (
+              <div className="min-w-0" key={label}>
+                <dt className="text-gray-600">{label}</dt>
+                <dd className="break-words font-medium">{configured ? 'Đã cấu hình' : 'Chưa cấu hình'}</dd>
+              </div>
+            ))}
+          </dl>
+        </IntegrationSection>
+      </div>
+    </div>
   );
 }
 

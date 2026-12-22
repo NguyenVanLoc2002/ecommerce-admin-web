@@ -235,13 +235,31 @@ export function PaypalIntegrationCard() {
       )}
 
       <PaymentConfigurationSummary
+        enabled={integration.enabled}
         environment={integration.environment}
-        credentialsConfigured={integration.hasClientId && integration.hasClientSecret}
+        connectTimeoutMs={integration.connectTimeoutMs}
+        readTimeoutMs={integration.readTimeoutMs}
+        credentials={[
+          { label: 'Client ID', configured: integration.hasClientId },
+          { label: 'Client Secret', configured: integration.hasClientSecret },
+        ]}
+        connections={[
+          { label: 'Webhook', configured: Boolean(integration.webhookId?.trim()) },
+          { label: 'API PayPal', configured: Boolean(integration.baseUrl?.trim()) },
+          { label: 'Chuyển hướng thành công', configured: Boolean(integration.returnUrl?.trim()) },
+          { label: 'Chuyển hướng khi hủy', configured: Boolean(integration.cancelUrl?.trim()) },
+        ]}
+        requirements={[
+          { label: 'Tỷ giá VND/USD', configured: (integration.conversionRateVndToUsd ?? 0) > 0 },
+          { label: 'Tiền tệ USD', configured: integration.currency?.toUpperCase() === 'USD' },
+        ]}
         settings={[
           { label: 'Tiền tệ', value: integration.currency },
           { label: 'Địa phương', value: integration.locale },
-          { label: 'Timeout kết nối (ms)', value: integration.connectTimeoutMs },
-          { label: 'Timeout đọc (ms)', value: integration.readTimeoutMs },
+          { label: 'Tên hiển thị', value: integration.brandName?.trim() ? 'Đã cấu hình' : null },
+          { label: 'Tỷ giá VND/USD', value: integration.conversionRateVndToUsd },
+          { label: 'Tùy chọn thanh toán', value: integration.paymentMethodPreference },
+          { label: 'Tùy chọn giao hàng', value: integration.shippingPreference },
         ]}
       />
       <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>

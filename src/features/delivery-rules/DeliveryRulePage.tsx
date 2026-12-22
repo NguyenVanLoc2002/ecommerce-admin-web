@@ -6,6 +6,7 @@ import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
 import { formatDate } from '@/shared/utils/formatDate';
+import { Modal } from '@/shared/components/ui/Modal';
 import { AppError } from '@/shared/types/api.types';
 import { deliveryRuleService, type DeliveryRoute, type DeliveryRule, type DeliveryTerms } from './deliveryRuleService';
 
@@ -156,8 +157,8 @@ function RulePreview({ route }: { route: DeliveryRoute }) {
       preview.mutate(String(new FormData(event.currentTarget).get('date')));
     }}>
       <h2 className="font-semibold">Kiểm tra tuyến tại một ngày</h2>
-      <div className="flex max-w-md items-end gap-2">
-        <label className="flex-1 space-y-1 text-sm">Ngày kiểm tra<input className={field} name="date" type="date" required /></label>
+      <div className="flex max-w-md flex-wrap items-end gap-2">
+        <label className="min-w-[10rem] flex-1 space-y-1 text-sm">Ngày kiểm tra<input className={field} name="date" type="date" required /></label>
         <Button type="submit" variant="secondary" isLoading={preview.isPending}>Tính thử</Button>
       </div>
       {preview.isSuccess ? <p role="status" className="text-sm">{preview.data.estimate
@@ -196,6 +197,7 @@ export function DeliveryRulePage() {
     if (editor === 'new') editorRegion.current?.focus();
   }, [editor]);
   const [notice, setNotice] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const client = useQueryClient();
   const carriers = useQuery({
     queryKey: [...key, 'carriers'],
@@ -226,18 +228,38 @@ export function DeliveryRulePage() {
           title="Tuyến dự kiến giao hàng"
           actions={
             list.isSuccess ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  setEditor('new');
-                  setNotice('');
-                }}
-              >
-                Thêm tuyến
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>
+                  Xem thử
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setEditor('new');
+                    setNotice('');
+                  }}
+                >
+                  Thêm tuyến
+                </Button>
+              </div>
             ) : undefined
           }
         />
+        <Modal
+          open={previewOpen && list.isSuccess}
+          title="Xem thử tuyến giao hàng"
+          onClose={() => setPreviewOpen(false)}
+          footer={<Button type="button" variant="secondary" onClick={() => setPreviewOpen(false)}>Đóng</Button>}
+        >
+          {selected ? (
+            <>
+              <p className="break-words text-sm">Tuyến đã chọn: {selected.route.serviceCode}</p>
+              <RulePreview key={selected.id + ':' + selected.revision} route={selected.route} />
+            </>
+          ) : (
+            <p className="text-sm">Đóng hộp thoại và chọn một tuyến trong danh sách để xem thử.</p>
+          )}
+        </Modal>
         <label className="block max-w-sm space-y-1 text-sm">
           Đơn vị vận chuyển
           <select

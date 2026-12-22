@@ -235,13 +235,27 @@ export function MomoIntegrationCard() {
       )}
 
       <PaymentConfigurationSummary
+        enabled={integration.enabled}
         environment={integration.environment}
-        credentialsConfigured={integration.hasPartnerCode && integration.hasAccessKey && integration.hasSecretKey}
+        connectTimeoutMs={integration.connectTimeoutMs}
+        readTimeoutMs={integration.readTimeoutMs}
+        credentials={[
+          { label: 'Mã đối tác', configured: integration.hasPartnerCode },
+          { label: 'Access Key', configured: integration.hasAccessKey },
+          { label: 'Secret Key', configured: integration.hasSecretKey },
+        ]}
+        connections={[
+          { label: 'Tạo thanh toán', configured: Boolean(integration.createUrl?.trim()) },
+          { label: 'Chuyển hướng', configured: Boolean(integration.redirectUrl?.trim()) },
+          { label: 'IPN', configured: Boolean(integration.ipnUrl?.trim()) },
+        ]}
+        requirements={[
+          { label: 'Loại yêu cầu', configured: Boolean(integration.requestType?.trim()) },
+          { label: 'Ngôn ngữ', configured: Boolean(integration.lang?.trim()) },
+        ]}
         settings={[
           { label: 'Loại yêu cầu', value: integration.requestType },
           { label: 'Ngôn ngữ', value: integration.lang },
-          { label: 'Timeout kết nối (ms)', value: integration.connectTimeoutMs },
-          { label: 'Timeout đọc (ms)', value: integration.readTimeoutMs },
         ]}
       />
       <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>
