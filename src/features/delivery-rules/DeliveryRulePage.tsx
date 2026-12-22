@@ -12,8 +12,10 @@ const key = ['delivery-estimate-rules'];
 const field = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm';
 const dateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'medium', timeStyle: 'short' });
 const errorText = (error: unknown) => {
-  if (error instanceof AppError && error.code === 'FORBIDDEN') {
-    return 'Tài khoản này chưa được phép truy cập cấu hình tuyến giao hàng.';
+  if (error instanceof AppError) {
+    return error.code === 'FORBIDDEN'
+      ? 'Tài khoản này chưa được phép truy cập cấu hình tuyến giao hàng.'
+      : error.message;
   }
   return 'Không tải hoặc lưu được cấu hình tuyến giao hàng.';
 };
