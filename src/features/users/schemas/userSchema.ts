@@ -10,7 +10,7 @@ export const USER_STATUS_VALUES = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const;
 const optionalTrimmedString = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Tối đa ${max} ký tự`)
     .optional()
     .transform((value) => {
       const trimmed = value?.trim();
@@ -25,32 +25,32 @@ const optionalPhoneNumber = z
     return trimmed ? trimmed : undefined;
   })
   .refine((value) => !value || PHONE_REGEX.test(value), {
-    message: 'Phone number must be in 0xxxxxxxxx or +84xxxxxxxxx format.',
+    message: 'Nhập số điện thoại dạng 0xxxxxxxxx hoặc +84xxxxxxxxx.',
   });
 
 export const createUserSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'Email is required.')
-    .email('Enter a valid email address.')
-    .max(255, 'Email must be at most 255 characters.'),
+    .min(1, 'Nhập email.')
+    .email('Nhập email hợp lệ.')
+    .max(255, 'Email tối đa 255 ký tự.'),
   password: z
     .string()
-    .min(8, 'Password must be at least 8 characters.')
-    .max(64, 'Password must be at most 64 characters.')
+    .min(8, 'Mật khẩu cần ít nhất 8 ký tự.')
+    .max(64, 'Mật khẩu tối đa 64 ký tự.')
     .regex(
       PASSWORD_REGEX,
-      'Password must include at least one lowercase letter, one uppercase letter, and one digit.',
+      'Mật khẩu cần ít nhất một chữ thường, một chữ hoa và một chữ số.',
     ),
   firstName: z
     .string()
     .trim()
-    .min(1, 'First name is required.')
-    .max(100, 'First name must be at most 100 characters.'),
+    .min(1, 'Nhập tên.')
+    .max(100, 'Tên tối đa 100 ký tự.'),
   lastName: optionalTrimmedString(100),
   phoneNumber: optionalPhoneNumber,
-  roles: z.array(z.enum(ASSIGNABLE_ROLE_VALUES)).min(1, 'Select at least one role.'),
+  roles: z.array(z.enum(ASSIGNABLE_ROLE_VALUES)).min(1, 'Chọn ít nhất một vai trò.'),
 });
 
 export const updateUserSchema = createUserSchema.pick({

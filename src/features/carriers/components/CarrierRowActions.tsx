@@ -60,12 +60,12 @@ export function CarrierRowActions({
 
     try {
       await toggleCarrier.mutateAsync({ id: carrier.id, active: nextActive });
-      toast.success(nextActive ? 'Carrier enabled.' : 'Carrier disabled.');
+      toast.success(nextActive ? 'Đã bật đối tác vận chuyển.' : 'Đã tắt đối tác vận chuyển.');
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to update carrier status.'));
+        toast.error(getPhase3AdminErrorMessage(error, 'Không thể cập nhật trạng thái đối tác.'));
       } else {
-        toast.error('Failed to update carrier status.');
+        toast.error('Không thể cập nhật trạng thái đối tác.');
       }
     }
   };
@@ -99,7 +99,7 @@ export function CarrierRowActions({
           }}
         >
           <Eye className="h-4 w-4 text-gray-400" />
-          View details
+          Xem chi tiết
         </button>
         <button
           type="button"
@@ -110,7 +110,7 @@ export function CarrierRowActions({
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit metadata
+          Sửa thông tin
         </button>
         <button
           type="button"

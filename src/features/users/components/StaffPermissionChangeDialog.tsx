@@ -79,7 +79,7 @@ export function StaffPermissionChangeDialog({
       setConflict(true);
     } else if (error instanceof AppError && error.code === 'FORBIDDEN') {
       setForbidden(true);
-      setError('root', { message: error.message || 'The server denied this change.' });
+      setError('root', { message: error.message || 'Máy chủ từ chối thay đổi này.' });
     } else if (
       error instanceof AppError &&
       error.fieldErrors?.some(({ field }) => field === 'reason')
@@ -90,7 +90,7 @@ export function StaffPermissionChangeDialog({
     } else {
       setError('root', {
         message:
-          error instanceof AppError ? error.message : 'Unable to process the change. Try again.',
+          error instanceof AppError ? error.message : 'Không thể xử lý thay đổi. Vui lòng thử lại.',
       });
     }
   }
@@ -101,14 +101,14 @@ export function StaffPermissionChangeDialog({
     const roles = getValues('roles');
     if (change.kind === 'roles') {
       if (!roles.length) {
-        setError('roles', { message: 'Select at least one role.' });
+        setError('roles', { message: 'Chọn ít nhất một vai trò.' });
         return;
       }
       if (
         roles.length === currentRoles.length &&
         roles.every((role) => currentRoles.includes(role))
       ) {
-        setError('roles', { message: 'Select a different set of roles.' });
+        setError('roles', { message: 'Chọn tổ hợp vai trò khác.' });
         return;
       }
     }
@@ -152,7 +152,7 @@ export function StaffPermissionChangeDialog({
         await save.mutateAsync({ roles, reason, permissionVersion: preview.result.version });
       }
       toast.success(
-        change.kind === 'override' ? 'Permission override updated.' : 'Staff roles updated.',
+        change.kind === 'override' ? 'Đã cập nhật ghi đè quyền.' : 'Đã cập nhật vai trò nhân viên.',
       );
       onClose();
     } catch (error) {
@@ -284,7 +284,7 @@ export function StaffPermissionChangeDialog({
         {(errors.roles?.message || errors.root?.message || conflict) && (
           <p role="alert" className="text-sm text-danger-700">
             {conflict
-              ? 'Permissions changed since you opened this editor. Reload and review the latest permissions before trying again.'
+              ? 'Phân quyền đã thay đổi. Tải lại và xem quyền mới trước khi thử lại.'
               : (errors.roles?.message ?? errors.root?.message)}
           </p>
         )}

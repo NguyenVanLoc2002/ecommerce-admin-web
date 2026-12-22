@@ -77,14 +77,14 @@ export function CarrierListPage() {
           logoStorageKey: values.logoStorageKey || undefined,
         },
       });
-      toast.success('Carrier saved.');
+      toast.success('Đã lưu đối tác vận chuyển.');
     } else {
       await createCarrier.mutateAsync({
         ...values,
         logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''),
         logoStorageKey: values.logoStorageKey || undefined,
       });
-      toast.success('Carrier created.');
+      toast.success('Đã thêm đối tác vận chuyển.');
     }
 
     closeForm();

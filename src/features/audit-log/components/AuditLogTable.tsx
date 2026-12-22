@@ -176,7 +176,7 @@ export function AuditLogTable({
                     {getEntityActionLabel(entityType)}
                   </button>
                 )}
-                {entityId && <CopyValueButton value={entityId} label="Copy ID" />}
+                {entityId && <CopyValueButton value={entityId} label="Sao chép ID" />}
               </div>
             </div>
           );

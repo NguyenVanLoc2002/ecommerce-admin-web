@@ -9,7 +9,6 @@ import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Select } from '@/shared/components/ui/Select';
-import { StatusBadge } from '@/shared/components/ui/StatusBadge';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { cn } from '@/shared/utils/cn';
@@ -162,7 +161,9 @@ export function CarrierTable({
         enableSorting: true,
         cell: ({ row }) => (
           <div className="space-y-1">
-            <StatusBadge type="entity" status={row.original.status} />
+            <Badge variant={row.original.status === 'ACTIVE' ? 'success' : 'default'}>
+              {row.original.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+            </Badge>
             <p className="text-xs text-gray-500">
               {row.original.status === 'ACTIVE' ? 'Có thể chọn' : 'Đã ẩn'}
             </p>
@@ -192,7 +193,7 @@ export function CarrierTable({
           <div className="space-y-1">
             <CarrierConnectionBadge status={row.original.connectionStatus} />
             <p className="max-w-[220px] truncate text-xs text-gray-500">
-              {row.original.lastHealthCheckError ?? 'No recent provider error'}
+              {row.original.lastHealthCheckError ? 'Lần kiểm tra gần đây có lỗi' : 'Chưa ghi nhận lỗi từ đối tác'}
             </p>
           </div>
         ),
@@ -205,7 +206,7 @@ export function CarrierTable({
           <span className="whitespace-nowrap text-xs text-gray-500">
             {row.original.lastHealthCheckAt
               ? formatDateTime(row.original.lastHealthCheckAt)
-              : 'Not checked'}
+              : 'Chưa kiểm tra'}
           </span>
         ),
       },

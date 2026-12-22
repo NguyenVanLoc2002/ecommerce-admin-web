@@ -8,7 +8,7 @@ const optionalSecret = z
 const optionalText = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Tối đa ${max} ký tự`)
     .nullish()
     .transform((value) => value?.trim() || null);
 

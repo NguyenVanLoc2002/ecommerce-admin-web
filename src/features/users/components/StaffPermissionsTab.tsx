@@ -58,8 +58,8 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
       <ErrorCard
         message={
           forbidden
-            ? 'You do not have permission to view these staff permissions.'
-            : 'Unable to load staff permissions.'
+            ? 'Bạn không có quyền xem phân quyền của nhân viên này.'
+            : 'Không thể tải phân quyền nhân viên.'
         }
         onRetry={() => void permissions.refetch()}
       />
@@ -127,7 +127,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
       )}
       {session.isError && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700" role="status">
-          Unable to verify your editing access.
+          Không xác minh được quyền chỉnh sửa.
           <Button size="sm" variant="secondary" onClick={() => void session.refetch()}>
             Thử lại
           </Button>
@@ -179,7 +179,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-gray-600">
             {onlyOverrides
-              ? 'This account has no global permission overrides.'
+              ? 'Tài khoản này chưa có ghi đè quyền toàn cục.'
               : 'Không có quyền GLOBAL phù hợp.'}
           </p>
         ) : (
@@ -216,7 +216,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                       >
                         {row.code}
                         {row.reviewRequired && (
-                          <p className="mt-1 font-medium text-warning-700">Review required</p>
+                          <p className="mt-1 font-medium text-warning-700">Cần xem lại</p>
                         )}
                       </th>
                       <td className="px-4 py-3">

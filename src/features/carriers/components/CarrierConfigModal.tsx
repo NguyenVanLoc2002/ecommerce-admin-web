@@ -126,7 +126,7 @@ export function CarrierConfigModal({
       }
 
       setError('root.server', {
-        message: 'Failed to save carrier configuration. Please try again.',
+        message: 'Không thể lưu cấu hình đối tác. Vui lòng thử lại.',
       });
     }
   });
@@ -135,7 +135,7 @@ export function CarrierConfigModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={carrier ? `Cấu hình ${carrier.name}` : 'Configure Carrier'}
+      title={carrier ? `Cấu hình ${carrier.name}` : 'Cấu hình đối tác vận chuyển'}
       description="Thiết lập thông tin xác thực và cấu hình kết nối."
       size="xl"
       inline={inline}

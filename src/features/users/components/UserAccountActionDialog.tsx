@@ -85,7 +85,7 @@ export function UserAccountActionDialog({ user, action, onClose }: UserAccountAc
       } else {
         setError('root', {
           message:
-            error instanceof AppError ? error.message : 'Unable to update the account. Try again.',
+            error instanceof AppError ? error.message : 'Không thể cập nhật tài khoản. Vui lòng thử lại.',
         });
       }
     } finally {

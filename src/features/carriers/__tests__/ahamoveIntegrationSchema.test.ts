@@ -46,7 +46,7 @@ describe('ahamoveIntegrationSchema', () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.flatten().fieldErrors.defaultServiceCode).toContain(
-      'Default service code is required when config is enabled',
+      'Nhập mã dịch vụ mặc định khi bật cấu hình',
     );
   });
 });

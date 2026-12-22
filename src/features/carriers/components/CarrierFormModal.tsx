@@ -107,7 +107,7 @@ export function CarrierFormModal({
         }
 
         if (error.code === 'CONFLICT') {
-          setError('code', { message: error.message || 'This carrier code already exists.' });
+          setError('code', { message: error.message || 'Mã đối tác này đã tồn tại.' });
           return;
         }
 
@@ -115,7 +115,7 @@ export function CarrierFormModal({
         return;
       }
 
-      setError('root.server', { message: 'Failed to save carrier. Please try again.' });
+      setError('root.server', { message: 'Không thể lưu đối tác. Vui lòng thử lại.' });
     }
   });
 
@@ -141,7 +141,7 @@ export function CarrierFormModal({
             {isSubmitting
               ? 'Đang lưu…'
               : isUploading
-                ? 'Uploading image…'
+                ? 'Đang tải ảnh lên…'
                 : isEditMode
                   ? 'Lưu thay đổi'
                   : 'Tạo đối tác'}

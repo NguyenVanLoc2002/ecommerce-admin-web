@@ -39,7 +39,7 @@ function showSaveError<T extends FieldValues>(
   readField: (field: string) => Path<T> | undefined,
 ) {
   if (!(error instanceof AppError)) {
-    toast.error('Failed to save staff account.');
+    toast.error('Không thể lưu tài khoản nhân viên.');
     return;
   }
 
@@ -60,9 +60,9 @@ function showSaveError<T extends FieldValues>(
         : undefined;
   const name = duplicateField && readField(duplicateField);
   if (name) {
-    setError(name, { message: error.message || 'This value is already in use.' });
+    setError(name, { message: error.message || 'Giá trị này đã được sử dụng.' });
   } else if (!hasFieldError) {
-    toast.error(error.message || 'Failed to save staff account.');
+    toast.error(error.message || 'Không thể lưu tài khoản nhân viên.');
   }
 }
 
@@ -96,7 +96,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     submitting.current = true;
     try {
       await createUser.mutateAsync(values);
-      toast.success('Staff account created.');
+      toast.success('Đã tạo tài khoản nhân viên.');
       onClose();
     } catch (error) {
       showSaveError(error, createForm.setError, (field) => {
@@ -114,7 +114,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     if (dirtyFields.phoneNumber && defaultValues?.phoneNumber && !values.phoneNumber) {
       updateForm.setError(
         'phoneNumber',
-        { message: 'Enter a replacement phone number.' },
+        { message: 'Nhập số điện thoại mới.' },
         { shouldFocus: true },
       );
       return;
@@ -138,7 +138,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     submitting.current = true;
     try {
       await updateUser.mutateAsync(payload);
-      toast.success('Staff profile updated.');
+      toast.success('Đã cập nhật hồ sơ nhân viên.');
       onClose();
     } catch (error) {
       showSaveError(error, updateForm.setError, (field) => {

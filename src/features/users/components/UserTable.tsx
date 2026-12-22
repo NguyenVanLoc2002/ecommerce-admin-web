@@ -142,7 +142,7 @@ export function UserTable({
       <TableToolbar
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined, page: 0 })}
-        searchPlaceholder="Search staff by name, email, or phone..."
+        searchPlaceholder="Tìm theo tên, email hoặc số điện thoại…"
         isSearching={isSearching}
         actions={
           <>
@@ -177,7 +177,7 @@ export function UserTable({
           <EmptyState
             icon={<Users className="h-10 w-10" />}
             title="Không tìm thấy nhân viên"
-            message="Try adjusting your filters or create a new staff member."
+            message="Thử đổi bộ lọc hoặc thêm nhân viên."
             action={{ label: 'Thêm nhân viên', onClick: onCreate }}
           />
         }

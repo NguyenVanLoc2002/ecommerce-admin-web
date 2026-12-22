@@ -521,7 +521,7 @@ export function AhamoveIntegrationDrawer({
       <Drawer
         open={open}
         onClose={requestClose}
-        title={carrier ? `Cấu hình ${carrier.name}` : 'Configure AhaMove'}
+        title={carrier ? `Cấu hình ${carrier.name}` : 'Cấu hình AhaMove'}
         description="Thông tin xác thực, kho lấy hàng và mặc định vận chuyển được lưu cùng lúc. Không hiển thị lại khóa đã lưu."
         size="lg"
         inline={inline}
@@ -968,7 +968,7 @@ export function AhamoveIntegrationDrawer({
         footer={
           <>
             {rawWebhookToken && <CopyValueButton value={rawWebhookToken} label="Sao chép mã" />}
-            <Button onClick={() => setTokenModalOpen(false)}>Close</Button>
+            <Button onClick={() => setTokenModalOpen(false)}>Đóng</Button>
           </>
         }
       >
