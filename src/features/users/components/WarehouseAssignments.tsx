@@ -181,9 +181,9 @@ export function WarehouseAssignments({
               <strong>
                 {review.assigned ? 'Gán' : 'Gỡ'} kho {name(choice)}
               </strong>
-              <p>Trước — {list(ids)}</p>
+              <p>Trước (phạm vi nhìn thấy) — {list(ids)}</p>
               <p>
-                Sau —{' '}
+                Sau (phạm vi nhìn thấy) —{' '}
                 {list(review.assigned ? [...ids, choice] : ids.filter((key) => key !== choice))}
               </p>
               <p>Phiên bản {review.version}</p>

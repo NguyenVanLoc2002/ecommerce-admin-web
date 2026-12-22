@@ -14,12 +14,12 @@ import { CARRIER_PROVIDER_TYPE_VALUES, CARRIER_STATUS_VALUES } from '../types/ca
 
 const PROVIDER_OPTIONS = CARRIER_PROVIDER_TYPE_VALUES.map((providerType) => ({
   value: providerType,
-  label: formatEnumLabel(providerType),
+  label: providerType === 'MANUAL' ? 'Thủ công' : formatEnumLabel(providerType),
 }));
 
 const STATUS_OPTIONS = CARRIER_STATUS_VALUES.map((status) => ({
   value: status,
-  label: formatEnumLabel(status),
+  label: status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động',
 }));
 
 interface CarrierFormModalProps {
@@ -163,15 +163,15 @@ export function CarrierFormModal({
                 name="code"
                 label="Mã"
                 required
-                placeholder="e.g. GHN_MAIN"
-                hint="Stable carrier identifier used by the backend."
+                placeholder="Ví dụ GHN_MAIN"
+                hint="Mã định danh cố định của đối tác."
                 disabled={isSubmitting}
               />
               <FormField
                 name="name"
                 label="Tên"
                 required
-                placeholder="e.g. Giao Hang Nhanh"
+                placeholder="Ví dụ Giao Hàng Nhanh"
                 disabled={isSubmitting}
               />
             </div>
@@ -213,7 +213,7 @@ export function CarrierFormModal({
               label="Mô tả"
               multiline
               rows={4}
-              placeholder="Optional operational notes for staff."
+              placeholder="Ghi chú cho nhân viên (không bắt buộc)."
               disabled={isSubmitting}
             />
           </div>

@@ -214,8 +214,8 @@ describe('Staff detail routes', () => {
     );
     expect(dialog).toHaveTextContent('Before');
     expect(dialog).toHaveTextContent('After');
-    expect(dialog).toHaveTextContent('Denied');
-    expect(dialog).toHaveTextContent('Allowed');
+    expect(dialog).toHaveTextContent('Từ chối');
+    expect(dialog).toHaveTextContent('Cho phép');
     await actUi(() => dialogButton('Lưu thay đổi').click());
     expect(dialog).toHaveTextContent('Nhập lý do.');
     expect(put).not.toHaveBeenCalled();
@@ -269,8 +269,8 @@ describe('Staff detail routes', () => {
     simulatePermissionReads();
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
     await actUi(() => useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } }));
-    await vi.waitFor(() => expect(container).toHaveTextContent('Deny override'));
-    expect(container).toHaveTextContent('Role grants: Admin, Staff');
+    await vi.waitFor(() => expect(container).toHaveTextContent('Ghi đè từ chối'));
+    expect(container).toHaveTextContent('Vai trò cấp quyền: Admin, Staff');
     expect(container).not.toHaveTextContent('Sửa vai trò');
     expect(container.querySelector('select[aria-label="Override for brand.read"]')).toBeNull();
   });
@@ -323,7 +323,7 @@ describe('Staff detail routes', () => {
     await onceLoaded();
     expect(window.location.pathname).toBe(detailUrl);
     const backLink = [...container.querySelectorAll('a')].find((link) =>
-      link.textContent?.includes('Back to Staff'),
+      link.textContent?.includes('Danh sách nhân viên'),
     );
     expect(backLink?.getAttribute('href')).toBe(routes.users.list + filterSearch);
     await actUi(() => backLink?.click());
@@ -348,7 +348,7 @@ describe('Staff detail routes', () => {
 
   it('shows not found for an invalid UUID without issuing a request', async () => {
     await render(routes.users.detail('invalid'));
-    expect(container).toHaveTextContent('Staff account not found');
+    expect(container).toHaveTextContent('Không tìm thấy tài khoản nhân viên');
     expect(get).not.toHaveBeenCalled();
   });
 
@@ -433,8 +433,8 @@ describe('Staff detail routes', () => {
   });
 
   it.each([
-    ['FORBIDDEN', 'You do not have permission to view this staff account.'],
-    ['USER_NOT_FOUND', 'Staff account not found'],
+    ['FORBIDDEN', 'Bạn không có quyền xem tài khoản này.'],
+    ['USER_NOT_FOUND', 'Không tìm thấy tài khoản nhân viên'],
   ])('respects the server result %s', async (code, message) => {
     get.mockRejectedValue(apiError(code, 'Server rejected the request.'));
     await render(detailUrl);
@@ -447,7 +447,7 @@ describe('Staff detail routes', () => {
   it('retries a transient detail failure', async () => {
     get.mockRejectedValueOnce(new Error('Connection failed'));
     await render(detailUrl);
-    await vi.waitFor(() => expect(container).toHaveTextContent('Unable to load staff details.'));
+    await vi.waitFor(() => expect(container).toHaveTextContent('Không tải được hồ sơ nhân viên.'));
     await actUi(() => button('Thử lại').click());
     await onceLoaded();
     expect(get).toHaveBeenCalledTimes(2);

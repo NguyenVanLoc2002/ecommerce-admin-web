@@ -61,7 +61,7 @@ describe('CarrierTable', () => {
     expect(markup).toContain('GHN_MAIN');
     expect(markup).toContain('Đã bật');
     expect(markup).toContain('2 / 3');
-    expect(markup).toContain('Failed');
+    expect(markup).toContain('Thất bại');
     expect(markup).toContain('Provider rejected the API key');
   });
 });

@@ -11,7 +11,7 @@ const STATUS_OPTIONS = [
   { value: '', label: 'Tất cả trạng thái' },
   ...USER_STATUS_VALUES.map((status) => ({
     value: status,
-    label: formatEnumLabel(status),
+    label: { ACTIVE: 'Hoạt động', INACTIVE: 'Ngừng hoạt động', LOCKED: 'Đã khóa' }[status],
   })),
 ];
 

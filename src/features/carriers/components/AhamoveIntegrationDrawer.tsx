@@ -165,7 +165,7 @@ function SecretState({
           <p className="text-sm font-medium text-gray-800">{label}</p>
           {detail && <p className="mt-1 font-mono text-xs text-gray-500">{detail}</p>}
         </div>
-        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Not saved'}</Badge>
+        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Chưa lưu'}</Badge>
       </div>
     </div>
   );
@@ -288,7 +288,7 @@ function QuoteHealthIndicator({
 function getAhamoveLoadMessage(error: unknown) {
   if (error instanceof AppError) {
     if (error.code.includes('NOT_FOUND')) {
-      return 'Unable to load AhaMove settings. Check whether this carrier has an AhaMove provider mapping, then retry.';
+      return 'Không tải được cấu hình AhaMove. Check whether this carrier has an AhaMove provider mapping, then retry.';
     }
 
     if (error.code.includes('FORBIDDEN') || error.code.includes('ACCESS_DENIED')) {
@@ -522,13 +522,13 @@ export function AhamoveIntegrationDrawer({
         open={open}
         onClose={requestClose}
         title={carrier ? `Cấu hình ${carrier.name}` : 'Configure AhaMove'}
-        description="Provider credentials, pickup source, and shipment defaults are saved together. Secrets remain write-only."
+        description="Thông tin xác thực, kho lấy hàng và mặc định vận chuyển được lưu cùng lúc. Không hiển thị lại khóa đã lưu."
         size="lg"
         inline={inline}
         footer={
           <>
             <Button variant="secondary" onClick={requestClose} disabled={isBusy}>
-              Close
+              Đóng
             </Button>
             <Button
               onClick={() => void handleSave()}
@@ -553,22 +553,22 @@ export function AhamoveIntegrationDrawer({
                 className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600"
               >
                 {updateAhamoveIntegration.isPending
-                  ? 'Saving provider settings…'
+                  ? 'Đang lưu cấu hình…'
                   : isDirty
-                    ? 'Unsaved changes. Save applies all editable configuration sections.'
-                    : 'Configuration is saved.'}
+                    ? 'Có thay đổi chưa lưu. Khi lưu, hệ thống sẽ áp dụng tất cả thay đổi.'
+                    : 'Đã lưu cấu hình.'}
               </p>
 
               {integrationQuery.isLoading && !integration ? (
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4 text-sm text-gray-600">
                   <Spinner size="sm" />
-                  Loading AhaMove integration settings...
+                  Đang tải cấu hình AhaMove…
                 </div>
               ) : null}
 
               {integrationQuery.isError && !integration ? (
                 <IntegrationErrorAlert
-                  title="Unable to load AhaMove settings."
+                  title="Không tải được cấu hình AhaMove."
                   message={getAhamoveLoadMessage(integrationQuery.error)}
                   onRetry={() => void integrationQuery.refetch()}
                 />
@@ -583,10 +583,10 @@ export function AhamoveIntegrationDrawer({
               <div className="rounded-2xl border border-gray-200 bg-slate-950 px-5 py-5 text-slate-100">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={carrier.status === 'ACTIVE' ? 'success' : 'default'} dot>
-                    Catalog {carrier.status === 'ACTIVE' ? 'active' : 'inactive'}
+                    Danh mục {carrier.status === 'ACTIVE' ? 'đang bật' : 'đang tắt'}
                   </Badge>
                   <Badge variant={integration?.enabled ? 'success' : 'warning'} dot>
-                    Config {integration?.enabled ? 'enabled' : 'disabled'}
+                    Cấu hình {integration?.enabled ? 'đang bật' : 'đang tắt'}
                   </Badge>
                   <CarrierConnectionBadge
                     status={integration?.connectionStatus ?? carrier.connectionStatus}
@@ -600,19 +600,18 @@ export function AhamoveIntegrationDrawer({
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                      Catalog status
+                      Trạng thái danh mục
                     </p>
                     <p className="mt-1 text-sm text-slate-100">
-                      Controls whether staff can select this provider in the shipping catalog.
+                      Quyết định nhân viên có thể chọn đối tác khi tạo vận đơn hay không.
                     </p>
                   </div>
                   <div>
                     <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                      Config enabled
+                      Bật cấu hình
                     </p>
                     <p className="mt-1 text-sm text-slate-100">
-                      Controls whether provider-backed shipment calls may use the saved AhaMove
-                      config.
+                      Cho phép dùng cấu hình AhaMove đã lưu khi gửi yêu cầu vận chuyển.
                     </p>
                   </div>
                 </div>
@@ -625,15 +624,15 @@ export function AhamoveIntegrationDrawer({
               >
                 <div className="grid gap-3 md:grid-cols-2">
                   <SecretState
-                    label="API key"
+                    label="Khóa API"
                     saved={integration?.hasApiKey ?? carrier.hasApiKey}
                   />
                   <SecretState
-                    label="Secret key"
+                    label="Khóa bí mật"
                     saved={integration?.hasSecretKey ?? carrier.hasSecretKey}
                   />
                   <SecretState
-                    label="Webhook secret"
+                    label="Khóa webhook"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
                     detail={integration?.maskedWebhookToken}
                   />
@@ -676,7 +675,7 @@ export function AhamoveIntegrationDrawer({
                     label="Base URL"
                     placeholder="https://partner-apistg.ahamove.com"
                     disabled={isBusy}
-                    hint="Use the exact AhaMove API base URL configured for this environment."
+                    hint="Nhập URL gốc API AhaMove cho môi trường này."
                   />
                 </div>
 
@@ -707,7 +706,7 @@ export function AhamoveIntegrationDrawer({
 
               <Section
                 title="Kho lấy hàng"
-                description="Select the active warehouse that owns the pickup profile used for AhaMove quotes and shipments."
+                description="Chọn kho đang hoạt động để lấy hàng và báo giá AhaMove."
                 accent={<ShieldCheck className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 {warehouseOptionsQuery.isError ? (
@@ -753,7 +752,7 @@ export function AhamoveIntegrationDrawer({
 
               <Section
                 title="Tài khoản AhaMove"
-                description="Account details used for AhaMove authentication and connection checks."
+                description="Thông tin dùng để xác thực và kiểm tra kết nối AhaMove."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
                 <div className="grid gap-4 md:grid-cols-2">
@@ -762,7 +761,7 @@ export function AhamoveIntegrationDrawer({
                     label="Account phone"
                     placeholder="84338710667"
                     disabled={isBusy}
-                    hint="Provider account phone used when AhaMove mints a bearer token."
+                    hint="Số điện thoại tài khoản dùng để xác thực với AhaMove."
                   />
                   <FormField
                     name="brandName"
@@ -775,7 +774,7 @@ export function AhamoveIntegrationDrawer({
 
               <Section
                 title="Mặc định vận chuyển"
-                description="Defaults sent with AhaMove shipment and quote requests."
+                description="Giá trị mặc định khi tạo vận đơn và yêu cầu báo giá AhaMove."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
                 <div className="grid gap-4 md:grid-cols-2">
@@ -784,7 +783,7 @@ export function AhamoveIntegrationDrawer({
                     label="Default service code"
                     placeholder="BIKE"
                     disabled={isBusy}
-                    hint="Required when AhaMove shipments are enabled."
+                    hint="Bắt buộc khi bật giao hàng AhaMove."
                   />
                   <FormField
                     name="defaultPaymentMethod"
@@ -816,7 +815,7 @@ export function AhamoveIntegrationDrawer({
                         ? formatDateTime(
                             integration?.lastHealthCheckAt ?? carrier.lastHealthCheckAt ?? '',
                           )
-                        : 'Not checked yet'
+                        : 'Chưa kiểm tra'
                     }
                   />
                   <ValueRow
@@ -866,7 +865,7 @@ export function AhamoveIntegrationDrawer({
 
               <Section
                 title="Thiết lập webhook"
-                description="Generate the partner token and copy the exact setup values the AhaMove portal expects."
+                description="Tạo mã xác thực đối tác và sao chép cấu hình cho AhaMove."
                 accent={<Webhook className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-2">

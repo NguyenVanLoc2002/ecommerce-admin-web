@@ -96,11 +96,29 @@ function History({ version }: { version: number }) {
 }
 
 function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Policy) => void }) {
-  const [title, setTitle] = useState(policy?.title ?? '');
-  const [content, setContent] = useState(policy?.content ?? '');
-  const [starts, setStarts] = useState(() =>
-    localInput(policy?.effectiveFrom ?? new Date().toISOString()),
-  );
+  // Keep the edit bound to the revision the operator actually read.
+  const [initialDate] = useState(() => localInput(new Date().toISOString()));
+  const saved = {
+    title: policy?.title ?? '',
+    content: policy?.content ?? '',
+    starts: policy ? localInput(policy.effectiveFrom) : initialDate,
+    revision: policy?.revision,
+  };
+  const [edit, setEdit] = useState<typeof saved>();
+  const stale = edit !== undefined && edit.revision !== policy?.revision;
+  const current = edit ?? saved;
+  const { title, content, starts } = current;
+  function update(field: 'title' | 'content' | 'starts', value: string) {
+    const next = { ...current, [field]: value };
+    setEdit(
+      !stale &&
+        next.title === saved.title &&
+        next.content === saved.content &&
+        next.starts === saved.starts
+        ? undefined
+        : next,
+    );
+  }
   const save = useMutation({
     mutationFn: () => {
       const draft = {
@@ -112,12 +130,15 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
         ? shippingPolicyService.edit(policy.version, policy.revision, draft)
         : shippingPolicyService.create(draft);
     },
-    onSuccess: onSaved,
+    onSuccess: (result) => {
+      setEdit(undefined);
+      onSaved(result);
+    },
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate();
+    if (!stale && !save.isPending) save.mutate();
   };
 
   return (
@@ -129,7 +150,8 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
           maxLength={200}
           required
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          readOnly={stale || save.isPending}
+          onChange={(event) => update('title', event.target.value)}
         />
       </label>
       <label className="block space-y-1 text-sm font-medium">
@@ -139,7 +161,8 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
           type="datetime-local"
           required
           value={starts}
-          onChange={(event) => setStarts(event.target.value)}
+          readOnly={stale || save.isPending}
+          onChange={(event) => update('starts', event.target.value)}
         />
       </label>
       <label className="block space-y-1 text-sm font-medium">
@@ -150,10 +173,32 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
           required
           rows={12}
           value={content}
-          onChange={(event) => setContent(event.target.value)}
+          readOnly={stale || save.isPending}
+          onChange={(event) => update('content', event.target.value)}
         />
       </label>
-      {save.isError ? (
+      {stale && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm"
+        >
+          <p>
+            Bản nháp đã thay đổi từ lần sửa {edit.revision} sang lần sửa {policy?.revision}. Nội
+            dung đang nhập được giữ lại để bạn sao chép. Tải bản mới sẽ thay thế nội dung này.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setEdit(undefined);
+              save.reset();
+            }}
+          >
+            Tải bản mới
+          </Button>
+        </div>
+      )}
+      {save.isError && !stale ? (
         <p role="alert" className="text-sm text-danger-700">
           {errorMessage(save.error)}
         </p>
@@ -161,7 +206,7 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
       <Button
         type="submit"
         isLoading={save.isPending}
-        disabled={save.isPending || !title.trim() || !content.trim()}
+        disabled={stale || save.isPending || !title.trim() || !content.trim()}
       >
         Lưu bản nháp
       </Button>
@@ -277,7 +322,7 @@ export function ShippingPolicyPage() {
                   </h2>
                   {policy.status === 'DRAFT' && capabilities.data?.canEdit ? (
                     <PolicyForm
-                      key={policy.version + ':' + policy.revision}
+                      key={policy.version}
                       policy={policy}
                       onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')}
                     />

@@ -43,7 +43,7 @@ export function getAhamoveQuoteHealthPresentation({
 
   if (quoteVerified === true) {
     return {
-      label: 'Quote verified',
+      label: 'Đã xác minh báo giá',
       helper: 'The latest backend check confirmed the provider can return a quote.',
       variant: 'success',
     };
@@ -51,7 +51,7 @@ export function getAhamoveQuoteHealthPresentation({
 
   if (quoteReady === false) {
     return {
-      label: 'Quote setup incomplete',
+      label: 'Thiếu cấu hình báo giá',
       helper: missingSummary
         ? `Missing quote fields: ${missingSummary}.`
         : 'The backend reports this config is not ready to return quotes.',

@@ -41,7 +41,7 @@ export function UserDetailPage() {
   const title =
     user && !isError
       ? [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email
-      : 'Staff details';
+      : 'Chi tiết nhân viên';
   const staffListSearch =
     state && typeof state === 'object' && 'staffListSearch' in state ? state.staffListSearch : '';
   const listSearch =
@@ -58,7 +58,7 @@ export function UserDetailPage() {
           className="inline-flex min-h-9 items-center gap-2 rounded-sm text-sm font-medium text-gray-700 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Back to Staff
+          Danh sách nhân viên
         </Link>
         <PageHeader
           title={title}
@@ -98,7 +98,7 @@ export function UserDetailPage() {
 
         {user && !isError && (
           <nav
-            aria-label="Staff details"
+            aria-label="Chi tiết nhân viên"
             className="flex flex-wrap gap-x-5 border-b border-gray-200"
           >
             {STAFF_TABS.map((tab) => (
@@ -131,19 +131,19 @@ export function UserDetailPage() {
         )}
 
         {isLoading ? (
-          <div role="status" aria-label="Loading staff details">
+          <div role="status" aria-label="Đang tải hồ sơ nhân viên">
             <SkeletonDetail />
           </div>
         ) : errorCode === 'FORBIDDEN' ? (
-          <ErrorCard message="You do not have permission to view this staff account." />
+          <ErrorCard message="Bạn không có quyền xem tài khoản này." />
         ) : !validId || errorCode === 'USER_NOT_FOUND' || (!isError && !user) ? (
           <EmptyState
             icon={<UserCircle className="h-10 w-10" aria-hidden />}
-            title="Staff account not found"
-            message="This account is unavailable in the staff directory."
+            title="Không tìm thấy tài khoản nhân viên"
+            message="Tài khoản không có trong danh sách nhân viên."
           />
         ) : isError ? (
-          <ErrorCard message="Unable to load staff details." onRetry={() => void refetch()} />
+          <ErrorCard message="Không tải được hồ sơ nhân viên." onRetry={() => void refetch()} />
         ) : (
           user &&
           (activeTab === 'permissions' ? (

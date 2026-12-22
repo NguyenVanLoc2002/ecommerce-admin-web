@@ -250,7 +250,7 @@ function UserFormFields({
           name="phoneNumber"
           label="Điện thoại"
           type="tel"
-          placeholder="0912345678 or +84912345678"
+          placeholder="0912345678 hoặc +84912345678"
           autoComplete="tel"
           disabled={isSubmitting}
         />
@@ -282,7 +282,7 @@ function UserFormFields({
                 ))}
               </div>
               <p className={fieldState.error ? 'text-xs text-danger-600' : 'text-xs text-gray-500'}>
-                {fieldState.error?.message ?? 'Select one or more roles for this account.'}
+                {fieldState.error?.message ?? 'Chọn ít nhất một vai trò cho tài khoản.'}
               </p>
             </fieldset>
           )}

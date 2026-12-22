@@ -42,7 +42,7 @@ describe('CarrierConfigModal', () => {
       </QueryClientProvider>,
     );
 
-    expect(markup).toContain('Raw legacy configuration is no longer shown or editable.');
+    expect(markup).toContain('Cấu hình cũ được ẩn.');
     expect(markup).toContain('Khóa API');
     expect(markup).not.toContain('Config JSON');
     expect(markup).not.toContain('configJson');

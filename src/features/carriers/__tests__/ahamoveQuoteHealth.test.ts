@@ -14,7 +14,7 @@ describe('ahamoveQuoteHealth', () => {
         missingQuoteFields: null,
       }),
     ).toEqual({
-      label: 'Quote verified',
+      label: 'Đã xác minh báo giá',
       helper: 'The latest backend check confirmed the provider can return a quote.',
       variant: 'success',
     });
@@ -28,7 +28,7 @@ describe('ahamoveQuoteHealth', () => {
         missingQuoteFields: ['pickupAddress', 'defaultServiceCode'],
       }),
     ).toEqual({
-      label: 'Quote setup incomplete',
+      label: 'Thiếu cấu hình báo giá',
       helper: 'Missing quote fields: pickupAddress, defaultServiceCode.',
       variant: 'warning',
     });

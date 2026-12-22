@@ -26,7 +26,7 @@ function SecretState({ label, saved }: { label: string; saved: boolean }) {
   return (
     <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
       <span className="text-sm text-gray-600">{label}</span>
-      <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Not saved'}</Badge>
+      <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Chưa lưu'}</Badge>
     </div>
   );
 }
@@ -151,7 +151,7 @@ export function CarrierConfigModal({
             disabled={!canWrite || form.formState.isSubmitting}
             isLoading={isSubmitting}
           >
-            {isSubmitting ? 'Đang lưu…' : 'Save configuration'}
+            {isSubmitting ? 'Đang lưu…' : 'Lưu cấu hình'}
           </Button>
         </>
       }
@@ -166,24 +166,21 @@ export function CarrierConfigModal({
             )}
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <SecretState label="API key" saved={carrier?.hasApiKey ?? false} />
-              <SecretState label="Secret key" saved={carrier?.hasSecretKey ?? false} />
-              <SecretState label="Webhook secret" saved={carrier?.hasWebhookSecret ?? false} />
+              <SecretState label="Khóa API" saved={carrier?.hasApiKey ?? false} />
+              <SecretState label="Khóa bí mật" saved={carrier?.hasSecretKey ?? false} />
+              <SecretState label="Khóa webhook" saved={carrier?.hasWebhookSecret ?? false} />
             </div>
 
             <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-              Leave a secret field empty to keep the current stored value. The backend will never
-              return raw secret values to this UI.
+              Để trống để giữ nguyên khóa. Hệ thống không hiển thị lại giá trị đã lưu.
             </div>
 
             <div className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-600">
-              Carrier catalog status and config enabled are separate controls. A carrier can stay
-              active in the catalog while its provider config remains disabled.
+              Đối tác vẫn có thể hoạt động trong danh mục khi cấu hình kết nối đang tắt.
             </div>
 
             <div className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-              Raw legacy configuration is no longer shown or editable. Use the supported provider
-              settings in this form instead.
+              Chỉ có thể chỉnh sửa các trường hỗ trợ trong biểu mẫu này. Cấu hình cũ được ẩn.
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -228,7 +225,7 @@ export function CarrierConfigModal({
               render={({ field }) => (
                 <div className="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3">
                   <div>
-                    <p className="text-sm font-medium text-gray-900">Config enabled</p>
+                    <p className="text-sm font-medium text-gray-900">Bật cấu hình</p>
                     <p className="text-xs text-gray-500">
                       Shipment creation can use this carrier when its config is enabled.
                     </p>
