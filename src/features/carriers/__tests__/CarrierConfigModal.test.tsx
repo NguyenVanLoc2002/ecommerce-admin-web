@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfirmDialogProvider } from '@/shared/components/ui/ConfirmDialog';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { CarrierOverview } from '../components/CarrierOverview';
 import { CarrierConfigModal } from '../components/CarrierConfigModal';
 import type { Carrier } from '../types/carrier.types';
 
@@ -49,5 +50,24 @@ describe('CarrierConfigModal', () => {
     expect(markup).toContain('Giữ nguyên');
     expect(markup).toContain('Thay thế');
     expect(markup).not.toContain('value="clear"');
+  });
+});
+
+describe('CarrierOverview', () => {
+  it('shows connection and key presence without raw diagnostics or URL credentials', () => {
+    const markup = renderToStaticMarkup(
+      <CarrierOverview
+        carrier={{
+          ...carrier,
+          baseUrl: 'https://hidden@example.test/hidden?key=hidden',
+          lastHealthCheckError: 'hidden',
+        }}
+      />,
+    );
+    expect(markup).toContain('https://example.test');
+    expect(markup).not.toContain('hidden');
+    expect(markup).toContain('Đã lưu');
+    expect(markup).toContain('Chưa lưu');
+    expect(markup).toContain('Chưa kiểm tra');
   });
 });

@@ -15,6 +15,7 @@ import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { AhamoveIntegrationDrawer } from '../components/AhamoveIntegrationDrawer';
 import { CarrierConfigModal } from '../components/CarrierConfigModal';
 import { CarrierConnectionBadge } from '../components/CarrierConnectionBadge';
+import { CarrierOverview } from '../components/CarrierOverview';
 import { useCarrier } from '../hooks/useCarrier';
 import { useUpdateCarrierConfig } from '../hooks/useUpdateCarrierConfig';
 import type { CarrierConfigFormValues } from '../schemas/carrierConfigSchema';
@@ -122,6 +123,7 @@ export function ShippingProviderDetailPage() {
         </div>
 
         <Button onClick={() => setEditing(carrier.id)}>Mở cấu hình</Button>
+        <CarrierOverview carrier={carrier} />
         {carrier.providerType === 'AHAMOVE' ? (
           <AhamoveIntegrationDrawer
             open={editing === carrier.id}
