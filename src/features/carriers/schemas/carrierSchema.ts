@@ -1,4 +1,4 @@
-import { zodRequiredString, z } from '@/shared/lib/zod';
+import { z } from '@/shared/lib/zod';
 import {
   CARRIER_PROVIDER_TYPE_VALUES,
   CARRIER_STATUS_VALUES,
@@ -12,8 +12,8 @@ const optionalText = (max: number) =>
     .transform((value) => value?.trim() || null);
 
 export const carrierSchema = z.object({
-  code: zodRequiredString('Mã đối tác').max(50, 'Mã đối tác tối đa 50 ký tự'),
-  name: zodRequiredString('Tên đối tác').max(200, 'Tên đối tác tối đa 200 ký tự'),
+  code: z.string().trim().min(1, 'Nhập mã đối tác').max(50, 'Mã đối tác tối đa 50 ký tự'),
+  name: z.string().trim().min(1, 'Nhập tên đối tác').max(200, 'Tên đối tác tối đa 200 ký tự'),
   providerType: z.enum(CARRIER_PROVIDER_TYPE_VALUES, {
     required_error: 'Chọn loại đối tác',
   }),
