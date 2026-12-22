@@ -336,7 +336,7 @@ export function MomoIntegrationCard() {
                   <FormField
                     name="requestType"
                     label="Loại yêu cầu"
-                    placeholder="captureWallet"
+                    placeholder="Ví dụ captureWallet"
                     disabled={updateIntegration.isPending}
                   />
                 </div>

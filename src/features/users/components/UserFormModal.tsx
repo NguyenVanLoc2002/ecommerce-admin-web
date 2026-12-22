@@ -214,7 +214,7 @@ function UserFormFields({
             name="email"
             label="Email"
             required
-            placeholder="name@company.com"
+            placeholder="nhanvien@example.test"
             autoComplete="email"
             disabled={isSubmitting}
           />
@@ -224,7 +224,7 @@ function UserFormFields({
             type="password"
             required
             placeholder="Nhập mật khẩu an toàn"
-            hint="8-64 characters, with uppercase, lowercase, and a digit."
+            hint="Từ 8 đến 64 ký tự, gồm chữ hoa, chữ thường và chữ số."
             autoComplete="new-password"
             disabled={isSubmitting}
           />

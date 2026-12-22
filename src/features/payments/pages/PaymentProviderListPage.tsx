@@ -93,43 +93,47 @@ function SummaryTable({
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
+        <table className="w-full min-w-[1060px] divide-y divide-gray-200">
           <thead className="bg-gray-50">
-            <tr className="text-left text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
-              <th className="px-6 py-3">Đối tác</th>
-              <th className="px-6 py-3">Môi trường</th>
-              <th className="px-6 py-3">Trạng thái</th>
-              <th className="px-6 py-3">Thông tin đã lưu</th>
-              <th className="px-6 py-3">Webhook / IPN</th>
-              <th className="px-6 py-3">Cấu hình</th>
-              <th className="px-6 py-3">Lần kiểm tra kết nối gần nhất</th>
-              <th className="px-6 py-3 text-right">Thao tác</th>
+            <tr className="whitespace-nowrap text-left text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+              <th className="px-4 py-3">Đối tác</th>
+              <th className="px-4 py-3">Môi trường</th>
+              <th className="px-4 py-3">Trạng thái</th>
+              <th className="px-4 py-3">Thông tin đã lưu</th>
+              <th className="px-4 py-3">Webhook / IPN</th>
+              <th className="px-4 py-3">Cấu hình</th>
+              <th className="px-4 py-3">Lần kiểm tra kết nối gần nhất</th>
+              <th className="px-4 py-3 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {providers.map((provider) => (
               <tr key={provider.providerCode}>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{provider.providerName}</p>
                     <p className="mt-1 text-xs font-mono text-gray-500">{provider.providerCode}</p>
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">{provider.environment}</td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4 max-w-48 text-sm text-gray-600 [overflow-wrap:anywhere]">
+                  {provider.environment}
+                </td>
+                <td className="px-4 py-4">
                   <Badge variant={provider.enabled ? 'success' : 'default'}>
                     {provider.enabled ? 'Đang bật' : 'Đang tắt'}
                   </Badge>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">{provider.secretsSaved}</td>
-                <td className="px-6 py-4 text-sm text-gray-600">
+                <td className="whitespace-nowrap px-4 py-4 text-sm text-gray-600">
+                  {provider.secretsSaved}
+                </td>
+                <td className="px-4 py-4 text-sm text-gray-600">
                   {provider.webhookReady ? 'Đã cấu hình' : 'Chưa cấu hình'}
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <Badge variant={provider.healthVariant}>{provider.healthLabel}</Badge>
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-500">{provider.lastHealthCheck}</td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-4 py-4 text-sm text-gray-500">{provider.lastHealthCheck}</td>
+                <td className="px-4 py-4 text-right">
                   <Button
                     type="button"
                     variant="secondary"
@@ -171,7 +175,7 @@ export function PaymentProviderListPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
+      <div className="space-y-4 sm:space-y-6 sm:p-6">
         <PageHeader
           title="Đối tác thanh toán"
           description="Quản lý thông tin xác thực, cấu hình thanh toán, webhook và IPN của đối tác."

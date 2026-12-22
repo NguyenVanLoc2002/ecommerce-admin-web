@@ -36,8 +36,8 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
       <ErrorCard
         message={
           forbidden
-            ? 'You do not have permission to view staff history.'
-            : 'Unable to load staff history.'
+            ? 'Bạn không có quyền xem lịch sử nhân viên.'
+            : 'Không tải được lịch sử nhân viên.'
         }
         onRetry={() => void history.refetch()}
       />
@@ -52,7 +52,7 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
   return (
     <section
       className="overflow-hidden rounded-lg border border-gray-200 bg-white"
-      aria-label="Staff account history"
+      aria-label="Lịch sử tài khoản nhân viên"
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] table-fixed text-left text-sm">

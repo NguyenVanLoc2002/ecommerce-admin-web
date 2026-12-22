@@ -213,8 +213,8 @@ export function CarrierConfigModal({
               />
               <FormField
                 name="baseUrl"
-                label="Base URL"
-                placeholder="https://api.example.com"
+                label="URL gốc"
+                placeholder="Ví dụ https://api.example.test"
                 disabled={isSubmitting}
               />
             </div>
@@ -227,7 +227,7 @@ export function CarrierConfigModal({
                   <div>
                     <p className="text-sm font-medium text-gray-900">Bật cấu hình</p>
                     <p className="text-xs text-gray-500">
-                      Shipment creation can use this carrier when its config is enabled.
+                      Bật cấu hình để sử dụng đối tác khi tạo vận đơn.
                     </p>
                   </div>
                   <Toggle

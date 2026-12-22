@@ -96,9 +96,9 @@ describe('AhamoveIntegrationDrawer', () => {
     expect(markup).toContain('Main warehouse (MAIN-01)');
     expect(markup).toContain('Tài khoản AhaMove');
     expect(markup).toContain('Mặc định vận chuyển');
-    expect(markup).toContain('Default service code');
+    expect(markup).toContain('Mã dịch vụ mặc định');
     expect(markup).toContain(
-      'saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin',
+      'Kho lấy hàng đã lưu không hoạt động, không khả dụng hoặc thiếu địa chỉ, liên hệ hay tọa độ đã xác minh',
     );
     expect(markup).toContain('/warehouses/warehouse-1/edit');
     expect(markup).not.toContain('Legacy pickup migration fallback');

@@ -31,7 +31,7 @@ export function formatMissingQuoteFields(fields: string[] | null | undefined) {
 }
 
 function formatMissingQuoteField(field: string) {
-  return field === 'pickupWarehouse' ? 'managed pickup warehouse' : field;
+  return field === 'pickupWarehouse' ? 'kho lấy hàng' : field;
 }
 
 export function getAhamoveQuoteHealthPresentation({
@@ -44,7 +44,7 @@ export function getAhamoveQuoteHealthPresentation({
   if (quoteVerified === true) {
     return {
       label: 'Đã xác minh báo giá',
-      helper: 'The latest backend check confirmed the provider can return a quote.',
+      helper: 'Lần kiểm tra gần nhất xác nhận hãng có thể báo giá.',
       variant: 'success',
     };
   }
@@ -53,26 +53,26 @@ export function getAhamoveQuoteHealthPresentation({
     return {
       label: 'Thiếu cấu hình báo giá',
       helper: missingSummary
-        ? `Missing quote fields: ${missingSummary}.`
-        : 'The backend reports this config is not ready to return quotes.',
+        ? `Trường báo giá còn thiếu: ${missingSummary}.`
+        : 'Cấu hình chưa đủ điều kiện báo giá.',
       variant: 'warning',
     };
   }
 
   if (quoteReady === true) {
     return {
-      label: 'Quote config ready',
+      label: 'Đã đủ cấu hình báo giá',
       helper:
         quoteVerified === false
-          ? 'Required quote fields are present, but this response did not include a successful live quote check.'
-          : 'Required quote fields are present. Run a quote test to verify the provider response.',
+          ? 'Đã đủ trường bắt buộc nhưng chưa xác minh báo giá thành công.'
+          : 'Đã đủ trường bắt buộc. Kiểm tra báo giá để xác minh phản hồi của hãng.',
       variant: 'info',
     };
   }
 
   return {
-    label: 'Quote status unknown',
-    helper: 'Run a backend health check to refresh quote readiness.',
+    label: 'Chưa rõ trạng thái báo giá',
+    helper: 'Kiểm tra kết nối để cập nhật khả năng báo giá.',
     variant: 'default',
   };
 }
@@ -88,34 +88,34 @@ export function getAhamoveConnectionResultPresentation({
 }): ConnectionResultPresentation {
   if (!success) {
     return {
-      title: 'Connection failed',
+      title: 'Kết nối thất bại',
       variant: 'danger',
     };
   }
 
   if (quoteVerified === true) {
     return {
-      title: 'Quote test succeeded',
+      title: 'Báo giá thành công',
       variant: 'success',
     };
   }
 
   if (quoteReady === false) {
     return {
-      title: 'Connection succeeded, quote setup incomplete',
+      title: 'Đã kết nối, thiếu cấu hình báo giá',
       variant: 'warning',
     };
   }
 
   if (quoteReady === true) {
     return {
-      title: 'Connection succeeded, quote config ready',
+      title: 'Đã kết nối, đủ cấu hình báo giá',
       variant: 'info',
     };
   }
 
   return {
-    title: 'Connection succeeded',
+    title: 'Đã kết nối',
     variant: 'success',
   };
 }

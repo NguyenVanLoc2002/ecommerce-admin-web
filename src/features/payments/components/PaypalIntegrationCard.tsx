@@ -373,7 +373,7 @@ export function PaypalIntegrationCard() {
                   <FormField
                     name="brandName"
                     label="Tên thương hiệu"
-                    placeholder="Fashion Shop"
+                    placeholder="Ví dụ Cửa hàng LOCEN"
                     disabled={updateIntegration.isPending}
                   />
                   <FormField
