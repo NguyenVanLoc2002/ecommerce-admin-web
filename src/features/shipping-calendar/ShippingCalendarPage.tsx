@@ -37,7 +37,9 @@ const dateOnly = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZon
 const errorHint = (error: unknown) =>
   error instanceof AppError && error.code !== 'FORBIDDEN'
     ? error.message
-    : 'Không thể truy cập lịch vận hành. Kiểm tra quyền hoặc thử lại.';
+    : error instanceof AppError && error.code === 'FORBIDDEN'
+      ? 'Tài khoản này chưa được phép truy cập lịch vận hành.'
+      : 'Không tải hoặc lưu được lịch vận hành.';
 
 function Pagination({
   page,
@@ -450,7 +452,14 @@ export function ShippingCalendarPage() {
           }
         />
         {list.isPending ? <p role="status">Đang tải lịch vận hành…</p> : null}
-        {list.isError ? <p role="alert">{errorHint(list.error)}</p> : null}
+        {list.isError && (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p>{errorHint(list.error)}</p>
+            <Button type="button" variant="secondary" onClick={() => void list.refetch()}>
+              Tải lại
+            </Button>
+          </div>
+        )}
         {message ? <p role="status">{message}</p> : null}
         {list.isSuccess ? (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">

@@ -11,8 +11,12 @@ import { deliveryRuleService, type DeliveryRoute, type DeliveryRule, type Delive
 const key = ['delivery-estimate-rules'];
 const field = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm';
 const dateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'medium', timeStyle: 'short' });
-const errorText = (error: unknown) => error instanceof AppError && error.code !== 'FORBIDDEN'
-  ? error.message : 'Không truy cập được cấu hình tuyến. Kiểm tra quyền hoặc thử lại.';
+const errorText = (error: unknown) => {
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return 'Tài khoản này chưa được phép truy cập cấu hình tuyến giao hàng.';
+  }
+  return 'Không tải hoặc lưu được cấu hình tuyến giao hàng.';
+};
 
 function PageButtons({ page, hasNext, update }: { page: number; hasNext?: boolean; update: (page: number) => void }) {
   return (
@@ -208,13 +212,20 @@ export function DeliveryRulePage() {
             {carriers.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
           </select>
         </label>
-        {carriers.isError || list.isError ? <p role="alert">{errorText(carriers.error ?? list.error)}</p> : null}
+        {(carriers.isError || list.isError) && (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p>{errorText(carriers.error ?? list.error)}</p>
+            <Button type="button" variant="secondary" onClick={() => void (carriers.isError ? carriers.refetch() : list.refetch())}>
+              Tải lại
+            </Button>
+          </div>
+        )}
         {carrier && list.isPending ? <p role="status">Đang tải tuyến…</p> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {list.isSuccess ? (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
             <section aria-label="Các tuyến" className="space-y-3">
-              {list.data.items.length === 0 ? <p className="text-sm">Carrier này chưa có tuyến.</p> : (
+              {list.data.items.length === 0 ? <p className="text-sm">Đối tác này chưa có tuyến.</p> : (
                 <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
                   {list.data.items.map((rule) => <li key={rule.id}>
                     <button type="button" onClick={() => { select(rule); setNotice(''); }} aria-pressed={selected?.id === rule.id}
