@@ -212,8 +212,8 @@ describe('Staff detail routes', () => {
         version: permissionView.version,
       },
     );
-    expect(dialog).toHaveTextContent('Before');
-    expect(dialog).toHaveTextContent('After');
+    expect(dialog).toHaveTextContent('Trước');
+    expect(dialog).toHaveTextContent('Sau');
     expect(dialog).toHaveTextContent('Từ chối');
     expect(dialog).toHaveTextContent('Cho phép');
     await actUi(() => dialogButton('Lưu thay đổi').click());
