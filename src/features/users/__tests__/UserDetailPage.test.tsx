@@ -236,7 +236,7 @@ describe('Staff detail routes', () => {
     await chooseInherit();
     await actUi(() => dialogButton('Xem trước ghi đè').click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).toHaveTextContent('Permissions changed');
+    expect(dialog).toHaveTextContent('Phân quyền đã thay đổi');
     expect(dialog).not.toHaveTextContent('Lưu thay đổi');
     expect(put).not.toHaveBeenCalled();
     await actUi(() => dialogButton('Tải lại quyền').click());
@@ -257,7 +257,7 @@ describe('Staff detail routes', () => {
     expect(post).toHaveBeenCalledExactlyOnceWith(`${accountApi}/permissions/preview`, {
       roles: ['ADMIN'],
     });
-    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Permissions changed');
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Phân quyền đã thay đổi');
     expect(document.querySelector('textarea[name="reason"]')).toBeNull();
     expect(patch).not.toHaveBeenCalled();
     await actUi(() => dialogButton('Tải lại quyền').click());
