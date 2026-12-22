@@ -36,7 +36,7 @@ async function expectFooterGeometry(dialog: Locator, bottom: boolean) {
     const form = panel.querySelector('form')!;
     const body = form.parentElement!;
     const footer = panel.querySelector('.overlay-actions')!;
-    const lastField = form.querySelectorAll('input')[form.querySelectorAll('input').length - 1]!;
+    const lastField = form.querySelectorAll('input')[form.querySelectorAll('input').length - 1];
     if (atBottom) body.scrollTop = body.scrollHeight;
     const bounds = footer.getBoundingClientRect();
     const withinViewport = (element: Element) => {
