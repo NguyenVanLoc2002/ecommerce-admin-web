@@ -258,6 +258,7 @@ export function PaypalIntegrationCard() {
           { label: 'Địa phương', value: integration.locale },
           { label: 'Tên hiển thị', value: integration.brandName?.trim() ? 'Đã cấu hình' : null },
           { label: 'Tỷ giá VND/USD', value: integration.conversionRateVndToUsd },
+          { label: 'Thao tác người dùng', value: integration.userAction },
           { label: 'Tùy chọn thanh toán', value: integration.paymentMethodPreference },
           { label: 'Tùy chọn giao hàng', value: integration.shippingPreference },
         ]}
