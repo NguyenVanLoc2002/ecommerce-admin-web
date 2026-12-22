@@ -237,6 +237,12 @@ export function MomoIntegrationCard() {
       <PaymentConfigurationSummary
         environment={integration.environment}
         credentialsConfigured={integration.hasPartnerCode && integration.hasAccessKey && integration.hasSecretKey}
+        settings={[
+          { label: 'Loại yêu cầu', value: integration.requestType },
+          { label: 'Ngôn ngữ', value: integration.lang },
+          { label: 'Timeout kết nối (ms)', value: integration.connectTimeoutMs },
+          { label: 'Timeout đọc (ms)', value: integration.readTimeoutMs },
+        ]}
       />
       <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>
       <Modal

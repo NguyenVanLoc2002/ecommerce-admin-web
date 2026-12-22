@@ -110,9 +110,11 @@ export function ProviderStateBadges({
 export function PaymentConfigurationSummary({
   environment,
   credentialsConfigured,
+  settings,
 }: {
   environment: string | null | undefined;
   credentialsConfigured: boolean;
+  settings: { label: string; value: string | number | null }[];
 }) {
   return (
     <IntegrationSection title="Tổng quan cấu hình">
@@ -131,6 +133,12 @@ export function PaymentConfigurationSummary({
           <dt className="text-sm text-gray-600">Kết nối</dt>
           <dd className="mt-1 text-sm font-medium">Chưa xác minh</dd>
         </div>
+        {settings.map(({ label, value }) => (
+          <div className="min-w-0" key={label}>
+            <dt className="text-sm text-gray-600">{label}</dt>
+            <dd className="mt-1 break-words text-sm font-medium">{value ?? '—'}</dd>
+          </div>
+        ))}
       </dl>
     </IntegrationSection>
   );

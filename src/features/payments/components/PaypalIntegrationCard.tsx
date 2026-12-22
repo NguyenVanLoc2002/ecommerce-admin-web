@@ -237,6 +237,12 @@ export function PaypalIntegrationCard() {
       <PaymentConfigurationSummary
         environment={integration.environment}
         credentialsConfigured={integration.hasClientId && integration.hasClientSecret}
+        settings={[
+          { label: 'Tiền tệ', value: integration.currency },
+          { label: 'Địa phương', value: integration.locale },
+          { label: 'Timeout kết nối (ms)', value: integration.connectTimeoutMs },
+          { label: 'Timeout đọc (ms)', value: integration.readTimeoutMs },
+        ]}
       />
       <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>
       <Modal

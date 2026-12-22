@@ -415,6 +415,7 @@ export function ShippingCalendarPage() {
   const client = useQueryClient();
   const [page, setPage] = useState(0);
   const [selected, select] = useState<string>();
+  const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState('');
   const list = useQuery({
     queryKey: [...keys, 'list', page],
@@ -428,6 +429,7 @@ export function ShippingCalendarPage() {
   });
   const changeSelection = (id?: string) => {
     select(id);
+    setCreating(id === undefined);
     setMessage('');
   };
   const onSaved = (calendar: ShippingCalendar) => {
@@ -435,6 +437,7 @@ export function ShippingCalendarPage() {
     void client.invalidateQueries({ queryKey: [...keys, 'list'] });
     void client.invalidateQueries({ queryKey: [...keys, 'history', calendar.id] });
     select(calendar.id);
+    setCreating(false);
     setMessage('Đã lưu lịch vận hành.');
   };
 
@@ -462,7 +465,7 @@ export function ShippingCalendarPage() {
         )}
         {message ? <p role="status">{message}</p> : null}
         {list.isSuccess ? (
-          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)]">
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <section aria-label="Danh sách lịch" className="min-w-0 rounded-xl border border-gray-200 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
                 <h2 className="text-sm font-semibold">Danh sách lịch</h2>
@@ -477,6 +480,7 @@ export function ShippingCalendarPage() {
                       <tr>
                         <th scope="col" className="px-4 py-3">Tên lịch</th>
                         <th scope="col" className="px-4 py-3">Mục đích</th>
+                        <th scope="col" className="px-4 py-3">Phiên bản</th>
                         <th scope="col" className="px-4 py-3">Trạng thái</th>
                       </tr>
                     </thead>
@@ -492,6 +496,7 @@ export function ShippingCalendarPage() {
                             </button>
                           </th>
                           <td className="px-4 py-3">{purposes[calendar.purpose]}</td>
+                          <td className="px-4 py-3">{calendar.revision}</td>
                           <td className="px-4 py-3">{calendar.active ? 'Đang hoạt động' : 'Tạm dừng'}</td>
                         </tr>
                       ))}
@@ -503,27 +508,38 @@ export function ShippingCalendarPage() {
                 <Pagination page={page} next={list.data.hasNext} setPage={setPage} />
               </div>
             </section>
-            <section aria-label="Chi tiết lịch vận hành" className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4">
-              {!selected ? <CalendarEditor key="new" onSaved={onSaved} /> : null}
-              {selected && detail.isPending ? <p role="status">Đang tải cấu hình…</p> : null}
-              {detail.isError ? <p role="alert">{errorHint(detail.error)}</p> : null}
-              {detail.data ? (
-                <>
-                  <CalendarEditor
-                    key={detail.data.id + ':' + detail.data.revision}
-                    saved={detail.data}
-                    onSaved={onSaved}
-                  />
-                  {detail.data.calendar.active ? (
-                    <Preview
-                      key={detail.data.id + ':' + detail.data.revision}
-                      calendar={detail.data}
-                    />
-                  ) : null}
-                  <History key={detail.data.id} id={detail.data.id} />
-                </>
-              ) : null}
-            </section>
+            {creating || selected ? (
+              <section aria-label="Chi tiết lịch vận hành" className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4">
+                {creating ? <CalendarEditor key="new" onSaved={onSaved} /> : null}
+                {selected && detail.isPending ? <p role="status">Đang tải cấu hình…</p> : null}
+                {detail.isError ? <p role="alert">{errorHint(detail.error)}</p> : null}
+                {detail.data ? (
+                  <div key={detail.data.id + ':' + detail.data.revision} className="space-y-4">
+                    <h2 className="break-words font-semibold">{detail.data.calendar.name}</h2>
+                    <dl className="space-y-2 text-sm">
+                      <div><dt className="text-gray-600">Múi giờ</dt><dd>{detail.data.timeZone}</dd></div>
+                      <div><dt className="text-gray-600">Ngày làm việc</dt><dd>{detail.data.calendar.workdays.map((day) => days[day]).join(', ') || '—'}</dd></div>
+                      <div><dt className="text-gray-600">Mở cửa / Hạn nhận / Đóng cửa</dt><dd>{detail.data.calendar.opensAt} / {detail.data.calendar.cutoffAt} / {detail.data.calendar.closesAt}</dd></div>
+                      <div><dt className="text-gray-600">Ngày nghỉ</dt><dd>{detail.data.calendar.holidays.length}</dd></div>
+                    </dl>
+                    <details className="rounded-lg border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">Chỉnh sửa lịch</summary>
+                      <div className="pt-3"><CalendarEditor saved={detail.data} onSaved={onSaved} /></div>
+                    </details>
+                    {detail.data.calendar.active ? (
+                      <details className="rounded-lg border p-3">
+                        <summary className="cursor-pointer text-sm font-medium">Xem thử lịch</summary>
+                        <div className="pt-3"><Preview calendar={detail.data} /></div>
+                      </details>
+                    ) : null}
+                    <details className="rounded-lg border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">Lịch sử</summary>
+                      <div className="pt-3"><History id={detail.data.id} /></div>
+                    </details>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
           </div>
         ) : null}
       </div>

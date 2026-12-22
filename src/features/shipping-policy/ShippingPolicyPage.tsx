@@ -284,7 +284,7 @@ export function ShippingPolicyPage() {
         ) : null}
         {statusMessage ? <p role="status">{statusMessage}</p> : null}
         {permitted ? (
-          <div className="min-w-0 space-y-5">
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <section
               aria-label="Các phiên bản"
               className="min-w-0 rounded-xl border border-gray-200 bg-white"
@@ -305,7 +305,7 @@ export function ShippingPolicyPage() {
               ) : null}
               {list.data && list.data.items.length > 0 ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[40rem] text-left text-sm">
+                  <table className="w-full min-w-[36rem] text-left text-sm">
                     <thead className="bg-gray-50 text-xs text-gray-600">
                       <tr>
                         <th scope="col" className="px-4 py-3">
@@ -357,7 +357,7 @@ export function ShippingPolicyPage() {
                 <Pager page={page} hasNext={list.data?.hasNext} onChange={setPage} />
               </div>
             </section>
-            <section className="min-w-0 space-y-4">
+            <section aria-label="Chi tiết chính sách" hidden={selection === undefined} className="min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-4">
               {selection === 'new' && capabilities.data?.canEdit ? (
                 <PolicyForm key="new" onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')} />
               ) : null}
@@ -372,7 +372,7 @@ export function ShippingPolicyPage() {
                   </h2>
                   {policy.status === 'DRAFT' && capabilities.data?.canEdit ? (
                     <PolicyForm
-                      key={policy.version}
+                      key={'form-' + policy.version}
                       policy={policy}
                       onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')}
                     />
@@ -381,6 +381,12 @@ export function ShippingPolicyPage() {
                       <p className="text-sm text-gray-600">
                         Hiệu lực từ {dateFormat.format(new Date(policy.effectiveFrom))}
                       </p>
+                      {policy.status === 'PUBLISHED' ? (
+                        <dl className="space-y-1 text-sm text-gray-600">
+                          <div><dt className="inline">Công bố lúc </dt><dd className="inline">{formatDateTime(policy.publishedAt)}</dd></div>
+                          <div><dt className="inline">Người công bố </dt><dd className="inline break-words">{policy.publishedBy ?? '—'}</dd></div>
+                        </dl>
+                      ) : null}
                       <h3 className="break-words font-medium">{policy.title}</h3>
                       <p className="whitespace-pre-wrap break-words text-sm">{policy.content}</p>
                     </>

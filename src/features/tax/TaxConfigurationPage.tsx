@@ -1,4 +1,4 @@
-import { formatDateTimeSeconds } from '@/shared/utils/formatDate';
+import { formatDate, formatDateTimeSeconds } from '@/shared/utils/formatDate';
 import { Modal } from '@/shared/components/ui/Modal';
 import { formatPercent, parsePercent, validPeriods } from './rateInput';
 import { useState, type FormEvent } from 'react';
@@ -535,6 +535,7 @@ function OrderEstimate() {
 export function TaxConfigurationPage() {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string>();
+  const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState('');
   const categories = useQuery({
     queryKey: [...queryKey, 'categories'],
@@ -549,6 +550,7 @@ export function TaxConfigurationPage() {
   const onSaved = (code: string) => {
     void client.invalidateQueries({ queryKey });
     setSelected(code);
+    setCreating(false);
     setStatus('Đã lưu thay đổi.');
   };
   return (
@@ -562,6 +564,7 @@ export function TaxConfigurationPage() {
                 type="button"
                 onClick={() => {
                   setSelected(undefined);
+                  setCreating(true);
                   setStatus('');
                 }}
               >
@@ -574,7 +577,7 @@ export function TaxConfigurationPage() {
         {categories.isError ? <p role="alert">{msg(categories.error)}</p> : null}
         {status ? <p role="status">{status}</p> : null}
         {categories.isSuccess ? (
-          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(21rem,1fr)_minmax(0,2fr)]">
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <section
               aria-label="Danh sách nhóm thuế"
               className="min-w-0 rounded-xl border border-gray-200 bg-white"
@@ -593,6 +596,7 @@ export function TaxConfigurationPage() {
                         <th scope="col" className="px-4 py-3">
                           Cách xử lý
                         </th>
+                        <th scope="col" className="px-4 py-3">Phiên bản</th>
                         <th scope="col" className="px-4 py-3">
                           Trạng thái
                         </th>
@@ -611,6 +615,7 @@ export function TaxConfigurationPage() {
                               className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
                               onClick={() => {
                                 setSelected(category.code);
+                                setCreating(false);
                                 setStatus('');
                               }}
                             >
@@ -623,6 +628,7 @@ export function TaxConfigurationPage() {
                           <td className="px-4 py-3">
                             {category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}
                           </td>
+                          <td className="px-4 py-3">{category.revision}</td>
                           <td className="px-4 py-3">
                             {category.active ? 'Đang hoạt động' : 'Tạm dừng'}
                           </td>
@@ -633,34 +639,68 @@ export function TaxConfigurationPage() {
                 </div>
               )}
             </section>
-            <section
-              aria-label="Chi tiết nhóm thuế"
-              className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4"
-            >
-              {selected === undefined ? <CategoryForm key="new" onSaved={onSaved} /> : null}
-              {selected && schedule.isPending ? <p role="status">Đang tải lịch thuế…</p> : null}
-              {schedule.isError ? <p role="alert">{msg(schedule.error)}</p> : null}
-              {schedule.data ? (
-                <>
-                  <CategoryForm
-                    key={schedule.data.category.code}
-                    category={schedule.data.category}
-                    onSaved={onSaved}
-                  />
-                  <ScheduleForm
-                    key={schedule.data.category.code + ':' + schedule.data.category.revision}
-                    schedule={schedule.data}
-                    onSaved={onSaved}
-                  />
-                  <AuditHistory
-                    key={schedule.data.category.code}
-                    code={schedule.data.category.code}
-                  />
-                </>
-              ) : null}
-              <ProductAssignment categories={categories.data} />
-              <OrderEstimate />
-            </section>
+            {creating || selected ? (
+              <section aria-label="Chi tiết nhóm thuế" className="min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-4">
+                {creating ? <CategoryForm key="new" onSaved={onSaved} /> : null}
+                {selected && schedule.isPending ? <p role="status">Đang tải lịch thuế…</p> : null}
+                {schedule.isError ? <p role="alert">{msg(schedule.error)}</p> : null}
+                {schedule.data ? (
+                  <div key={schedule.data.category.code + ':' + schedule.data.category.revision} className="space-y-4">
+                    <h2 className="break-words font-semibold">{schedule.data.category.name}</h2>
+                    <dl className="space-y-2 text-sm">
+                      <div><dt className="text-gray-600">Mã nhóm</dt><dd className="break-all">{schedule.data.category.code}</dd></div>
+                      <div><dt className="text-gray-600">Cách xử lý thuế</dt><dd>{schedule.data.category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}</dd></div>
+                      <div><dt className="text-gray-600">Phiên bản</dt><dd>{schedule.data.category.revision}</dd></div>
+                    </dl>
+                    <details className="rounded-lg border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">Sửa nhóm</summary>
+                      <div className="pt-3"><CategoryForm category={schedule.data.category} onSaved={onSaved} /></div>
+                    </details>
+                    <details className="rounded-lg border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">Lịch sử nhóm</summary>
+                      <div className="pt-3"><AuditHistory code={schedule.data.category.code} /></div>
+                    </details>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+            {schedule.data ? (
+              <section aria-label="Lịch thuế suất" className="min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-4 xl:col-span-2">
+                <h2 className="font-semibold">Lịch thuế suất</h2>
+                {schedule.data.rates.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table aria-label="Lịch thuế suất đã lưu" className="w-full min-w-[22rem] text-left text-sm">
+                      <thead className="border-b bg-gray-50">
+                        <tr>
+                          <th scope="col" className="p-2">Thuế suất</th>
+                          <th scope="col" className="p-2">Ngày bắt đầu</th>
+                          <th scope="col" className="p-2">Ngày kết thúc</th>
+                          <th scope="col" className="p-2">Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {schedule.data.rates.map((rate, index) => (
+                          <tr key={index}>
+                            <td className="p-2">{formatPercent(rate.fraction)}%</td>
+                            <td className="p-2">{formatDate(rate.effectiveFrom)}</td>
+                            <td className="p-2">{formatDate(rate.effectiveUntil)}</td>
+                            <td className="p-2">{rate.active ? 'Đang hoạt động' : 'Tạm dừng'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <p className="text-sm">Chưa có lịch thuế suất.</p>}
+                <details key={schedule.data.category.code + ':' + schedule.data.category.revision} className="rounded-lg border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">Chỉnh lịch thuế</summary>
+                  <div className="pt-3"><ScheduleForm schedule={schedule.data} onSaved={onSaved} /></div>
+                </details>
+              </section>
+            ) : null}
+            <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 xl:col-span-2">
+              <div className="min-w-0 rounded-xl border bg-white p-4"><ProductAssignment categories={categories.data} /></div>
+              <div className="min-w-0 rounded-xl border bg-white p-4"><OrderEstimate /></div>
+            </div>
           </div>
         ) : null}
       </div>
