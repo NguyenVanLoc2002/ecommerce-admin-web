@@ -46,7 +46,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((value) => !value)}
-        aria-label="Row actions"
+        aria-label="Thao tác nhân viên"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >

@@ -61,7 +61,7 @@ export function ShippingProviderDetailPage() {
       <AdminLayout>
         <div className="p-6">
           <ErrorCard
-            message="Unable to load this shipping provider integration."
+            message="Không tải được thông tin tích hợp của đối tác vận chuyển."
             onRetry={() => void carrierQuery.refetch()}
           />
         </div>
@@ -75,10 +75,10 @@ export function ShippingProviderDetailPage() {
         <div className="p-6">
           <EmptyState
             icon={<PackageCheck className="h-10 w-10" />}
-            title="Shipping provider not found"
-            message="This integration route is no longer available or the provider was removed."
+            title="Không tìm thấy đối tác vận chuyển"
+            message="Đối tác này có thể đã bị gỡ hoặc đường dẫn đã thay đổi."
             action={{
-              label: 'Back to Shipping Providers',
+              label: 'Quay lại danh sách đối tác vận chuyển',
               onClick: () => navigate(routes.integrations.shippingProviders.list),
             }}
           />
@@ -98,7 +98,7 @@ export function ShippingProviderDetailPage() {
             variant="ghost"
             size="icon-sm"
             onClick={() => navigate(routes.integrations.shippingProviders.list)}
-            aria-label="Back to shipping providers"
+            aria-label="Quay lại danh sách đối tác vận chuyển"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>

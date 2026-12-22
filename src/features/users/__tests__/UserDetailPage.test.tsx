@@ -181,7 +181,7 @@ describe('Staff detail routes', () => {
   async function chooseInherit() {
     const select = await vi.waitFor(() => {
       const element = container.querySelector<HTMLSelectElement>(
-        'select[aria-label="Override for brand.read"]',
+        'select[aria-label="Ghi đè quyền brand.read"]',
       );
       expect(element).toBeEnabled();
       if (!element) throw new Error('Missing permission selector');
@@ -272,7 +272,7 @@ describe('Staff detail routes', () => {
     await vi.waitFor(() => expect(container).toHaveTextContent('Ghi đè từ chối'));
     expect(container).toHaveTextContent('Vai trò cấp quyền: Admin, Staff');
     expect(container).not.toHaveTextContent('Sửa vai trò');
-    expect(container.querySelector('select[aria-label="Override for brand.read"]')).toBeNull();
+    expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeNull();
   });
 
   it.each(['ADMIN', 'SUPER_ADMIN'] as const)(
@@ -363,7 +363,7 @@ describe('Staff detail routes', () => {
       hasPrevious: false,
     });
     await render(routes.users.list, 'SUPER_ADMIN');
-    const menuButton = await vi.waitFor(() => button('Row actions'));
+    const menuButton = await vi.waitFor(() => button('Thao tác nhân viên'));
     await actUi(() => menuButton.click());
     await actUi(() => button('Xóa mềm tài khoản').click());
     expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Hồ sơ vẫn được giữ lại');
@@ -381,7 +381,7 @@ describe('Staff detail routes', () => {
   it('requires a reason and sends it as the DELETE request body', async () => {
     get.mockResolvedValue({ items: [account], page: 0, size: 20, totalPages: 1, totalItems: 1 });
     await render(routes.users.list, 'SUPER_ADMIN');
-    await actUi(() => button('Row actions').click());
+    await actUi(() => button('Thao tác nhân viên').click());
     await actUi(() => button('Xóa mềm tài khoản').click());
     await actUi(() => dialogButton('Xóa mềm tài khoản').click());
     expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Nhập lý do.');

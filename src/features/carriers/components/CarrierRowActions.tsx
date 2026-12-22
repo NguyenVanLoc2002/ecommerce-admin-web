@@ -77,7 +77,7 @@ export function CarrierRowActions({
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((open) => !open)}
-        aria-label="Carrier actions"
+        aria-label="Thao tác đối tác vận chuyển"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >

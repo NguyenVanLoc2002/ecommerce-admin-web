@@ -66,7 +66,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
     );
   }
   if (permissions.isPending || (permissions.isFetching && !permissions.isFetchedAfterMount)) {
-    return <p role="status">Loading staff permissions…</p>;
+    return <p role="status">Đang tải quyền nhân viên…</p>;
   }
 
   const decisions = permissions.data.permissions;
@@ -225,7 +225,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                       <td className="px-4 py-3">
                         {canEditOverrides && (!limited || row.override) ? (
                           <Select
-                            aria-label={`Override for ${row.code}`}
+                            aria-label={`Ghi đè quyền ${row.code}`}
                             disabled={refreshing}
                             value={mode}
                             options={overrideModes.map((value) => ({

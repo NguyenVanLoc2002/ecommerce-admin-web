@@ -326,20 +326,20 @@ function RolePreview({
 }
 
 function PermissionDiff({ changes }: { changes: StaffRolePreview['changes'] }) {
-  if (!changes.length) return <p>No permission changes in this preview.</p>;
+  if (!changes.length) return <p>Bản xem trước chưa có thay đổi quyền.</p>;
   return (
     <div className="overflow-x-auto rounded-md border border-gray-200">
-      <table className="w-full text-left" aria-label="Permission changes">
+      <table className="w-full text-left" aria-label="Thay đổi quyền">
         <thead className="bg-gray-50">
           <tr>
             <th scope="col" className="p-2 font-medium">
-              Permission
+              Quyền
             </th>
             <th scope="col" className="p-2 font-medium">
-              Before
+              Trước
             </th>
             <th scope="col" className="p-2 font-medium">
-              After
+              Sau
             </th>
           </tr>
         </thead>
