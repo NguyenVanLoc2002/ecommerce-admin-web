@@ -6,16 +6,8 @@ import { AppError } from '@/shared/types/api.types';
 import { useWarehouseAssignments } from '../hooks/useWarehouseAssignments';
 import type { AssignmentChange } from '../services/staffPermissionService';
 
-export function WarehouseAssignments({
-  actor,
-  id,
-  canList,
-}: {
-  actor: string;
-  id: string;
-  canList: boolean;
-}) {
-  const { view, options, write } = useWarehouseAssignments(actor, id, canList);
+export function WarehouseAssignments({ actor, id }: { actor: string; id: string }) {
+  const { view, write } = useWarehouseAssignments(actor, id);
   const [selecting, setSelecting] = useState(false);
   const [choice, select] = useState('');
   const [reason, note] = useState('');
@@ -31,7 +23,6 @@ export function WarehouseAssignments({
     reset();
     write.reset();
     void view.refetch();
-    if (canList) void options.refetch();
   };
   if (view.isPending || (!view.isFetchedAfterMount && view.isFetching))
     return <p role="status">Đang tải phân công kho…</p>;
@@ -52,8 +43,7 @@ export function WarehouseAssignments({
     );
   }
   const { warehouseIds: ids, version, kind } = view.data;
-  const candidates =
-    canList && options.isSuccess ? options.data.filter((w) => w.status === 'ACTIVE') : [];
+  const candidates = view.data.candidates ?? [];
   const name = (key: string) => candidates.find((w) => w.id === key)?.name ?? key;
   const list = (keys: string[]) => keys.map(name).join(', ') || 'Chưa có kho';
   const available = [...new Set([...ids, ...candidates.map((w) => w.id)])];
@@ -61,7 +51,7 @@ export function WarehouseAssignments({
     version?.trim() && available.includes(choice) && reason.trim() && reason.trim().length <= 500,
   );
   const stale = review && (review.version !== version || !available.includes(review.warehouseId));
-  const pending = write.isPending || view.isFetching || options.isFetching;
+  const pending = write.isPending || view.isFetching;
   async function save() {
     if (!review || pending || locked.current || stale || !valid) return;
     locked.current = true;
@@ -82,13 +72,8 @@ export function WarehouseAssignments({
       </p>
       <p>Kho trong phạm vi nhìn thấy — {list(ids)}</p>
       <p>Phân công không thay đổi quyền GLOBAL. Truy cập từng kho còn phụ thuộc quyền nghiệp vụ.</p>
-      {!canList && (
+      {view.data.candidates === undefined && (
         <p>Chỉ có thể gỡ các kho được trả về. Chưa có danh sách kho được phép cấp thêm.</p>
-      )}
-      {options.isError && canList && (
-        <p role="alert">
-          Không tải được danh sách kho. <Button onClick={reload}>Tải lại</Button>
-        </p>
       )}
       {!version?.trim() && <Button onClick={reload}>Thiếu phiên bản, tải lại</Button>}
       <Button

@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from '@/shared/utils/formatDate';
 import { Modal } from '@/shared/components/ui/Modal';
 import { formatPercent, parsePercent, validPeriods } from './rateInput';
 import { useState, type FormEvent } from 'react';
@@ -425,7 +426,7 @@ function AuditHistory({ code }: { code: string }) {
           <li key={entry.id} className="py-2 text-sm">
             <details>
               <summary className="cursor-pointer">
-                {entry.event} · {new Date(entry.changedAt).toLocaleString('vi-VN')}
+                {entry.event} · {formatDateTimeSeconds(entry.changedAt)}
               </summary>
               <p className="my-2 break-words">Tài khoản {entry.actor}</p>
               <pre className="overflow-auto whitespace-pre-wrap break-words">{entry.details}</pre>

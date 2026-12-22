@@ -251,7 +251,8 @@ export function CarrierTable({
                   providerType: (event.target.value as Carrier['providerType']) || undefined,
                 })
               }
-              className="h-9 w-40 text-sm"
+              aria-label="Loại đối tác"
+              className="h-9 w-44 max-w-full text-sm"
             />
             <Select
               options={STATUS_OPTIONS}
@@ -259,7 +260,8 @@ export function CarrierTable({
               onChange={(event) =>
                 onFiltersChange({ status: (event.target.value as Carrier['status']) || undefined })
               }
-              className="h-9 w-36 text-sm"
+              aria-label="Trạng thái danh mục"
+              className="h-9 w-48 max-w-full text-sm"
             />
             <Select
               options={CONFIG_OPTIONS}
@@ -269,7 +271,8 @@ export function CarrierTable({
                   enabled: event.target.value === '' ? undefined : event.target.value === 'true',
                 })
               }
-              className="h-9 w-36 text-sm"
+              aria-label="Trạng thái cấu hình"
+              className="h-9 w-44 max-w-full text-sm"
             />
           </>
         }

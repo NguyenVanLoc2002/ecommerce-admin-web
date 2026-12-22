@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
-import { warehouseService } from '@/features/inventory/services/warehouseService';
 import { warehouseAssignments, type AssignmentChange } from '../services/staffPermissionService';
 
-export function useWarehouseAssignments(actor: string, id: string, canList: boolean) {
+export function useWarehouseAssignments(actor: string, id: string) {
   const cache = useQueryClient();
   const key = ['warehouse-assignments', actor, id];
   const view = useQuery({
@@ -14,14 +13,6 @@ export function useWarehouseAssignments(actor: string, id: string, canList: bool
     gcTime: 0,
     refetchOnWindowFocus: 'always',
     refetchInterval: 15000,
-  });
-  const options = useQuery({
-    queryKey: ['assignment-options', actor, id],
-    queryFn: () => warehouseService.getList({ status: 'ACTIVE' }),
-    enabled: canList && view.isSuccess,
-    retry: false,
-    gcTime: 0,
-    staleTime: 0,
   });
   const write = useMutation({
     mutationFn: (change: AssignmentChange) => warehouseAssignments.set(id, change),
@@ -38,5 +29,5 @@ export function useWarehouseAssignments(actor: string, id: string, canList: bool
       );
     },
   });
-  return { view, options, write };
+  return { view, write };
 }

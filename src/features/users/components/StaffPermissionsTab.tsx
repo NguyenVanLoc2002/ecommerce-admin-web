@@ -118,7 +118,6 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
           key={session.data.userId + '-' + userId}
           actor={session.data.userId}
           id={userId}
-          canList={tokenRole === 'SUPER_ADMIN' && Boolean(allowed('warehouse.read'))}
         />
       ) : (
         <section className="rounded-xl border bg-white p-4">

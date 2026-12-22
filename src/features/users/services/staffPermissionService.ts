@@ -39,6 +39,7 @@ export interface AssignmentView {
   userId: string;
   kind: 'STAFF_ACCESS' | 'ADMIN_DELEGATION';
   warehouseIds: string[];
+  candidates?: { id: string; name: string }[];
   version: string;
 }
 export interface AssignmentChange {

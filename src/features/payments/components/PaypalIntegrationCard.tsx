@@ -200,6 +200,14 @@ export function PaypalIntegrationCard() {
     );
   }
 
+  const closeEditor = () => {
+    if (busy.current) return;
+    if (isDirty && !window.confirm('Bỏ thay đổi chưa lưu?')) return;
+    form.reset(mapPaypalIntegrationToFormValues(integration));
+    setModes({});
+    edit(false);
+  };
+
   return (
     <IntegrationCard
       title="PayPal"
@@ -231,13 +239,7 @@ export function PaypalIntegrationCard() {
         size="full"
         title="Cấu hình PayPal"
         closeDisabled={updateIntegration.isPending}
-        onClose={() => {
-          if (busy.current) return;
-          if (isDirty && !window.confirm('Bỏ thay đổi chưa lưu?')) return;
-          form.reset(mapPaypalIntegrationToFormValues(integration));
-          setModes({});
-          edit(false);
-        }}
+        onClose={closeEditor}
       >
         {rootError && (
           <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
@@ -437,13 +439,22 @@ export function PaypalIntegrationCard() {
                   </div>
                 </div>
               </IntegrationSection>
-
-              <div className="flex justify-end">
+            </fieldset>
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={closeEditor}
+                disabled={updateIntegration.isPending}
+              >
+                {canWrite ? 'Hủy' : 'Đóng'}
+              </Button>
+              {canWrite && (
                 <Button type="submit" disabled={uncertain} isLoading={updateIntegration.isPending}>
                   {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình PayPal'}
                 </Button>
-              </div>
-            </fieldset>
+              )}
+            </div>
           </form>
         </FormProvider>
       </Modal>
