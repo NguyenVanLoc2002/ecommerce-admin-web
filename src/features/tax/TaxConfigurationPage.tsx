@@ -538,30 +538,40 @@ export function TaxConfigurationPage() {
         {categories.isError ? <p role="alert">{msg(categories.error)}</p> : null}
         {status ? <p role="status">{status}</p> : null}
         {categories.isSuccess ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,3fr)]">
-            <nav
-              aria-label="Danh sách nhóm thuế"
-              className="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white"
-            >
-              {categories.data.map((category) => (
-                <button
-                  type="button"
-                  key={category.code}
-                  aria-pressed={selected === category.code}
-                  className="block w-full break-words px-4 py-3 text-left hover:bg-gray-50 aria-pressed:bg-primary-50"
-                  onClick={() => {
-                    setSelected(category.code);
-                    setStatus('');
-                  }}
-                >
-                  <span className="block text-sm font-medium">{category.name}</span>
-                  <span className="text-sm text-gray-600">
-                    {category.code}
-                    {category.active ? '' : ' · Tạm dừng'}
-                  </span>
-                </button>
-              ))}
-            </nav>
+          <div className="min-w-0 space-y-5">
+            <section aria-label="Danh sách nhóm thuế" className="min-w-0 rounded-xl border border-gray-200 bg-white">
+              <h2 className="border-b px-4 py-3 text-sm font-semibold">Danh sách nhóm thuế</h2>
+              {categories.data.length === 0 ? <p className="p-4 text-sm">Chưa có nhóm thuế.</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[32rem] text-left text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-3">Nhóm thuế</th>
+                        <th scope="col" className="px-4 py-3">Cách xử lý</th>
+                        <th scope="col" className="px-4 py-3">Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {categories.data.map((category) => (
+                        <tr key={category.code} className={selected === category.code ? 'bg-primary-50' : undefined}>
+                          <th scope="row" className="max-w-56 px-4 py-3">
+                            <button type="button"
+                              aria-pressed={selected === category.code}
+                              className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
+                              onClick={() => { setSelected(category.code); setStatus(''); }}>
+                              {category.name}
+                            </button>
+                            <span className="block break-all text-xs font-normal text-gray-600">{category.code}</span>
+                          </th>
+                          <td className="px-4 py-3">{category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}</td>
+                          <td className="px-4 py-3">{category.active ? 'Đang hoạt động' : 'Tạm dừng'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
             <div className="min-w-0 space-y-5">
               {selected === undefined ? <CategoryForm key="new" onSaved={onSaved} /> : null}
               {selected && schedule.isPending ? <p role="status">Đang tải lịch thuế…</p> : null}

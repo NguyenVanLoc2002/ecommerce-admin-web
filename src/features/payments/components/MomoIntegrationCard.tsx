@@ -1,7 +1,7 @@
 import { Modal } from '@/shared/components/ui/Modal';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { labels } from '@/shared/components/integrations/credentialLabels';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useId, useState, useRef } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/shared/components/ui/Button';
@@ -27,6 +27,7 @@ import {
   IntegrationCardSkeleton,
   IntegrationNotice,
   IntegrationSection,
+  PaymentConfigurationSummary,
   ProviderStateBadges,
   SecretStatusCard,
 } from './PaymentIntegrationCommon';
@@ -50,6 +51,7 @@ const DEFAULT_VALUES: MomoPaymentIntegrationFormValues = {
 };
 
 export function MomoIntegrationCard() {
+  const formId = useId();
   const form = useForm<MomoPaymentIntegrationFormValues>({
     resolver: zodResolver(momoPaymentIntegrationSchema),
     defaultValues: DEFAULT_VALUES,
@@ -232,7 +234,10 @@ export function MomoIntegrationCard() {
         </IntegrationNotice>
       )}
 
-      <p className="text-sm">Môi trường — {integration.environment || 'Chưa cấu hình'}</p>
+      <PaymentConfigurationSummary
+        environment={integration.environment}
+        credentialsConfigured={integration.hasPartnerCode && integration.hasAccessKey && integration.hasSecretKey}
+      />
       <Button onClick={() => edit(true)}>{canWrite ? 'Chỉnh cấu hình' : 'Xem cấu hình'}</Button>
       <Modal
         open={editing}
@@ -240,6 +245,23 @@ export function MomoIntegrationCard() {
         title="Cấu hình MoMo"
         closeDisabled={updateIntegration.isPending}
         onClose={closeEditor}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={closeEditor}
+              disabled={updateIntegration.isPending}
+            >
+              {canWrite ? 'Hủy' : 'Đóng'}
+            </Button>
+            {canWrite && (
+              <Button type="submit" form={formId} disabled={uncertain} isLoading={updateIntegration.isPending}>
+                {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình MoMo'}
+              </Button>
+            )}
+          </>
+        }
       >
         {rootError && (
           <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
@@ -256,7 +278,7 @@ export function MomoIntegrationCard() {
           </div>
         )}
         <FormProvider {...form}>
-          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
+          <form id={formId} onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
             <fieldset
               disabled={!canWrite || uncertain || updateIntegration.isPending}
               className="min-w-0 space-y-6"
@@ -396,21 +418,6 @@ export function MomoIntegrationCard() {
                 </div>
               </IntegrationSection>
             </fieldset>
-            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={closeEditor}
-                disabled={updateIntegration.isPending}
-              >
-                {canWrite ? 'Hủy' : 'Đóng'}
-              </Button>
-              {canWrite && (
-                <Button type="submit" disabled={uncertain} isLoading={updateIntegration.isPending}>
-                  {updateIntegration.isPending ? 'Đang lưu…' : 'Lưu cấu hình MoMo'}
-                </Button>
-              )}
-            </div>
           </form>
         </FormProvider>
       </Modal>

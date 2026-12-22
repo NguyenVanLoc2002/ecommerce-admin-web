@@ -462,36 +462,48 @@ export function ShippingCalendarPage() {
         )}
         {message ? <p role="status">{message}</p> : null}
         {list.isSuccess ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
-            <section aria-label="Danh sách lịch" className="space-y-3">
+          <div className="min-w-0 space-y-5">
+            <section aria-label="Danh sách lịch" className="min-w-0 rounded-xl border border-gray-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+                <h2 className="text-sm font-semibold">Danh sách lịch</h2>
+                <p className="text-xs text-gray-600">Múi giờ Việt Nam</p>
+              </div>
               {list.data.items.length === 0 ? (
-                <p className="text-sm">Chưa có lịch vận hành.</p>
+                <p className="p-4 text-sm">Chưa có lịch vận hành.</p>
               ) : (
-                <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-                  {list.data.items.map((calendar) => (
-                    <li key={calendar.id}>
-                      <button
-                        type="button"
-                        className="w-full px-4 py-3 text-left hover:bg-gray-50 aria-pressed:bg-primary-50"
-                        aria-pressed={calendar.id === selected}
-                        onClick={() => changeSelection(calendar.id)}
-                      >
-                        <span className="block break-words text-sm font-medium">
-                          {calendar.name}
-                        </span>
-                        <span className="block text-sm text-gray-600">
-                          {purposes[calendar.purpose]}
-                          {calendar.active ? '' : ' · Tạm dừng'}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[28rem] text-left text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-3">Tên lịch</th>
+                        <th scope="col" className="px-4 py-3">Mục đích</th>
+                        <th scope="col" className="px-4 py-3">Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {list.data.items.map((calendar) => (
+                        <tr key={calendar.id} className={calendar.id === selected ? 'bg-primary-50' : undefined}>
+                          <th scope="row" className="max-w-56 px-4 py-3">
+                            <button type="button"
+                              className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
+                              aria-pressed={calendar.id === selected}
+                              onClick={() => changeSelection(calendar.id)}>
+                              {calendar.name}
+                            </button>
+                          </th>
+                          <td className="px-4 py-3">{purposes[calendar.purpose]}</td>
+                          <td className="px-4 py-3">{calendar.active ? 'Đang hoạt động' : 'Tạm dừng'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
-              <Pagination page={page} next={list.data.hasNext} setPage={setPage} />
+              <div className="border-t px-4 py-3">
+                <Pagination page={page} next={list.data.hasNext} setPage={setPage} />
+              </div>
             </section>
             <section className="min-w-0 space-y-5">
-              <p className="text-sm text-gray-600">Múi giờ Việt Nam</p>
               {!selected ? <CalendarEditor key="new" onSaved={onSaved} /> : null}
               {selected && detail.isPending ? <p role="status">Đang tải cấu hình…</p> : null}
               {detail.isError ? <p role="alert">{errorHint(detail.error)}</p> : null}

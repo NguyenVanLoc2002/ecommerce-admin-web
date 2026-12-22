@@ -107,6 +107,35 @@ export function ProviderStateBadges({
   );
 }
 
+export function PaymentConfigurationSummary({
+  environment,
+  credentialsConfigured,
+}: {
+  environment: string | null | undefined;
+  credentialsConfigured: boolean;
+}) {
+  return (
+    <IntegrationSection title="Tổng quan cấu hình">
+      <dl className="grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3">
+        <div className="min-w-0">
+          <dt className="text-sm text-gray-600">Môi trường</dt>
+          <dd className="mt-1 break-words text-sm font-medium">{environment || 'Chưa cấu hình'}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-gray-600">Thông tin xác thực</dt>
+          <dd className="mt-1 text-sm font-medium">
+            {credentialsConfigured ? 'Đã cấu hình' : 'Chưa cấu hình đầy đủ'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-gray-600">Kết nối</dt>
+          <dd className="mt-1 text-sm font-medium">Chưa xác minh</dd>
+        </div>
+      </dl>
+    </IntegrationSection>
+  );
+}
+
 export function IntegrationCardSkeleton() {
   return (
     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">

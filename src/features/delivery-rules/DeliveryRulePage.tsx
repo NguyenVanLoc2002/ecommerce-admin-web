@@ -225,21 +225,42 @@ export function DeliveryRulePage() {
         {carrier && list.isPending ? <p role="status">Đang tải tuyến…</p> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {list.isSuccess ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
-            <section aria-label="Các tuyến" className="space-y-3">
-              {list.data.items.length === 0 ? <p className="text-sm">Đối tác này chưa có tuyến.</p> : (
-                <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-                  {list.data.items.map((rule) => <li key={rule.id}>
-                    <button type="button" onClick={() => { select(rule); setNotice(''); }} aria-pressed={selected?.id === rule.id}
-                      className="w-full break-words px-4 py-3 text-left text-sm hover:bg-gray-50 aria-pressed:bg-primary-50">
-                      <span className="block font-medium">{rule.route.serviceCode}</span>
-                      <span className="block text-gray-600">Tỉnh {rule.route.provinceCode}{rule.route.wardCode ? ' · Xã ' + rule.route.wardCode : ''}
-                        {rule.terms.active ? ' · Áp dụng theo ngày' : ' · Tạm dừng'}</span>
-                    </button>
-                  </li>)}
-                </ul>
+          <div className="min-w-0 space-y-5">
+            <section aria-label="Các tuyến" className="min-w-0 rounded-xl border border-gray-200 bg-white">
+              <h2 className="border-b px-4 py-3 text-sm font-semibold">Danh sách tuyến</h2>
+              {list.data.items.length === 0 ? <p className="p-4 text-sm">Đối tác này chưa có tuyến.</p> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[32rem] text-left text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-3">Dịch vụ</th>
+                        <th scope="col" className="px-4 py-3">Địa bàn</th>
+                        <th scope="col" className="px-4 py-3">Ngày làm việc</th>
+                        <th scope="col" className="px-4 py-3">Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {list.data.items.map((rule) => (
+                        <tr key={rule.id} className={selected?.id === rule.id ? 'bg-primary-50' : undefined}>
+                          <th scope="row" className="max-w-48 px-4 py-3">
+                            <button type="button" onClick={() => { select(rule); setNotice(''); }}
+                              aria-pressed={selected?.id === rule.id}
+                              className="max-w-full break-all text-left font-semibold text-primary-700 hover:underline">
+                              {rule.route.serviceCode}
+                            </button>
+                          </th>
+                          <td className="px-4 py-3">Tỉnh {rule.route.provinceCode}{rule.route.wardCode ? ' · Xã ' + rule.route.wardCode : ''}</td>
+                          <td className="whitespace-nowrap px-4 py-3">{rule.terms.minBusinessDays}–{rule.terms.maxBusinessDays}</td>
+                          <td className="px-4 py-3">{rule.terms.active ? 'Áp dụng theo ngày' : 'Tạm dừng'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
-              <PageButtons page={page} hasNext={list.data.hasNext} update={setPage} />
+              <div className="border-t px-4 py-3">
+                <PageButtons page={page} hasNext={list.data.hasNext} update={setPage} />
+              </div>
             </section>
             <section className="min-w-0 space-y-5">
               <RuleEditor key={selected ? selected.id + ':' + selected.revision : carrier} carrierId={carrier} rule={selected} onSaved={onSaved} />
