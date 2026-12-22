@@ -162,63 +162,99 @@ function ScheduleForm({
       }}
     >
       <h2 className="font-semibold">Lịch thuế suất · Lần sửa {revision}</h2>
-      {rows.map((rate) => (
-        <fieldset
-          key={rate.id}
-          className="grid items-end gap-2 rounded-md border border-gray-200 p-3 sm:grid-cols-3"
-        >
-          <label className="space-y-1 text-sm">
-            Thuế suất (%)
-            <input
-              className={inputClass}
-              inputMode="decimal"
-              required
-              value={rate.percent}
-              onChange={(event) =>
-                change(rate.id, {
-                  percent: event.target.value,
-                  fraction: parsePercent(event.target.value) ?? 0,
-                })
-              }
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            Ngày bắt đầu
-            <input
-              className={inputClass}
-              type="date"
-              required
-              value={rate.effectiveFrom}
-              onChange={(event) => change(rate.id, { effectiveFrom: event.target.value })}
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            Ngày kết thúc (không bao gồm)
-            <input
-              className={inputClass}
-              type="date"
-              value={rate.effectiveUntil ?? ''}
-              onChange={(event) => change(rate.id, { effectiveUntil: event.target.value || null })}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={rate.active}
-              onChange={(event) => change(rate.id, { active: event.target.checked })}
-            />{' '}
-            Áp dụng
-          </label>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => setRows((current) => current.filter((entry) => entry.id !== rate.id))}
-          >
-            Bỏ dòng
-          </Button>
-        </fieldset>
-      ))}
+      <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <table aria-label="Lịch thuế suất" className="block w-full text-left text-sm lg:table">
+          <thead className="hidden bg-gray-50 text-xs text-gray-600 lg:table-header-group">
+            <tr>
+              <th scope="col" className="px-2 py-3">
+                Thuế suất (%)
+              </th>
+              <th scope="col" className="px-2 py-3">
+                Ngày bắt đầu
+              </th>
+              <th scope="col" className="px-2 py-3">
+                Ngày kết thúc
+              </th>
+              <th scope="col" className="px-2 py-3">
+                Áp dụng
+              </th>
+              <th scope="col" className="px-2 py-3">
+                Thao tác
+              </th>
+            </tr>
+          </thead>
+          <tbody className="block divide-y divide-gray-200 lg:table-row-group">
+            {rows.map((rate) => (
+              <tr key={rate.id} className="grid gap-2 p-3 lg:table-row lg:p-0">
+                <td className="block min-w-0 lg:table-cell lg:w-24 lg:px-2 lg:py-2">
+                  <label className="space-y-1 text-sm">
+                    <span className="lg:sr-only">Thuế suất (%)</span>
+                    <input
+                      className={inputClass}
+                      inputMode="decimal"
+                      required
+                      value={rate.percent}
+                      onChange={(event) =>
+                        change(rate.id, {
+                          percent: event.target.value,
+                          fraction: parsePercent(event.target.value) ?? 0,
+                        })
+                      }
+                    />
+                  </label>
+                </td>
+                <td className="block min-w-0 lg:table-cell lg:px-2 lg:py-2">
+                  <label className="space-y-1 text-sm">
+                    <span className="lg:sr-only">Ngày bắt đầu</span>
+                    <input
+                      className={inputClass}
+                      type="date"
+                      required
+                      value={rate.effectiveFrom}
+                      onChange={(event) => change(rate.id, { effectiveFrom: event.target.value })}
+                    />
+                  </label>
+                </td>
+                <td className="block min-w-0 lg:table-cell lg:px-2 lg:py-2">
+                  <label className="space-y-1 text-sm">
+                    <span className="lg:sr-only">Ngày kết thúc (không bao gồm)</span>
+                    <input
+                      className={inputClass}
+                      type="date"
+                      value={rate.effectiveUntil ?? ''}
+                      onChange={(event) =>
+                        change(rate.id, { effectiveUntil: event.target.value || null })
+                      }
+                    />
+                  </label>
+                </td>
+                <td className="block lg:table-cell lg:px-2 lg:py-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={rate.active}
+                      onChange={(event) => change(rate.id, { active: event.target.checked })}
+                    />{' '}
+                    Áp dụng
+                  </label>
+                </td>
+                <td className="block lg:table-cell lg:px-2 lg:py-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setRows((current) => current.filter((entry) => entry.id !== rate.id))
+                    }
+                  >
+                    Bỏ dòng
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {save.isError ? (
         <p role="alert" className="text-sm text-danger-700">
           {msg(save.error)}
@@ -538,33 +574,58 @@ export function TaxConfigurationPage() {
         {categories.isError ? <p role="alert">{msg(categories.error)}</p> : null}
         {status ? <p role="status">{status}</p> : null}
         {categories.isSuccess ? (
-          <div className="min-w-0 space-y-5">
-            <section aria-label="Danh sách nhóm thuế" className="min-w-0 rounded-xl border border-gray-200 bg-white">
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(21rem,1fr)_minmax(0,2fr)]">
+            <section
+              aria-label="Danh sách nhóm thuế"
+              className="min-w-0 rounded-xl border border-gray-200 bg-white"
+            >
               <h2 className="border-b px-4 py-3 text-sm font-semibold">Danh sách nhóm thuế</h2>
-              {categories.data.length === 0 ? <p className="p-4 text-sm">Chưa có nhóm thuế.</p> : (
+              {categories.data.length === 0 ? (
+                <p className="p-4 text-sm">Chưa có nhóm thuế.</p>
+              ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[32rem] text-left text-sm">
+                  <table className="w-full min-w-[21rem] text-left text-sm">
                     <thead className="bg-gray-50 text-xs text-gray-600">
                       <tr>
-                        <th scope="col" className="px-4 py-3">Nhóm thuế</th>
-                        <th scope="col" className="px-4 py-3">Cách xử lý</th>
-                        <th scope="col" className="px-4 py-3">Trạng thái</th>
+                        <th scope="col" className="px-4 py-3">
+                          Nhóm thuế
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Cách xử lý
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Trạng thái
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
                       {categories.data.map((category) => (
-                        <tr key={category.code} className={selected === category.code ? 'bg-primary-50' : undefined}>
+                        <tr
+                          key={category.code}
+                          className={selected === category.code ? 'bg-primary-50' : undefined}
+                        >
                           <th scope="row" className="max-w-56 px-4 py-3">
-                            <button type="button"
+                            <button
+                              type="button"
                               aria-pressed={selected === category.code}
                               className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
-                              onClick={() => { setSelected(category.code); setStatus(''); }}>
+                              onClick={() => {
+                                setSelected(category.code);
+                                setStatus('');
+                              }}
+                            >
                               {category.name}
                             </button>
-                            <span className="block break-all text-xs font-normal text-gray-600">{category.code}</span>
+                            <span className="block break-all text-xs font-normal text-gray-600">
+                              {category.code}
+                            </span>
                           </th>
-                          <td className="px-4 py-3">{category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}</td>
-                          <td className="px-4 py-3">{category.active ? 'Đang hoạt động' : 'Tạm dừng'}</td>
+                          <td className="px-4 py-3">
+                            {category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}
+                          </td>
+                          <td className="px-4 py-3">
+                            {category.active ? 'Đang hoạt động' : 'Tạm dừng'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -572,7 +633,10 @@ export function TaxConfigurationPage() {
                 </div>
               )}
             </section>
-            <div className="min-w-0 space-y-5">
+            <section
+              aria-label="Chi tiết nhóm thuế"
+              className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4"
+            >
               {selected === undefined ? <CategoryForm key="new" onSaved={onSaved} /> : null}
               {selected && schedule.isPending ? <p role="status">Đang tải lịch thuế…</p> : null}
               {schedule.isError ? <p role="alert">{msg(schedule.error)}</p> : null}
@@ -596,7 +660,7 @@ export function TaxConfigurationPage() {
               ) : null}
               <ProductAssignment categories={categories.data} />
               <OrderEstimate />
-            </div>
+            </section>
           </div>
         ) : null}
       </div>

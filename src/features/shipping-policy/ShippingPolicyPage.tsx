@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
+import { formatDateTime } from '@/shared/utils/formatDate';
 import { AppError } from '@/shared/types/api.types';
 import { shippingPolicyService, type Policy, type PolicyStatus } from './shippingPolicyService';
 
@@ -283,29 +284,78 @@ export function ShippingPolicyPage() {
         ) : null}
         {statusMessage ? <p role="status">{statusMessage}</p> : null}
         {permitted ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-            <section aria-label="Các phiên bản" className="space-y-3">
-              {list.isPending ? <p role="status">Đang tải phiên bản…</p> : null}
-              {list.isError ? <p role="alert">{errorMessage(list.error)}</p> : null}
-              {list.data?.items.length === 0 ? <p>Chưa có phiên bản chính sách.</p> : null}
-              <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-                {list.data?.items.map((entry) => (
-                  <li key={entry.version}>
-                    <button
-                      type="button"
-                      aria-pressed={selection === entry.version}
-                      className="w-full px-4 py-3 text-left hover:bg-gray-50 aria-pressed:bg-primary-50"
-                      onClick={() => select(entry.version)}
-                    >
-                      <span className="block break-words text-sm font-medium">{entry.title}</span>
-                      <span className="block text-sm text-gray-600">
-                        Phiên bản {entry.version} · {labels[entry.status]}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <Pager page={page} hasNext={list.data?.hasNext} onChange={setPage} />
+          <div className="min-w-0 space-y-5">
+            <section
+              aria-label="Các phiên bản"
+              className="min-w-0 rounded-xl border border-gray-200 bg-white"
+            >
+              <h2 className="border-b px-4 py-3 text-sm font-semibold">Các phiên bản chính sách</h2>
+              {list.isPending ? (
+                <p role="status" className="p-4">
+                  Đang tải phiên bản…
+                </p>
+              ) : null}
+              {list.isError ? (
+                <p role="alert" className="p-4">
+                  {errorMessage(list.error)}
+                </p>
+              ) : null}
+              {list.data?.items.length === 0 ? (
+                <p className="p-4">Chưa có phiên bản chính sách.</p>
+              ) : null}
+              {list.data && list.data.items.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[40rem] text-left text-sm">
+                    <thead className="bg-gray-50 text-xs text-gray-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-3">
+                          Chính sách
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Phiên bản / lần sửa
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Trạng thái
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Hiệu lực từ
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Công bố lúc
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {list.data.items.map((entry) => (
+                        <tr
+                          key={entry.version}
+                          className={selection === entry.version ? 'bg-primary-50' : undefined}
+                        >
+                          <th scope="row" className="max-w-64 px-4 py-3">
+                            <button
+                              type="button"
+                              aria-pressed={selection === entry.version}
+                              className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
+                              onClick={() => select(entry.version)}
+                            >
+                              {entry.title}
+                            </button>
+                          </th>
+                          <td className="px-4 py-3">
+                            {entry.version} / {entry.revision}
+                          </td>
+                          <td className="px-4 py-3">{labels[entry.status]}</td>
+                          <td className="px-4 py-3">{formatDateTime(entry.effectiveFrom)}</td>
+                          <td className="px-4 py-3">{formatDateTime(entry.publishedAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+              <div className="border-t px-4 py-3">
+                <Pager page={page} hasNext={list.data?.hasNext} onChange={setPage} />
+              </div>
             </section>
             <section className="min-w-0 space-y-4">
               {selection === 'new' && capabilities.data?.canEdit ? (

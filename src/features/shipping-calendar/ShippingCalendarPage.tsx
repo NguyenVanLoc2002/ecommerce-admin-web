@@ -462,7 +462,7 @@ export function ShippingCalendarPage() {
         )}
         {message ? <p role="status">{message}</p> : null}
         {list.isSuccess ? (
-          <div className="min-w-0 space-y-5">
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(22rem,2fr)_minmax(0,3fr)]">
             <section aria-label="Danh sách lịch" className="min-w-0 rounded-xl border border-gray-200 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
                 <h2 className="text-sm font-semibold">Danh sách lịch</h2>
@@ -472,7 +472,7 @@ export function ShippingCalendarPage() {
                 <p className="p-4 text-sm">Chưa có lịch vận hành.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[28rem] text-left text-sm">
+                  <table className="w-full min-w-[22rem] text-left text-sm">
                     <thead className="bg-gray-50 text-xs text-gray-600">
                       <tr>
                         <th scope="col" className="px-4 py-3">Tên lịch</th>
@@ -503,7 +503,7 @@ export function ShippingCalendarPage() {
                 <Pagination page={page} next={list.data.hasNext} setPage={setPage} />
               </div>
             </section>
-            <section className="min-w-0 space-y-5">
+            <section aria-label="Chi tiết lịch vận hành" className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4">
               {!selected ? <CalendarEditor key="new" onSaved={onSaved} /> : null}
               {selected && detail.isPending ? <p role="status">Đang tải cấu hình…</p> : null}
               {detail.isError ? <p role="alert">{errorHint(detail.error)}</p> : null}
