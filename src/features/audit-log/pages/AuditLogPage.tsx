@@ -44,8 +44,8 @@ export function AuditLogPage() {
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Audit Log"
-          description="Read-only record of all admin actions across the system."
+          title="Nhật ký thao tác"
+          description="Tra cứu các thao tác quản trị đã được ghi nhận."
         />
 
         <AuditLogTable

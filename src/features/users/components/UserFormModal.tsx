@@ -39,7 +39,7 @@ function showSaveError<T extends FieldValues>(
   readField: (field: string) => Path<T> | undefined,
 ) {
   if (!(error instanceof AppError)) {
-    toast.error('Failed to save staff account.');
+    toast.error('Không thể lưu tài khoản nhân viên.');
     return;
   }
 
@@ -60,9 +60,9 @@ function showSaveError<T extends FieldValues>(
         : undefined;
   const name = duplicateField && readField(duplicateField);
   if (name) {
-    setError(name, { message: error.message || 'This value is already in use.' });
+    setError(name, { message: error.message || 'Giá trị này đã được sử dụng.' });
   } else if (!hasFieldError) {
-    toast.error(error.message || 'Failed to save staff account.');
+    toast.error(error.message || 'Không thể lưu tài khoản nhân viên.');
   }
 }
 
@@ -96,7 +96,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     submitting.current = true;
     try {
       await createUser.mutateAsync(values);
-      toast.success('Staff account created.');
+      toast.success('Đã tạo tài khoản nhân viên.');
       onClose();
     } catch (error) {
       showSaveError(error, createForm.setError, (field) => {
@@ -114,7 +114,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     if (dirtyFields.phoneNumber && defaultValues?.phoneNumber && !values.phoneNumber) {
       updateForm.setError(
         'phoneNumber',
-        { message: 'Enter a replacement phone number.' },
+        { message: 'Nhập số điện thoại mới.' },
         { shouldFocus: true },
       );
       return;
@@ -138,7 +138,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     submitting.current = true;
     try {
       await updateUser.mutateAsync(payload);
-      toast.success('Staff profile updated.');
+      toast.success('Đã cập nhật hồ sơ nhân viên.');
       onClose();
     } catch (error) {
       showSaveError(error, updateForm.setError, (field) => {
@@ -158,14 +158,14 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
     <Modal
       open
       onClose={handleClose}
-      title={isEditMode ? 'Edit staff profile' : 'New Staff'}
-      description={isEditMode ? undefined : 'Create a staff account and assign system roles.'}
+      title={isEditMode ? 'Sửa hồ sơ nhân viên' : 'Thêm nhân viên'}
+      description={isEditMode ? undefined : 'Tạo tài khoản nhân viên và chọn vai trò hệ thống.'}
       size="lg"
       closeOnBackdropClick={!isSubmitting && !isDirty}
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleClose} disabled={isSubmitting}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -174,7 +174,7 @@ export function UserFormModal({ onClose, user }: UserFormModalProps) {
             isLoading={isSubmitting}
             disabled={isSubmitting || (isEditMode && !isDirty)}
           >
-            {isEditMode ? 'Save changes' : 'Create staff'}
+            {isEditMode ? 'Lưu thay đổi' : 'Tạo nhân viên'}
           </Button>
         </>
       }
@@ -214,17 +214,17 @@ function UserFormFields({
             name="email"
             label="Email"
             required
-            placeholder="name@company.com"
+            placeholder="nhanvien@example.test"
             autoComplete="email"
             disabled={isSubmitting}
           />
           <FormField
             name="password"
-            label="Password"
+            label="Mật khẩu"
             type="password"
             required
-            placeholder="Create a secure password"
-            hint="8-64 characters, with uppercase, lowercase, and a digit."
+            placeholder="Nhập mật khẩu an toàn"
+            hint="Từ 8 đến 64 ký tự, gồm chữ hoa, chữ thường và chữ số."
             autoComplete="new-password"
             disabled={isSubmitting}
           />
@@ -233,24 +233,24 @@ function UserFormFields({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <FormField
           name="firstName"
-          label="First name"
+          label="Tên"
           required
-          placeholder="First name"
+          placeholder="Tên"
           autoComplete="given-name"
           disabled={isSubmitting}
         />
         <FormField
           name="lastName"
-          label="Last name"
-          placeholder="Last name"
+          label="Họ"
+          placeholder="Họ"
           autoComplete="family-name"
           disabled={isSubmitting}
         />
         <FormField
           name="phoneNumber"
-          label="Phone number"
+          label="Điện thoại"
           type="tel"
-          placeholder="0912345678 or +84912345678"
+          placeholder="0912345678 hoặc +84912345678"
           autoComplete="tel"
           disabled={isSubmitting}
         />
@@ -262,7 +262,7 @@ function UserFormFields({
           render={({ field, fieldState }) => (
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-sm font-medium text-gray-700">
-                Roles<span className="ml-0.5 text-danger-500">*</span>
+                Vai trò<span className="ml-0.5 text-danger-500">*</span>
               </legend>
               <div className="grid grid-cols-1 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 md:grid-cols-3">
                 {ASSIGNABLE_ROLE_VALUES.map((role) => (
@@ -282,7 +282,7 @@ function UserFormFields({
                 ))}
               </div>
               <p className={fieldState.error ? 'text-xs text-danger-600' : 'text-xs text-gray-500'}>
-                {fieldState.error?.message ?? 'Select one or more roles for this account.'}
+                {fieldState.error?.message ?? 'Chọn ít nhất một vai trò cho tài khoản.'}
               </p>
             </fieldset>
           )}

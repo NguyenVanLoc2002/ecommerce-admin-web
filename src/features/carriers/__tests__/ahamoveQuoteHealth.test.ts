@@ -14,8 +14,8 @@ describe('ahamoveQuoteHealth', () => {
         missingQuoteFields: null,
       }),
     ).toEqual({
-      label: 'Quote verified',
-      helper: 'The latest backend check confirmed the provider can return a quote.',
+      label: 'Đã xác minh báo giá',
+      helper: 'Lần kiểm tra gần nhất xác nhận hãng có thể báo giá.',
       variant: 'success',
     });
   });
@@ -28,8 +28,8 @@ describe('ahamoveQuoteHealth', () => {
         missingQuoteFields: ['pickupAddress', 'defaultServiceCode'],
       }),
     ).toEqual({
-      label: 'Quote setup incomplete',
-      helper: 'Missing quote fields: pickupAddress, defaultServiceCode.',
+      label: 'Thiếu cấu hình báo giá',
+      helper: 'Trường báo giá còn thiếu: pickupAddress, defaultServiceCode.',
       variant: 'warning',
     });
   });
@@ -42,9 +42,8 @@ describe('ahamoveQuoteHealth', () => {
         missingQuoteFields: null,
       }),
     ).toEqual({
-      label: 'Quote config ready',
-      helper:
-        'Required quote fields are present, but this response did not include a successful live quote check.',
+      label: 'Đã đủ cấu hình báo giá',
+      helper: 'Đã đủ trường bắt buộc nhưng chưa xác minh báo giá thành công.',
       variant: 'info',
     });
   });
@@ -57,7 +56,7 @@ describe('ahamoveQuoteHealth', () => {
         quoteVerified: false,
       }),
     ).toEqual({
-      title: 'Connection succeeded, quote config ready',
+      title: 'Đã kết nối, đủ cấu hình báo giá',
       variant: 'info',
     });
   });
@@ -68,7 +67,7 @@ describe('ahamoveQuoteHealth', () => {
     );
   });
 
-  it('identifies an invalid managed pickup warehouse clearly', () => {
-    expect(formatMissingQuoteFields(['pickupWarehouse'])).toBe('managed pickup warehouse');
+  it('identifies an invalid kho lấy hàng clearly', () => {
+    expect(formatMissingQuoteFields(['pickupWarehouse'])).toBe('kho lấy hàng');
   });
 });

@@ -46,7 +46,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((value) => !value)}
-        aria-label="Row actions"
+        aria-label="Thao tác nhân viên"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
@@ -63,7 +63,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
           }}
         >
           <Eye className="h-4 w-4 text-gray-400" />
-          View details
+          Xem chi tiết
         </button>
         <div className="my-1 border-t border-gray-100" />
         {statusAction && (
@@ -77,7 +77,7 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
             ) : (
               <Unlock className="h-4 w-4" />
             )}
-            {statusAction === 'lock' ? 'Lock account' : 'Unlock account'}
+            {statusAction === 'lock' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
           </button>
         )}
         <button
@@ -85,10 +85,10 @@ export function UserRowActions({ user, onView }: UserRowActionsProps) {
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger-600 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => openAction('delete')}
           disabled={!canManage}
-          title={canManage ? 'Soft-delete staff account' : 'You cannot manage this account.'}
+          title={canManage ? 'Xóa mềm tài khoản nhân viên' : 'Bạn không có quyền quản lý tài khoản này.'}
         >
           <Trash2 className="h-4 w-4" />
-          Soft-delete account
+          Xóa mềm tài khoản
         </button>
       </DropdownMenu>
       {action && canManage && (

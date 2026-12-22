@@ -1,3 +1,5 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ConfirmDialogProvider } from '@/shared/components/ui/ConfirmDialog';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AhamoveIntegrationDrawer } from '../components/AhamoveIntegrationDrawer';
@@ -27,10 +29,20 @@ const integration: AhamoveIntegration = {
 };
 
 vi.mock('../hooks/useAhamoveIntegration', () => ({
-  useAhamoveIntegration: () => ({ data: integration, isLoading: false, isError: false, refetch: vi.fn() }),
+  useAhamoveIntegration: () => ({
+    data: integration,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock('../hooks/useAhamoveWebhookSetup', () => ({
-  useAhamoveWebhookSetup: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
+  useAhamoveWebhookSetup: () => ({
+    data: undefined,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
 }));
 vi.mock('../hooks/useUpdateAhamoveIntegration', () => ({
   useUpdateAhamoveIntegration: () => ({ isPending: false, mutateAsync: vi.fn() }),
@@ -73,19 +85,28 @@ const carrier: Carrier = {
 describe('AhamoveIntegrationDrawer', () => {
   it('uses the managed warehouse without rendering legacy pickup fallback fields', () => {
     const markup = renderToStaticMarkup(
-      <AhamoveIntegrationDrawer open onClose={vi.fn()} carrier={carrier} inline />,
+      <QueryClientProvider client={new QueryClient()}>
+        <ConfirmDialogProvider>
+          <AhamoveIntegrationDrawer open onClose={vi.fn()} carrier={carrier} inline />
+        </ConfirmDialogProvider>
+      </QueryClientProvider>,
     );
 
-    expect(markup).toContain('Managed pickup warehouse');
+    expect(markup).toContain('Kho lấy hàng');
     expect(markup).toContain('Main warehouse (MAIN-01)');
-    expect(markup).toContain('AhaMove account');
-    expect(markup).toContain('Shipment defaults');
-    expect(markup).toContain('Default service code');
-    expect(markup).toContain('saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin');
+    expect(markup).toContain('Tài khoản AhaMove');
+    expect(markup).toContain('Mặc định vận chuyển');
+    expect(markup).toContain('Mã dịch vụ mặc định');
+    expect(markup).toContain(
+      'Kho lấy hàng đã lưu không hoạt động, không khả dụng hoặc thiếu địa chỉ, liên hệ hay tọa độ đã xác minh',
+    );
     expect(markup).toContain('/warehouses/warehouse-1/edit');
     expect(markup).not.toContain('Legacy pickup migration fallback');
     expect(markup).not.toContain('Pickup address');
     expect(markup).not.toContain('Advanced debug data');
     expect(markup).not.toContain('configJson');
+    expect(markup).toContain('Giữ nguyên');
+    expect(markup).toContain('Thay thế');
+    expect(markup).not.toContain('value="clear"');
   });
 });

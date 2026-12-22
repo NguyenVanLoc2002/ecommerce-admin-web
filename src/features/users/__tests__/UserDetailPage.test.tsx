@@ -181,7 +181,7 @@ describe('Staff detail routes', () => {
   async function chooseInherit() {
     const select = await vi.waitFor(() => {
       const element = container.querySelector<HTMLSelectElement>(
-        'select[aria-label="Override for brand.read"]',
+        'select[aria-label="Ghi đè quyền brand.read"]',
       );
       expect(element).toBeEnabled();
       if (!element) throw new Error('Missing permission selector');
@@ -202,8 +202,8 @@ describe('Staff detail routes', () => {
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
     await chooseInherit();
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).not.toHaveTextContent('Save changes');
-    await actUi(() => dialogButton('Preview override').click());
+    expect(dialog).not.toHaveTextContent('Lưu thay đổi');
+    await actUi(() => dialogButton('Xem trước ghi đè').click());
     expect(post).toHaveBeenCalledExactlyOnceWith(
       `${accountApi}/permissions/brand.read/override/preview`,
       {
@@ -212,15 +212,15 @@ describe('Staff detail routes', () => {
         version: permissionView.version,
       },
     );
-    expect(dialog).toHaveTextContent('Before');
-    expect(dialog).toHaveTextContent('After');
-    expect(dialog).toHaveTextContent('Denied');
-    expect(dialog).toHaveTextContent('Allowed');
-    await actUi(() => dialogButton('Save changes').click());
-    expect(dialog).toHaveTextContent('Enter a reason.');
+    expect(dialog).toHaveTextContent('Trước');
+    expect(dialog).toHaveTextContent('Sau');
+    expect(dialog).toHaveTextContent('Từ chối');
+    expect(dialog).toHaveTextContent('Cho phép');
+    await actUi(() => dialogButton('Lưu thay đổi').click());
+    expect(dialog).toHaveTextContent('Nhập lý do.');
     expect(put).not.toHaveBeenCalled();
     await enterReason('  Restore role inheritance  ');
-    await actUi(() => dialogButton('Save changes').click());
+    await actUi(() => dialogButton('Lưu thay đổi').click());
     expect(put).toHaveBeenCalledExactlyOnceWith(`${accountApi}/permissions/brand.read/override`, {
       scope: permissionView.scope,
       mode: 'INHERIT',
@@ -234,12 +234,12 @@ describe('Staff detail routes', () => {
     post.mockRejectedValue(apiError('CONCURRENT_MODIFICATION', 'Stale permissions'));
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
     await chooseInherit();
-    await actUi(() => dialogButton('Preview override').click());
+    await actUi(() => dialogButton('Xem trước ghi đè').click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).toHaveTextContent('Permissions changed');
-    expect(dialog).not.toHaveTextContent('Save changes');
+    expect(dialog).toHaveTextContent('Phân quyền đã thay đổi');
+    expect(dialog).not.toHaveTextContent('Lưu thay đổi');
     expect(put).not.toHaveBeenCalled();
-    await actUi(() => dialogButton('Reload permissions').click());
+    await actUi(() => dialogButton('Tải lại quyền').click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -247,20 +247,20 @@ describe('Staff detail routes', () => {
     simulatePermissionReads();
     post.mockResolvedValue({ version: '2:8', changes: [], reviewRequired: [] });
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
-    const edit = await vi.waitFor(() => button('Edit roles'));
+    const edit = await vi.waitFor(() => button('Sửa vai trò'));
     await actUi(() => edit.click());
     const role = document.querySelector<HTMLInputElement>('fieldset input[type="checkbox"]');
     expect(role).toBeChecked();
     await actUi(() => role?.click());
-    await actUi(() => dialogButton('Preview role changes').click());
+    await actUi(() => dialogButton('Xem trước thay đổi vai trò').click());
 
     expect(post).toHaveBeenCalledExactlyOnceWith(`${accountApi}/permissions/preview`, {
       roles: ['ADMIN'],
     });
-    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Permissions changed');
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Phân quyền đã thay đổi');
     expect(document.querySelector('textarea[name="reason"]')).toBeNull();
     expect(patch).not.toHaveBeenCalled();
-    await actUi(() => dialogButton('Reload permissions').click());
+    await actUi(() => dialogButton('Tải lại quyền').click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(get.mock.calls.filter(([path]) => path === `${accountApi}/permissions`)).toHaveLength(2);
   });
@@ -269,10 +269,10 @@ describe('Staff detail routes', () => {
     simulatePermissionReads();
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
     await actUi(() => useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } }));
-    await vi.waitFor(() => expect(container).toHaveTextContent('Deny override'));
-    expect(container).toHaveTextContent('Role grants: Admin, Staff');
-    expect(container).not.toHaveTextContent('Edit roles');
-    expect(container.querySelector('select[aria-label="Override for brand.read"]')).toBeNull();
+    await vi.waitFor(() => expect(container).toHaveTextContent('Ghi đè từ chối'));
+    expect(container).toHaveTextContent('Vai trò cấp quyền: Admin, Staff');
+    expect(container).not.toHaveTextContent('Sửa vai trò');
+    expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeNull();
   });
 
   it.each(['ADMIN', 'SUPER_ADMIN'] as const)(
@@ -281,8 +281,9 @@ describe('Staff detail routes', () => {
       await render(detailUrl, role);
       await onceLoaded();
       expect(get).toHaveBeenCalledExactlyOnceWith(accountApi);
-      const detail = container.querySelector('dl');
-      for (const label of ['Locked', account.email, account.id]) {
+      const [profile, detail] = container.querySelectorAll('dl');
+      expect(profile).toHaveTextContent(account.email);
+      for (const label of ['Đã khóa', account.id]) {
         expect(detail).toHaveTextContent(label);
       }
       expect([...container.querySelectorAll('dl ul li')].map((role) => role.textContent)).toEqual([
@@ -322,7 +323,7 @@ describe('Staff detail routes', () => {
     await onceLoaded();
     expect(window.location.pathname).toBe(detailUrl);
     const backLink = [...container.querySelectorAll('a')].find((link) =>
-      link.textContent?.includes('Back to Staff'),
+      link.textContent?.includes('Danh sách nhân viên'),
     );
     expect(backLink?.getAttribute('href')).toBe(routes.users.list + filterSearch);
     await actUi(() => backLink?.click());
@@ -347,7 +348,7 @@ describe('Staff detail routes', () => {
 
   it('shows not found for an invalid UUID without issuing a request', async () => {
     await render(routes.users.detail('invalid'));
-    expect(container).toHaveTextContent('Staff account not found');
+    expect(container).toHaveTextContent('Không tìm thấy tài khoản nhân viên');
     expect(get).not.toHaveBeenCalled();
   });
 
@@ -362,33 +363,31 @@ describe('Staff detail routes', () => {
       hasPrevious: false,
     });
     await render(routes.users.list, 'SUPER_ADMIN');
-    const menuButton = await vi.waitFor(() => button('Row actions'));
+    const menuButton = await vi.waitFor(() => button('Thao tác nhân viên'));
     await actUi(() => menuButton.click());
-    await actUi(() => button('Soft-delete account').click());
-    expect(document.querySelector('[role="dialog"]')).toHaveTextContent(
-      'Its record will be retained',
-    );
-    await actUi(() => dialogButton('Cancel').click());
+    await actUi(() => button('Xóa mềm tài khoản').click());
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Hồ sơ vẫn được giữ lại');
+    await actUi(() => dialogButton('Hủy').click());
     expect(remove).not.toHaveBeenCalled();
 
     await actUi(() => {
       useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } });
       menuButton.click();
     });
-    expect(button('Soft-delete account')).toBeDisabled();
-    expect(document.body).not.toHaveTextContent('Unlock account');
+    expect(button('Xóa mềm tài khoản')).toBeDisabled();
+    expect(document.body).not.toHaveTextContent('Mở khóa tài khoản');
   });
 
   it('requires a reason and sends it as the DELETE request body', async () => {
     get.mockResolvedValue({ items: [account], page: 0, size: 20, totalPages: 1, totalItems: 1 });
     await render(routes.users.list, 'SUPER_ADMIN');
-    await actUi(() => button('Row actions').click());
-    await actUi(() => button('Soft-delete account').click());
-    await actUi(() => dialogButton('Soft-delete account').click());
-    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Enter a reason.');
+    await actUi(() => button('Thao tác nhân viên').click());
+    await actUi(() => button('Xóa mềm tài khoản').click());
+    await actUi(() => dialogButton('Xóa mềm tài khoản').click());
+    expect(document.querySelector('[role="dialog"]')).toHaveTextContent('Nhập lý do.');
     expect(remove).not.toHaveBeenCalled();
     await enterReason('  Approved departure  ');
-    await actUi(() => dialogButton('Soft-delete account').click());
+    await actUi(() => dialogButton('Xóa mềm tài khoản').click());
     expect(remove).toHaveBeenCalledExactlyOnceWith(accountApi, {
       data: { reason: 'Approved departure' },
     });
@@ -402,14 +401,14 @@ describe('Staff detail routes', () => {
       return Promise.resolve(user);
     });
     await render(detailUrl);
-    await actUi(() => button('Lock account').click());
+    await actUi(() => button('Khóa tài khoản').click());
     await enterReason('Temporary security review');
-    await actUi(() => dialogButton('Lock account').click());
-    await vi.waitFor(() => expect(button('Unlock account')).toBeTruthy());
-    await actUi(() => button('Unlock account').click());
+    await actUi(() => dialogButton('Khóa tài khoản').click());
+    await vi.waitFor(() => expect(button('Mở khóa tài khoản')).toBeTruthy());
+    await actUi(() => button('Mở khóa tài khoản').click());
     await enterReason('Security review complete');
-    await actUi(() => dialogButton('Unlock account').click());
-    await vi.waitFor(() => expect(button('Lock account')).toBeTruthy());
+    await actUi(() => dialogButton('Mở khóa tài khoản').click());
+    await vi.waitFor(() => expect(button('Khóa tài khoản')).toBeTruthy());
     expect(patch.mock.calls).toEqual([
       [accountApi, { status: 'LOCKED', reason: 'Temporary security review' }],
       [accountApi, { status: 'ACTIVE', reason: 'Security review complete' }],
@@ -419,9 +418,9 @@ describe('Staff detail routes', () => {
   it('keeps the reason and displays server denial without closing the dialog', async () => {
     patch.mockRejectedValue(apiError('FORBIDDEN', 'Cannot remove the last active SUPER_ADMIN'));
     await render(detailUrl, 'SUPER_ADMIN');
-    await actUi(() => button('Unlock account').click());
+    await actUi(() => button('Mở khóa tài khoản').click());
     await enterReason('Approved account change');
-    await actUi(() => dialogButton('Unlock account').click());
+    await actUi(() => dialogButton('Mở khóa tài khoản').click());
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).toHaveTextContent('Cannot remove the last active SUPER_ADMIN');
     expect(dialog?.querySelector('textarea')).toHaveValue('Approved account change');
@@ -429,26 +428,26 @@ describe('Staff detail routes', () => {
 
   it('does not offer temporary status changes outside the actor delegation scope', async () => {
     await render(detailUrl);
-    expect(document.querySelector('main')).not.toHaveTextContent('Unlock account');
+    expect(document.querySelector('main')).not.toHaveTextContent('Mở khóa tài khoản');
     expect(patch).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['FORBIDDEN', 'You do not have permission to view this staff account.'],
-    ['USER_NOT_FOUND', 'Staff account not found'],
+    ['FORBIDDEN', 'Bạn không có quyền xem tài khoản này.'],
+    ['USER_NOT_FOUND', 'Không tìm thấy tài khoản nhân viên'],
   ])('respects the server result %s', async (code, message) => {
     get.mockRejectedValue(apiError(code, 'Server rejected the request.'));
     await render(detailUrl);
     await vi.waitFor(() => expect(container).toHaveTextContent(message));
     expect(container).not.toHaveTextContent(account.email);
-    expect(container).not.toHaveTextContent('Edit profile');
+    expect(container).not.toHaveTextContent('Sửa hồ sơ');
     expect(container).not.toHaveTextContent('Thử lại');
   });
 
   it('retries a transient detail failure', async () => {
     get.mockRejectedValueOnce(new Error('Connection failed'));
     await render(detailUrl);
-    await vi.waitFor(() => expect(container).toHaveTextContent('Unable to load staff details.'));
+    await vi.waitFor(() => expect(container).toHaveTextContent('Không tải được hồ sơ nhân viên.'));
     await actUi(() => button('Thử lại').click());
     await onceLoaded();
     expect(get).toHaveBeenCalledTimes(2);
@@ -460,15 +459,15 @@ describe('Staff detail routes', () => {
     patch.mockResolvedValue(updated);
     await render(detailUrl);
     await onceLoaded();
-    await actUi(() => button('Edit profile').click());
+    await actUi(() => button('Sửa hồ sơ').click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).toHaveTextContent('Edit staff profile');
-    expect(dialog).not.toHaveTextContent('Roles');
-    expect(dialog).not.toHaveTextContent('Status');
-    expect(button('Save changes')).toBeDisabled();
+    expect(dialog).toHaveTextContent('Sửa hồ sơ nhân viên');
+    expect(dialog).not.toHaveTextContent('Vai trò');
+    expect(dialog).not.toHaveTextContent('Trạng thái');
+    expect(button('Lưu thay đổi')).toBeDisabled();
 
     await editInput('firstName', 'Mai');
-    await actUi(() => button('Save changes').click());
+    await actUi(() => button('Lưu thay đổi').click());
     await vi.waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('Mai Nguyen'));
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { firstName: 'Mai' });
     expect(get).toHaveBeenCalledTimes(2);
@@ -479,9 +478,9 @@ describe('Staff detail routes', () => {
     patch.mockRejectedValue(apiError('PHONE_ALREADY_EXISTS', 'This phone is already in use.'));
     await render(detailUrl);
     await onceLoaded();
-    await actUi(() => button('Edit profile').click());
+    await actUi(() => button('Sửa hồ sơ').click());
     await editInput('phoneNumber', '0987654321');
-    await actUi(() => button('Save changes').click());
+    await actUi(() => button('Lưu thay đổi').click());
     await vi.waitFor(() =>
       expect(document.querySelector('[role="dialog"]')).toHaveTextContent(
         'This phone is already in use.',

@@ -15,7 +15,12 @@ const statusVariantMap: Record<AdminUserStatus, 'success' | 'warning' | 'danger'
 };
 
 export function UserStatusBadge({ status }: { status: AdminUserStatus }) {
-  return <Badge variant={statusVariantMap[status]}>{formatEnumLabel(status)}</Badge>;
+  return (
+    <Badge variant={statusVariantMap[status]}>
+      {{ ACTIVE: 'Hoạt động', INACTIVE: 'Ngừng hoạt động', LOCKED: 'Đã khóa' }[status] ??
+        formatEnumLabel(status)}
+    </Badge>
+  );
 }
 
 export function UserRoleBadge({ role }: { role: string }) {

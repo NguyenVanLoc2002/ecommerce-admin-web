@@ -3,9 +3,9 @@ import type { AssignableAdminUserRole } from './user.types';
 export type OverrideMode = 'INHERIT' | 'ALLOW' | 'DENY';
 
 export const overrideLabels: Record<OverrideMode, string> = {
-  INHERIT: 'Inherit',
-  ALLOW: 'Allow',
-  DENY: 'Deny',
+  INHERIT: 'Kế thừa',
+  ALLOW: 'Cho phép',
+  DENY: 'Từ chối',
 };
 
 export const GLOBAL_SCOPE = { type: 'GLOBAL', key: '' } as const;

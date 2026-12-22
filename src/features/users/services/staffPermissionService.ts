@@ -34,3 +34,28 @@ export const staffPermissionService = {
       },
     ),
 };
+
+export interface AssignmentView {
+  userId: string;
+  kind: 'STAFF_ACCESS' | 'ADMIN_DELEGATION';
+  warehouseIds: string[];
+  candidates?: { id: string; name: string }[];
+  version: string;
+}
+export interface AssignmentChange {
+  warehouseId: string;
+  assigned: boolean;
+  version: string;
+  reason: string;
+}
+export const warehouseAssignments = {
+  get: (id: string, signal: AbortSignal) =>
+    apiClient.get<AssignmentView>(`/admin/users/${encodeURIComponent(id)}/warehouse-assignments`, {
+      signal,
+    }),
+  set: (id: string, { warehouseId, ...body }: AssignmentChange) =>
+    apiClient.put<AssignmentView>(
+      `/admin/users/${encodeURIComponent(id)}/warehouse-assignments/${encodeURIComponent(warehouseId)}`,
+      body,
+    ),
+};

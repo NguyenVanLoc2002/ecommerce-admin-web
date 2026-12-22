@@ -1,4 +1,4 @@
-import { zodRequiredString, z } from '@/shared/lib/zod';
+import { z } from '@/shared/lib/zod';
 import {
   CARRIER_PROVIDER_TYPE_VALUES,
   CARRIER_STATUS_VALUES,
@@ -7,18 +7,18 @@ import {
 const optionalText = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Tối đa ${max} ký tự`)
     .optional()
     .transform((value) => value?.trim() || null);
 
 export const carrierSchema = z.object({
-  code: zodRequiredString('Code').max(50, 'Code must be at most 50 characters'),
-  name: zodRequiredString('Name').max(200, 'Name must be at most 200 characters'),
+  code: z.string().trim().min(1, 'Nhập mã đối tác').max(50, 'Mã đối tác tối đa 50 ký tự'),
+  name: z.string().trim().min(1, 'Nhập tên đối tác').max(200, 'Tên đối tác tối đa 200 ký tự'),
   providerType: z.enum(CARRIER_PROVIDER_TYPE_VALUES, {
-    required_error: 'Provider type is required',
+    required_error: 'Chọn loại đối tác',
   }),
   status: z.enum(CARRIER_STATUS_VALUES, {
-    required_error: 'Status is required',
+    required_error: 'Chọn trạng thái',
   }),
   logoUrl: optionalText(500),
   logoStorageKey: optionalText(500),

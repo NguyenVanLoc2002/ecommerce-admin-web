@@ -1,8 +1,18 @@
+import { CredentialField, type Mode } from '@/shared/components/integrations/CredentialField';
+import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { routes } from '@/constants/routes';
-import { CircleAlert, ExternalLink, RefreshCw, ShieldCheck, ShieldEllipsis, Webhook } from 'lucide-react';
+import {
+  CircleAlert,
+  ExternalLink,
+  RefreshCw,
+  ShieldCheck,
+  ShieldEllipsis,
+  Webhook,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
@@ -155,7 +165,7 @@ function SecretState({
           <p className="text-sm font-medium text-gray-800">{label}</p>
           {detail && <p className="mt-1 font-mono text-xs text-gray-500">{detail}</p>}
         </div>
-        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Saved' : 'Not saved'}</Badge>
+        <Badge variant={saved ? 'success' : 'default'}>{saved ? 'Đã lưu' : 'Chưa lưu'}</Badge>
       </div>
     </div>
   );
@@ -181,11 +191,7 @@ function ValueRow({
   );
 }
 
-function ResultPanel({
-  result,
-}: {
-  result: AhamoveConnectionTestResponse;
-}) {
+function ResultPanel({ result }: { result: AhamoveConnectionTestResponse }) {
   const presentation = getAhamoveConnectionResultPresentation(result);
   const missingQuoteFields = normalizeMissingQuoteFields(result.missingQuoteFields);
   const panelClassName = {
@@ -207,38 +213,48 @@ function ResultPanel({
       <p className="mt-3 text-sm text-gray-800">{result.message}</p>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Resolved base URL</p>
-          <p className="mt-1 break-all text-sm text-gray-800">{result.resolvedBaseUrl ?? 'Not resolved'}</p>
-        </div>
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Resolved phone</p>
-          <p className="mt-1 text-sm text-gray-800">{result.resolvedPhone ?? 'Not resolved'}</p>
-        </div>
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Quote readiness</p>
-          <p className="mt-1 text-sm text-gray-800">
-            {result.quoteReady === true
-              ? 'Ready'
-              : result.quoteReady === false
-                ? 'Not ready'
-                : 'Not reported'}
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            URL gốc đã xác định
+          </p>
+          <p className="mt-1 break-all text-sm text-gray-800">
+            {result.resolvedBaseUrl ?? 'Chưa xác định'}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Quote verification</p>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Điện thoại đã xác định
+          </p>
+          <p className="mt-1 text-sm text-gray-800">{result.resolvedPhone ?? 'Chưa xác định'}</p>
+        </div>
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Khả năng báo giá
+          </p>
+          <p className="mt-1 text-sm text-gray-800">
+            {result.quoteReady === true
+              ? 'Sẵn sàng'
+              : result.quoteReady === false
+                ? 'Chưa sẵn sàng'
+                : 'Chưa có thông tin'}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+            Xác minh báo giá
+          </p>
           <p className="mt-1 text-sm text-gray-800">
             {result.quoteVerified === true
-              ? 'Verified by live quote test'
+              ? 'Đã xác minh qua kiểm tra báo giá'
               : result.quoteReady === true
-                ? 'No quote verification in this response'
-                : 'Not verified'}
+                ? 'Phản hồi chưa xác minh báo giá'
+                : 'Chưa xác minh'}
           </p>
         </div>
       </div>
       {missingQuoteFields.length ? (
         <div className="mt-3 rounded-xl border border-warning-200 bg-white/70 px-4 py-3">
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-warning-800">
-            Missing quote fields
+            Trường báo giá còn thiếu
           </p>
           <p className="mt-1 text-sm text-warning-900">{missingQuoteFields.join(', ')}</p>
         </div>
@@ -272,17 +288,17 @@ function QuoteHealthIndicator({
 function getAhamoveLoadMessage(error: unknown) {
   if (error instanceof AppError) {
     if (error.code.includes('NOT_FOUND')) {
-      return 'Unable to load AhaMove settings. Check whether this carrier has an AhaMove provider mapping, then retry.';
+      return 'Không tải được cấu hình AhaMove. Kiểm tra liên kết với AhaMove rồi thử lại.';
     }
 
     if (error.code.includes('FORBIDDEN') || error.code.includes('ACCESS_DENIED')) {
-      return 'You do not have permission to manage integrations.';
+      return 'Bạn không có quyền quản lý tích hợp.';
     }
 
-    return 'Backend failed to load provider configuration.';
+    return 'Không tải được cấu hình đối tác.';
   }
 
-  return 'Backend failed to load provider configuration.';
+  return 'Không tải được cấu hình đối tác.';
 }
 
 export function AhamoveIntegrationDrawer({
@@ -291,6 +307,13 @@ export function AhamoveIntegrationDrawer({
   carrier,
   inline = false,
 }: AhamoveIntegrationDrawerProps) {
+  const { confirm } = useConfirmDialog();
+  const [modes, setModes] = useState<Record<string, Mode>>({});
+  const access = useStaffSessionPermissions({ refetchOnWindowFocus: true });
+  const canWrite =
+    access.isSuccess &&
+    access.data.active &&
+    access.data.permissions.some((g) => g.code === 'carrier.write' && g.allowed);
   const form = useForm<AhamoveIntegrationFormValues>({
     resolver: zodResolver(ahamoveIntegrationSchema),
     defaultValues: DEFAULT_FORM_VALUES,
@@ -301,7 +324,10 @@ export function AhamoveIntegrationDrawer({
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const initializedCarrierIdRef = useRef<string | null>(null);
 
-  const integrationQuery = useAhamoveIntegration(carrier?.id, open && carrier?.providerType === 'AHAMOVE');
+  const integrationQuery = useAhamoveIntegration(
+    carrier?.id,
+    open && carrier?.providerType === 'AHAMOVE',
+  );
   const webhookSetupQuery = useAhamoveWebhookSetup(
     carrier?.id,
     open && carrier?.providerType === 'AHAMOVE' && showSetupInstructions,
@@ -366,15 +392,41 @@ export function AhamoveIntegrationDrawer({
 
     clearErrors();
 
+    if (!canWrite || access.isFetching) return;
+    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa webhook' };
+    const fields = Object.keys(names) as Array<keyof typeof names>;
+    for (const key of fields)
+      if (modes[key] === 'replace' && !values[key]?.trim()) {
+        form.setError(key, { message: 'Nhập khóa mới hoặc chọn Giữ nguyên.' });
+        return;
+      }
+    if (
+      !(await confirm({
+        title: 'Xác nhận cấu hình vận chuyển',
+        description: fields
+          .map((key) => names[key] + ' — ' + (values[key] ? 'Thay thế' : 'Giữ nguyên'))
+          .join(' · '),
+        confirmLabel: 'Xác nhận lưu',
+      }))
+    )
+      return;
+    const current = await access.refetch();
+    if (
+      !current.isSuccess ||
+      !current.data.active ||
+      !current.data.permissions.some((g) => g.code === 'carrier.write' && g.allowed)
+    )
+      return;
     try {
       const savedIntegration = await updateAhamoveIntegration.mutateAsync({
         id: carrier.id,
         body: buildSavePayload(values),
       });
       form.reset(mapIntegrationToFormValues(savedIntegration));
+      setModes({});
       initializedCarrierIdRef.current = carrier.id;
       setTestResult(null);
-      toast.success('AhaMove configuration saved.');
+      toast.success('Đã lưu cấu hình AhaMove.');
     } catch (error) {
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
@@ -385,12 +437,12 @@ export function AhamoveIntegrationDrawer({
         }
 
         setError('root.server', {
-          message: getPhase3AdminErrorMessage(error, 'Failed to save AhaMove configuration.'),
+          message: getPhase3AdminErrorMessage(error, 'Không lưu được cấu hình AhaMove.'),
         });
         return;
       }
 
-      setError('root.server', { message: 'Failed to save AhaMove configuration.' });
+      setError('root.server', { message: 'Không lưu được cấu hình AhaMove.' });
     }
   });
 
@@ -412,12 +464,12 @@ export function AhamoveIntegrationDrawer({
         body: buildTestPayload(form.getValues(), integration),
       });
       setTestResult(result);
-      toast.success(result.success ? 'Connection test finished.' : 'Connection test failed.');
+      toast.success(result.success ? 'Đã kiểm tra kết nối.' : 'Kiểm tra kết nối thất bại.');
     } catch (error) {
       const message =
         error instanceof AppError
-          ? getPhase3AdminErrorMessage(error, 'Failed to test the AhaMove connection.')
-          : 'Failed to test the AhaMove connection.';
+          ? getPhase3AdminErrorMessage(error, 'Không kiểm tra được kết nối AhaMove.')
+          : 'Không kiểm tra được kết nối AhaMove.';
 
       setTestResult({
         success: false,
@@ -442,12 +494,12 @@ export function AhamoveIntegrationDrawer({
       setTokenResponse(nextToken);
       setTokenModalOpen(true);
       setShowSetupInstructions(true);
-      toast.success('Webhook token generated.');
+      toast.success('Đã tạo mã xác thực webhook.');
     } catch (error) {
       const message =
         error instanceof AppError
-          ? getPhase3AdminErrorMessage(error, 'Failed to generate a webhook token.')
-          : 'Failed to generate a webhook token.';
+          ? getPhase3AdminErrorMessage(error, 'Không tạo được mã xác thực webhook.')
+          : 'Không tạo được mã xác thực webhook.';
 
       toast.error(message);
     }
@@ -460,7 +512,7 @@ export function AhamoveIntegrationDrawer({
   const canManageIntegration = Boolean(carrier && integration);
   const requestClose = () => {
     if (isBusy) return;
-    if (isDirty && !window.confirm('Discard unsaved AhaMove configuration changes?')) return;
+    if (isDirty && !window.confirm('Bỏ thay đổi cấu hình AhaMove chưa lưu?')) return;
     onClose();
   };
 
@@ -469,21 +521,25 @@ export function AhamoveIntegrationDrawer({
       <Drawer
         open={open}
         onClose={requestClose}
-        title={carrier ? `Configure ${carrier.name}` : 'Configure AhaMove'}
-        description="Provider credentials, pickup source, and shipment defaults are saved together. Secrets remain write-only."
+        title={carrier ? `Cấu hình ${carrier.name}` : 'Cấu hình AhaMove'}
+        description="Thông tin xác thực, kho lấy hàng và mặc định vận chuyển được lưu cùng lúc. Không hiển thị lại khóa đã lưu."
         size="lg"
         inline={inline}
         footer={
           <>
             <Button variant="secondary" onClick={requestClose} disabled={isBusy}>
-              Close
+              Đóng
             </Button>
             <Button
               onClick={() => void handleSave()}
               isLoading={updateAhamoveIntegration.isPending}
-              disabled={!canManageIntegration || isBusy}
+              disabled={!canWrite || !canManageIntegration || isBusy || form.formState.isSubmitting}
             >
-              {updateAhamoveIntegration.isPending ? 'Saving…' : isDirty ? 'Save changes' : 'Saved'}
+              {updateAhamoveIntegration.isPending
+                ? 'Đang lưu…'
+                : isDirty
+                  ? 'Lưu thay đổi'
+                  : 'Đã lưu'}
             </Button>
           </>
         }
@@ -491,20 +547,28 @@ export function AhamoveIntegrationDrawer({
         {!carrier ? null : (
           <FormProvider {...form}>
             <div className="space-y-5">
-              <p role="status" aria-live="polite" className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600">
-                {updateAhamoveIntegration.isPending ? 'Saving provider settings…' : isDirty ? 'Unsaved changes. Save applies all editable configuration sections.' : 'Configuration is saved.'}
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-600"
+              >
+                {updateAhamoveIntegration.isPending
+                  ? 'Đang lưu cấu hình…'
+                  : isDirty
+                    ? 'Có thay đổi chưa lưu. Khi lưu, hệ thống sẽ áp dụng tất cả thay đổi.'
+                    : 'Đã lưu cấu hình.'}
               </p>
 
               {integrationQuery.isLoading && !integration ? (
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4 text-sm text-gray-600">
                   <Spinner size="sm" />
-                  Loading AhaMove integration settings...
+                  Đang tải cấu hình AhaMove…
                 </div>
               ) : null}
 
               {integrationQuery.isError && !integration ? (
                 <IntegrationErrorAlert
-                  title="Unable to load AhaMove settings."
+                  title="Không tải được cấu hình AhaMove."
                   message={getAhamoveLoadMessage(integrationQuery.error)}
                   onRetry={() => void integrationQuery.refetch()}
                 />
@@ -519,12 +583,14 @@ export function AhamoveIntegrationDrawer({
               <div className="rounded-2xl border border-gray-200 bg-slate-950 px-5 py-5 text-slate-100">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={carrier.status === 'ACTIVE' ? 'success' : 'default'} dot>
-                    Catalog {carrier.status === 'ACTIVE' ? 'active' : 'inactive'}
+                    Danh mục {carrier.status === 'ACTIVE' ? 'đang bật' : 'đang tắt'}
                   </Badge>
                   <Badge variant={integration?.enabled ? 'success' : 'warning'} dot>
-                    Config {integration?.enabled ? 'enabled' : 'disabled'}
+                    Cấu hình {integration?.enabled ? 'đang bật' : 'đang tắt'}
                   </Badge>
-                  <CarrierConnectionBadge status={integration?.connectionStatus ?? carrier.connectionStatus} />
+                  <CarrierConnectionBadge
+                    status={integration?.connectionStatus ?? carrier.connectionStatus}
+                  />
                   <QuoteHealthIndicator
                     quoteReady={integration?.quoteReady}
                     quoteVerified={integration?.quoteVerified}
@@ -534,73 +600,82 @@ export function AhamoveIntegrationDrawer({
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                      Catalog status
+                      Trạng thái danh mục
                     </p>
                     <p className="mt-1 text-sm text-slate-100">
-                      Controls whether staff can select this provider in the shipping catalog.
+                      Quyết định nhân viên có thể chọn đối tác khi tạo vận đơn hay không.
                     </p>
                   </div>
                   <div>
                     <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-400">
-                      Config enabled
+                      Bật cấu hình
                     </p>
                     <p className="mt-1 text-sm text-slate-100">
-                      Controls whether provider-backed shipment calls may use the saved AhaMove config.
+                      Cho phép dùng cấu hình AhaMove đã lưu khi gửi yêu cầu vận chuyển.
                     </p>
                   </div>
                 </div>
               </div>
 
               <Section
-                title="Provider credentials"
-                description="Secrets stay write-only. Leave any secret blank to keep the saved backend value."
+                title="Thông tin xác thực"
+                description="Hệ thống không hiển thị lại khóa đã lưu. Chọn Giữ nguyên nếu không cần thay khóa."
                 accent={<ShieldEllipsis className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-2">
-                  <SecretState label="API key" saved={integration?.hasApiKey ?? carrier.hasApiKey} />
-                  <SecretState label="Secret key" saved={integration?.hasSecretKey ?? carrier.hasSecretKey} />
                   <SecretState
-                    label="Webhook secret"
+                    label="Khóa API"
+                    saved={integration?.hasApiKey ?? carrier.hasApiKey}
+                  />
+                  <SecretState
+                    label="Khóa bí mật"
+                    saved={integration?.hasSecretKey ?? carrier.hasSecretKey}
+                  />
+                  <SecretState
+                    label="Khóa webhook"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
                     detail={integration?.maskedWebhookToken}
                   />
                 </div>
 
                 <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-                  Secret values are never returned by the backend. This form can only replace them.
+                  Chỉ có thể thay thế khóa. Không hiển thị lại giá trị đã lưu.
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
+                  <CredentialField
                     name="apiKey"
-                    label="API key"
-                    type="password"
-                    placeholder="Leave blank to keep the saved key"
-                    disabled={isBusy}
+                    label="Khóa API"
+                    mode={modes.apiKey ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, apiKey: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
-                  <FormField
+                  <CredentialField
                     name="secretKey"
-                    label="Secret key"
-                    type="password"
-                    placeholder="Leave blank to keep the saved secret"
-                    disabled={isBusy}
+                    label="Khóa bí mật"
+                    mode={modes.secretKey ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, secretKey: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
+                  <CredentialField
                     name="webhookSecret"
-                    label="Webhook secret"
-                    type="password"
-                    placeholder="Leave blank to keep the saved webhook secret"
-                    disabled={isBusy}
+                    label="Khóa webhook"
+                    mode={modes.webhookSecret ?? 'keep'}
+                    change={(mode) => setModes((prev) => ({ ...prev, webhookSecret: mode }))}
+                    canClear={false}
+                    disabled={!canWrite || isBusy}
                   />
                   <FormField
                     name="baseUrl"
-                    label="Base URL"
+                    label="URL gốc"
                     placeholder="https://partner-apistg.ahamove.com"
                     disabled={isBusy}
-                    hint="Use the exact AhaMove API base URL configured for this environment."
+                    hint="Nhập URL gốc API AhaMove cho môi trường này."
                   />
                 </div>
 
@@ -610,16 +685,16 @@ export function AhamoveIntegrationDrawer({
                   render={({ field }) => (
                     <div className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">Enable AhaMove shipments</p>
+                        <p className="text-sm font-medium text-gray-900">Bật giao hàng AhaMove</p>
                         <p className="mt-1 text-sm text-gray-500">
-                          Disable this if the catalog entry should remain visible while provider-backed calls stay off.
+                          Tắt để giữ đối tác trong danh mục và ngừng gửi yêu cầu đến hãng.
                         </p>
                       </div>
                       <Toggle
                         checked={field.value}
                         onChange={field.onChange}
                         disabled={isBusy}
-                        label={field.value ? 'Enabled' : 'Disabled'}
+                        label={field.value ? 'Đang bật' : 'Đang tắt'}
                       />
                     </div>
                   )}
@@ -627,52 +702,65 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Managed pickup warehouse"
-                description="Select the active warehouse that owns the pickup profile used for AhaMove quotes and shipments."
+                title="Kho lấy hàng"
+                description="Chọn kho đang hoạt động để lấy hàng và báo giá AhaMove."
                 accent={<ShieldCheck className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 {warehouseOptionsQuery.isError ? (
                   <IntegrationErrorAlert
-                    title="Unable to load active warehouses."
-                    message="Retry before selecting the managed pickup source."
+                    title="Không tải được kho đang hoạt động."
+                    message="Thử lại trước khi chọn kho lấy hàng."
                     onRetry={() => void warehouseOptionsQuery.refetch()}
                   />
                 ) : (
                   <FormSelect
                     name="pickupWarehouseId"
-                    label="Pickup warehouse"
-                    placeholder={warehouseOptionsQuery.isLoading ? 'Loading warehouses...' : 'Select an active warehouse'}
+                    label="Kho lấy hàng"
+                    placeholder={
+                      warehouseOptionsQuery.isLoading ? 'Đang tải kho…' : 'Chọn kho đang hoạt động'
+                    }
                     options={pickupWarehouseOptions}
                     disabled={isBusy || warehouseOptionsQuery.isLoading}
-                    hint="The warehouse must have address, contact name, contact phone, latitude, and longitude."
+                    hint="Kho cần có địa chỉ, tên và số điện thoại người liên hệ, vĩ độ và kinh độ."
                   />
                 )}
                 {missingQuoteFields.includes('pickupWarehouse') ? (
                   <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
-                    The saved pickup warehouse is inactive, unavailable, or missing an address, contact, or verified pin. AhaMove quotes and booking are unavailable.
+                    Kho lấy hàng đã lưu không hoạt động, không khả dụng hoặc thiếu địa chỉ, liên hệ
+                    hay tọa độ đã xác minh. Chưa thể báo giá hoặc đặt giao hàng AhaMove.
                     {integration?.pickupWarehouseId && (
-                      <> <a className="font-medium underline" href={routes.warehouses.edit(integration.pickupWarehouseId)} target="_blank" rel="noreferrer">Review warehouse pickup</a></>
+                      <>
+                        {' '}
+                        <a
+                          className="font-medium underline"
+                          href={routes.warehouses.edit(integration.pickupWarehouseId)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Kiểm tra kho lấy hàng
+                        </a>
+                      </>
                     )}
                   </div>
                 ) : null}
               </Section>
 
               <Section
-                title="AhaMove account"
-                description="Account details used for AhaMove authentication and connection checks."
+                title="Tài khoản AhaMove"
+                description="Thông tin dùng để xác thực và kiểm tra kết nối AhaMove."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
                 <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     name="phone"
-                    label="Account phone"
+                    label="Điện thoại tài khoản"
                     placeholder="84338710667"
                     disabled={isBusy}
-                    hint="Provider account phone used when AhaMove mints a bearer token."
+                    hint="Số điện thoại tài khoản dùng để xác thực với AhaMove."
                   />
                   <FormField
                     name="brandName"
-                    label="Brand name"
+                    label="Tên thương hiệu"
                     placeholder="Locen Studio"
                     disabled={isBusy}
                   />
@@ -680,48 +768,58 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Shipment defaults"
-                description="Defaults sent with AhaMove shipment and quote requests."
+                title="Mặc định vận chuyển"
+                description="Giá trị mặc định khi tạo vận đơn và yêu cầu báo giá AhaMove."
                 accent={<CircleAlert className="mt-1 h-4 w-4 text-warning-600" />}
               >
                 <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     name="defaultServiceCode"
-                    label="Default service code"
-                    placeholder="BIKE"
+                    label="Mã dịch vụ mặc định"
+                    placeholder="Ví dụ BIKE"
                     disabled={isBusy}
-                    hint="Required when AhaMove shipments are enabled."
+                    hint="Bắt buộc khi bật giao hàng AhaMove."
                   />
                   <FormField
                     name="defaultPaymentMethod"
-                    label="Default payment method"
-                    placeholder="CASH"
+                    label="Phương thức thanh toán mặc định"
+                    placeholder="Ví dụ CASH"
                     disabled={isBusy}
                   />
                 </div>
               </Section>
 
               <Section
-                title="Connection health"
-                description="Run a safe token-mint test against the saved config, or include current edits for API key, base URL, and account phone."
+                title="Trạng thái kết nối"
+                description="Kiểm tra kết nối bằng cấu hình đã lưu hoặc dùng khóa API, URL gốc và số điện thoại vừa nhập."
                 accent={<RefreshCw className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-3">
                   <ValueRow
-                    label="Connection status"
-                    value={<CarrierConnectionBadge status={integration?.connectionStatus ?? carrier.connectionStatus} />}
-                  />
-                  <ValueRow
-                    label="Last health check"
+                    label="Trạng thái kết nối"
                     value={
-                      integration?.lastHealthCheckAt || carrier.lastHealthCheckAt
-                        ? formatDateTime(integration?.lastHealthCheckAt ?? carrier.lastHealthCheckAt ?? '')
-                        : 'Not checked yet'
+                      <CarrierConnectionBadge
+                        status={integration?.connectionStatus ?? carrier.connectionStatus}
+                      />
                     }
                   />
                   <ValueRow
-                    label="Resolved error"
-                    value={integration?.lastHealthCheckError ?? carrier.lastHealthCheckError ?? 'No recent error'}
+                    label="Lần kiểm tra gần nhất"
+                    value={
+                      integration?.lastHealthCheckAt || carrier.lastHealthCheckAt
+                        ? formatDateTime(
+                            integration?.lastHealthCheckAt ?? carrier.lastHealthCheckAt ?? '',
+                          )
+                        : 'Chưa kiểm tra'
+                    }
+                  />
+                  <ValueRow
+                    label="Lỗi ghi nhận"
+                    value={
+                      integration?.lastHealthCheckError ??
+                      carrier.lastHealthCheckError ??
+                      'Chưa ghi nhận lỗi'
+                    }
                   />
                 </div>
 
@@ -736,7 +834,7 @@ export function AhamoveIntegrationDrawer({
                   <p className="mt-2 text-sm text-gray-700">{quoteHealth.helper}</p>
                   {missingQuoteFields.length ? (
                     <p className="mt-2 text-sm text-warning-800">
-                      Missing quote fields: {formatMissingQuoteFields(missingQuoteFields)}
+                      Trường báo giá còn thiếu: {formatMissingQuoteFields(missingQuoteFields)}
                     </p>
                   ) : null}
                 </div>
@@ -750,10 +848,10 @@ export function AhamoveIntegrationDrawer({
                     disabled={!canManageIntegration}
                     leftIcon={<RefreshCw className="h-4 w-4" />}
                   >
-                    Test connection
+                    Kiểm tra kết nối
                   </Button>
                   <p className="text-sm text-gray-500">
-                    Blank secret fields keep using the current saved credentials for the test.
+                    Nếu để trống, hệ thống dùng khóa đã lưu khi kiểm tra.
                   </p>
                 </div>
 
@@ -761,18 +859,18 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Webhook setup"
-                description="Generate the partner token and copy the exact setup values the AhaMove portal expects."
+                title="Thiết lập webhook"
+                description="Tạo mã xác thực đối tác và sao chép cấu hình cho AhaMove."
                 accent={<Webhook className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-2">
                   <SecretState
-                    label="Webhook token"
+                    label="Mã xác thực webhook"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
                     detail={integration?.maskedWebhookToken}
                   />
                   <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800">
-                    The webhook token must match the value configured in the AhaMove partner portal.
+                    Mã xác thực webhook phải trùng với giá trị tại cổng đối tác AhaMove.
                   </div>
                 </div>
 
@@ -784,7 +882,7 @@ export function AhamoveIntegrationDrawer({
                     isLoading={generateWebhookToken.isPending}
                     disabled={!canManageIntegration}
                   >
-                    Generate token
+                    Tạo mã xác thực
                   </Button>
                   <Button
                     type="button"
@@ -792,20 +890,20 @@ export function AhamoveIntegrationDrawer({
                     onClick={() => setShowSetupInstructions((current) => !current)}
                     disabled={!canManageIntegration}
                   >
-                    {showSetupInstructions ? 'Hide setup instructions' : 'View setup instructions'}
+                    {showSetupInstructions ? 'Ẩn hướng dẫn cấu hình' : 'Xem hướng dẫn cấu hình'}
                   </Button>
                 </div>
 
                 {showSetupInstructions && webhookSetupQuery.isLoading && (
                   <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4 text-sm text-gray-600">
                     <Spinner size="sm" />
-                    Loading webhook setup instructions...
+                    Đang tải hướng dẫn cấu hình webhook…
                   </div>
                 )}
 
                 {showSetupInstructions && webhookSetupQuery.isError && (
                   <IntegrationErrorAlert
-                    title="Unable to load webhook setup."
+                    title="Không tải được cấu hình webhook."
                     message={getAhamoveLoadMessage(webhookSetupQuery.error)}
                     onRetry={() => void webhookSetupQuery.refetch()}
                   />
@@ -814,20 +912,25 @@ export function AhamoveIntegrationDrawer({
                 {showSetupInstructions && webhookSetupQuery.data && (
                   <div className="space-y-3">
                     <ValueRow
-                      label="Webhook URL"
+                      label="URL webhook"
                       value={webhookSetupQuery.data.webhookUrl}
-                      action={<CopyValueButton value={webhookSetupQuery.data.webhookUrl} label="Copy URL" />}
+                      action={
+                        <CopyValueButton
+                          value={webhookSetupQuery.data.webhookUrl}
+                          label="Sao chép URL"
+                        />
+                      }
                     />
-                    <ValueRow label="Auth header" value={webhookSetupQuery.data.authHeader} />
+                    <ValueRow label="Tiêu đề xác thực" value={webhookSetupQuery.data.authHeader} />
                     {webhookSetupQuery.data.authScheme && (
-                      <ValueRow label="Auth scheme" value={webhookSetupQuery.data.authScheme} />
+                      <ValueRow label="Kiểu xác thực" value={webhookSetupQuery.data.authScheme} />
                     )}
                     <ValueRow
-                      label="Masked token"
-                      value={webhookSetupQuery.data.maskedWebhookToken ?? 'No token saved'}
+                      label="Mã xác thực đã che"
+                      value={webhookSetupQuery.data.maskedWebhookToken ?? 'Chưa lưu mã xác thực'}
                       action={
                         rawWebhookToken ? (
-                          <CopyValueButton value={rawWebhookToken} label="Copy token" />
+                          <CopyValueButton value={rawWebhookToken} label="Sao chép mã" />
                         ) : undefined
                       }
                     />
@@ -835,7 +938,7 @@ export function AhamoveIntegrationDrawer({
                     <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-4">
                       <div className="flex items-center gap-2 text-sm font-medium text-gray-800">
                         <ExternalLink className="h-4 w-4 text-gray-400" />
-                        Setup checklist
+                        Các bước cấu hình
                       </div>
                       <ol className="mt-3 space-y-2 text-sm text-gray-600">
                         {webhookSetupQuery.data.instructions.map((instruction, index) => (
@@ -859,30 +962,38 @@ export function AhamoveIntegrationDrawer({
       <Modal
         open={tokenModalOpen}
         onClose={() => setTokenModalOpen(false)}
-        title="Webhook token generated"
-        description="Copy this token now. The backend will not return the raw value again."
+        title="Đã tạo mã xác thực webhook"
+        description="Sao chép mã ngay. Hệ thống chỉ hiển thị giá trị đầy đủ một lần."
         size="lg"
         footer={
           <>
-            {rawWebhookToken && <CopyValueButton value={rawWebhookToken} label="Copy token" />}
-            <Button onClick={() => setTokenModalOpen(false)}>Close</Button>
+            {rawWebhookToken && <CopyValueButton value={rawWebhookToken} label="Sao chép mã" />}
+            <Button onClick={() => setTokenModalOpen(false)}>Đóng</Button>
           </>
         }
       >
         <div className="space-y-4">
           <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-4 text-sm text-warning-800">
-            The raw webhook token is shown exactly once in this modal. Close the drawer or refresh the page and only the masked version will remain.
+            Sau khi đóng hoặc tải lại trang, bạn chỉ có thể xem mã đã che.
           </div>
 
           <div className="rounded-xl border border-gray-200 px-4 py-4">
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">Raw token</p>
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
+              Mã xác thực đầy đủ
+            </p>
             <p className="mt-2 break-all font-mono text-sm text-gray-900">{rawWebhookToken}</p>
           </div>
 
           {tokenResponse && (
             <div className="grid gap-3 md:grid-cols-2">
-              <ValueRow label="Masked token" value={tokenResponse.maskedToken ?? 'Not available'} />
-              <ValueRow label="Generated at" value={formatDateTimeSeconds(tokenResponse.generatedAt)} />
+              <ValueRow
+                label="Mã xác thực đã che"
+                value={tokenResponse.maskedToken ?? 'Chưa có dữ liệu'}
+              />
+              <ValueRow
+                label="Thời điểm tạo"
+                value={formatDateTimeSeconds(tokenResponse.generatedAt)}
+              />
             </div>
           )}
         </div>

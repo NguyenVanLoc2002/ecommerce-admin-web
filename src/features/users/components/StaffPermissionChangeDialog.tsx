@@ -26,7 +26,7 @@ import { PermissionResult, PermissionSource } from './StaffPermissionDecision';
 
 const schema = z.object({
   roles: z.array(z.enum(ASSIGNABLE_ROLE_VALUES)),
-  reason: z.string().trim().min(1, 'Enter a reason.').max(500, 'Use 500 characters or fewer.'),
+  reason: z.string().trim().min(1, 'Nhập lý do.').max(500, 'Nhập tối đa 500 ký tự.'),
 });
 
 export type PermissionChange =
@@ -79,7 +79,7 @@ export function StaffPermissionChangeDialog({
       setConflict(true);
     } else if (error instanceof AppError && error.code === 'FORBIDDEN') {
       setForbidden(true);
-      setError('root', { message: error.message || 'The server denied this change.' });
+      setError('root', { message: error.message || 'Máy chủ từ chối thay đổi này.' });
     } else if (
       error instanceof AppError &&
       error.fieldErrors?.some(({ field }) => field === 'reason')
@@ -90,7 +90,7 @@ export function StaffPermissionChangeDialog({
     } else {
       setError('root', {
         message:
-          error instanceof AppError ? error.message : 'Unable to process the change. Try again.',
+          error instanceof AppError ? error.message : 'Không thể xử lý thay đổi. Vui lòng thử lại.',
       });
     }
   }
@@ -101,14 +101,14 @@ export function StaffPermissionChangeDialog({
     const roles = getValues('roles');
     if (change.kind === 'roles') {
       if (!roles.length) {
-        setError('roles', { message: 'Select at least one role.' });
+        setError('roles', { message: 'Chọn ít nhất một vai trò.' });
         return;
       }
       if (
         roles.length === currentRoles.length &&
         roles.every((role) => currentRoles.includes(role))
       ) {
-        setError('roles', { message: 'Select a different set of roles.' });
+        setError('roles', { message: 'Chọn tổ hợp vai trò khác.' });
         return;
       }
     }
@@ -152,7 +152,7 @@ export function StaffPermissionChangeDialog({
         await save.mutateAsync({ roles, reason, permissionVersion: preview.result.version });
       }
       toast.success(
-        change.kind === 'override' ? 'Permission override updated.' : 'Staff roles updated.',
+        change.kind === 'override' ? 'Đã cập nhật ghi đè quyền.' : 'Đã cập nhật vai trò nhân viên.',
       );
       onClose();
     } catch (error) {
@@ -171,10 +171,10 @@ export function StaffPermissionChangeDialog({
       open
       title={
         change.kind === 'override'
-          ? 'Review permission override'
+          ? 'Xem lại ghi đè quyền'
           : choosingRoles
-            ? 'Edit staff roles'
-            : 'Review role changes'
+            ? 'Sửa vai trò nhân viên'
+            : 'Xem lại thay đổi vai trò'
       }
       onClose={close}
       closeOnBackdropClick={false}
@@ -182,17 +182,17 @@ export function StaffPermissionChangeDialog({
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={busy}>
-            Cancel
+            Hủy
           </Button>
           {conflict || forbidden ? (
-            <Button onClick={() => void onReload()}>Reload permissions</Button>
+            <Button onClick={() => void onReload()}>Tải lại quyền</Button>
           ) : (
             <Button type="submit" form={formId} isLoading={busy}>
               {preview
-                ? 'Save changes'
+                ? 'Lưu thay đổi'
                 : choosingRoles
-                  ? 'Preview role changes'
-                  : 'Preview override'}
+                  ? 'Xem trước thay đổi vai trò'
+                  : 'Xem trước ghi đè'}
             </Button>
           )}
         </>
@@ -213,7 +213,7 @@ export function StaffPermissionChangeDialog({
             name="roles"
             render={({ field }) => (
               <fieldset className="space-y-2" disabled={busy || conflict || forbidden}>
-                <legend className="mb-2 text-sm font-medium text-gray-700">System roles</legend>
+                <legend className="mb-2 text-sm font-medium text-gray-700">Vai trò hệ thống</legend>
                 {ASSIGNABLE_ROLE_VALUES.map((role) => (
                   <Checkbox
                     key={role}
@@ -243,7 +243,7 @@ export function StaffPermissionChangeDialog({
           <div className="space-y-2 text-sm text-gray-700">
             <p className="break-all font-semibold">{change.row.code}</p>
             <p>
-              Override: {overrideLabels[change.row.override ?? 'INHERIT']} →{' '}
+              Ghi đè: {overrideLabels[change.row.override ?? 'INHERIT']} →{' '}
               {overrideLabels[change.mode]}
             </p>
           </div>
@@ -253,7 +253,7 @@ export function StaffPermissionChangeDialog({
             <PermissionDiff changes={[preview.result]} />
             {preview.result.after.reviewRequired && (
               <p className="rounded-md bg-warning-50 p-3 text-warning-800">
-                Review required for this override.
+                Cần xem xét ghi đè này.
               </p>
             )}
           </div>
@@ -261,7 +261,7 @@ export function StaffPermissionChangeDialog({
         {preview && (
           <div className="space-y-1.5">
             <label htmlFor={reasonId} className="text-sm font-medium text-gray-700">
-              Reason
+              Lý do
             </label>
             <Textarea
               {...register('reason')}
@@ -284,7 +284,7 @@ export function StaffPermissionChangeDialog({
         {(errors.roles?.message || errors.root?.message || conflict) && (
           <p role="alert" className="text-sm text-danger-700">
             {conflict
-              ? 'Permissions changed since you opened this editor. Reload and review the latest permissions before trying again.'
+              ? 'Phân quyền đã thay đổi. Tải lại và xem quyền mới trước khi thử lại.'
               : (errors.roles?.message ?? errors.root?.message)}
           </p>
         )}
@@ -310,7 +310,7 @@ function RolePreview({
       </p>
       {preview.reviewRequired.length > 0 && (
         <div className="rounded-md bg-warning-50 p-3 text-warning-800">
-          <h3 className="font-medium">Overrides to review</h3>
+          <h3 className="font-medium">Ghi đè cần xem xét</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {preview.reviewRequired.map((code) => (
               <li key={code} className="break-all">
@@ -326,20 +326,20 @@ function RolePreview({
 }
 
 function PermissionDiff({ changes }: { changes: StaffRolePreview['changes'] }) {
-  if (!changes.length) return <p>No permission changes in this preview.</p>;
+  if (!changes.length) return <p>Bản xem trước chưa có thay đổi quyền.</p>;
   return (
     <div className="overflow-x-auto rounded-md border border-gray-200">
-      <table className="w-full text-left" aria-label="Permission changes">
+      <table className="w-full text-left" aria-label="Thay đổi quyền">
         <thead className="bg-gray-50">
           <tr>
             <th scope="col" className="p-2 font-medium">
-              Permission
+              Quyền
             </th>
             <th scope="col" className="p-2 font-medium">
-              Before
+              Trước
             </th>
             <th scope="col" className="p-2 font-medium">
-              After
+              Sau
             </th>
           </tr>
         </thead>
@@ -354,7 +354,7 @@ function PermissionDiff({ changes }: { changes: StaffRolePreview['changes'] }) {
                   <PermissionResult allowed={row.allowed} />
                   <PermissionSource decision={row} />
                   <p className="text-xs text-gray-500">
-                    Override: {overrideLabels[row.override ?? 'INHERIT']}
+                    Ghi đè: {overrideLabels[row.override ?? 'INHERIT']}
                   </p>
                 </td>
               ))}

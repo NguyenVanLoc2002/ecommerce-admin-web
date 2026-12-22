@@ -12,13 +12,13 @@ function getCarrierConnectionPresentation(status: string | null | undefined): {
 } {
   switch (normalizeStatus(status)) {
     case 'CONNECTED':
-      return { label: 'Connected', variant: 'success' };
+      return { label: 'Đã kết nối', variant: 'success' };
     case 'FAILED':
-      return { label: 'Failed', variant: 'danger' };
+      return { label: 'Thất bại', variant: 'danger' };
     case 'NOT_CONFIGURED':
-      return { label: 'Not configured', variant: 'default' };
+      return { label: 'Chưa cấu hình', variant: 'default' };
     default:
-      return { label: 'Not checked', variant: 'default' };
+      return { label: 'Chưa kiểm tra', variant: 'default' };
   }
 }
 

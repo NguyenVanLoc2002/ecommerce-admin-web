@@ -1,3 +1,4 @@
+import { WarehouseAssignments } from './WarehouseAssignments';
 import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
@@ -26,8 +27,12 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
   const headingId = useId();
   const queryClient = useQueryClient();
   const permissions = useStaffPermissions(userId);
-  const session = useStaffSessionPermissions();
+  const session = useStaffSessionPermissions({
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
+  });
   const tokenRole = useAuthStore((state) => state.role);
+  const [filters, setFilters] = useState({ code: '', group: '', source: '', access: '' });
   const [onlyOverrides, setOnlyOverrides] = useState(false);
   const [change, setChange] = useState<{ draft: PermissionChange; snapshot: StaffPermissions }>();
   const current = permissions.data;
@@ -53,25 +58,41 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
       <ErrorCard
         message={
           forbidden
-            ? 'You do not have permission to view these staff permissions.'
-            : 'Unable to load staff permissions.'
+            ? 'Bạn không có quyền xem phân quyền của nhân viên này.'
+            : 'Không thể tải phân quyền nhân viên.'
         }
         onRetry={() => void permissions.refetch()}
       />
     );
   }
   if (permissions.isPending || (permissions.isFetching && !permissions.isFetchedAfterMount)) {
-    return <p role="status">Loading staff permissions…</p>;
+    return <p role="status">Đang tải quyền nhân viên…</p>;
   }
 
-  const rows = permissions.data.permissions.filter((row) => !onlyOverrides || row.override != null);
+  const decisions = permissions.data.permissions;
+  const rows = decisions.filter(
+    (row) =>
+      (!onlyOverrides || row.override != null) &&
+      row.code.toLowerCase().includes(filters.code.trim().toLowerCase()) &&
+      (!filters.group || row.code.split('.')[0] === filters.group) &&
+      (!filters.source || row.source === filters.source) &&
+      (!filters.access || String(row.allowed) === filters.access),
+  );
+  const allowed = (permission: string) =>
+    session.data?.permissions.some((item) => item.code === permission && item.allowed);
+  const manage =
+    canEditOverrides &&
+    permissions.data.active &&
+    allowed('warehouse.assignments.manage') &&
+    (permissions.data.roles.includes('STAFF') ||
+      (tokenRole === 'SUPER_ADMIN' && permissions.data.roles.includes('ADMIN')));
 
   return (
     <section className="space-y-5" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={headingId} className="text-base font-semibold text-gray-900">
-            Assigned roles
+            Vai trò đã gán
           </h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {permissions.data.roles.map((role) => (
@@ -88,48 +109,98 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
             disabled={refreshing}
             onClick={() => setChange({ draft: { kind: 'roles' }, snapshot: permissions.data })}
           >
-            Edit roles
+            Sửa vai trò
           </Button>
         )}
       </div>
+      {manage && session.data ? (
+        <WarehouseAssignments
+          key={session.data.userId + '-' + userId}
+          actor={session.data.userId}
+          id={userId}
+        />
+      ) : (
+        <section className="rounded-xl border bg-white p-4">
+          <h3 className="font-semibold">Phân công kho</h3>
+          <p className="text-sm text-gray-600">Không có quyền phân công kho cho tài khoản này.</p>
+        </section>
+      )}
       {session.isError && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700" role="status">
-          Unable to verify your editing access.
+          Không xác minh được quyền chỉnh sửa.
           <Button size="sm" variant="secondary" onClick={() => void session.refetch()}>
-            Retry
+            Thử lại
           </Button>
         </div>
       )}
       <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-900">Global permissions</h3>
-          <Checkbox label="Overrides only" checked={onlyOverrides} onChange={setOnlyOverrides} />
+          <h3 className="text-sm font-semibold text-gray-900">Quyền toàn cục (GLOBAL)</h3>
+          <Checkbox label="Chỉ hiện ghi đè" checked={onlyOverrides} onChange={setOnlyOverrides} />
+        </div>
+        <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            className="min-w-0 rounded-lg border p-2"
+            aria-label="Mã quyền"
+            placeholder="Mã quyền"
+            value={filters.code}
+            onChange={(e) => setFilters({ ...filters, code: e.target.value })}
+          />
+          {(['group', 'source', 'access'] as const).map((key) => {
+            const title = { group: 'Nhóm', source: 'Nguồn', access: 'Hiệu lực' }[key];
+            const options =
+              key === 'access'
+                ? ['true', 'false']
+                : [
+                    ...new Set(
+                      decisions.map((row) =>
+                        key === 'group' ? row.code.split('.')[0] : row.source,
+                      ),
+                    ),
+                  ].sort();
+            return (
+              <select
+                key={key}
+                className="min-w-0 rounded-lg border p-2"
+                aria-label={title}
+                value={filters[key]}
+                onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
+              >
+                <option value="">{title}</option>
+                {options.map((value) => (
+                  <option key={value} value={value}>
+                    {value === 'true' ? 'Cho phép' : value === 'false' ? 'Từ chối' : value}
+                  </option>
+                ))}
+              </select>
+            );
+          })}
         </div>
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-gray-600">
             {onlyOverrides
-              ? 'This account has no global permission overrides.'
-              : 'No global permissions are available.'}
+              ? 'Tài khoản này chưa có ghi đè quyền toàn cục.'
+              : 'Không có quyền GLOBAL phù hợp.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table
               className="w-full text-left text-sm text-gray-700"
-              aria-label="Global permissions"
+              aria-label="Quyền toàn cục (GLOBAL)"
             >
               <thead className="bg-gray-50">
                 <tr>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Permission
+                    Quyền
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Source
+                    Nguồn
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Override
+                    Ghi đè
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Effective access
+                    Hiệu lực
                   </th>
                 </tr>
               </thead>
@@ -145,7 +216,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                       >
                         {row.code}
                         {row.reviewRequired && (
-                          <p className="mt-1 font-medium text-warning-700">Review required</p>
+                          <p className="mt-1 font-medium text-warning-700">Cần xem lại</p>
                         )}
                       </th>
                       <td className="px-4 py-3">
@@ -154,7 +225,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                       <td className="px-4 py-3">
                         {canEditOverrides && (!limited || row.override) ? (
                           <Select
-                            aria-label={`Override for ${row.code}`}
+                            aria-label={`Ghi đè quyền ${row.code}`}
                             disabled={refreshing}
                             value={mode}
                             options={overrideModes.map((value) => ({

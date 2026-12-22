@@ -1,18 +1,26 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { carrierService } from '@/features/carriers/services/carrierService';
 import { useWarehouseOptions } from '@/features/inventory/hooks/useWarehouseOptions';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
+import { formatDate } from '@/shared/utils/formatDate';
+import { Modal } from '@/shared/components/ui/Modal';
 import { AppError } from '@/shared/types/api.types';
 import { deliveryRuleService, type DeliveryRoute, type DeliveryRule, type DeliveryTerms } from './deliveryRuleService';
 
 const key = ['delivery-estimate-rules'];
 const field = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm';
 const dateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'medium', timeStyle: 'short' });
-const errorText = (error: unknown) => error instanceof AppError && error.code !== 'FORBIDDEN'
-  ? error.message : 'Không truy cập được cấu hình tuyến. Kiểm tra quyền hoặc thử lại.';
+const errorText = (error: unknown) => {
+  if (error instanceof AppError) {
+    return error.code === 'FORBIDDEN'
+      ? 'Tài khoản này chưa được phép truy cập cấu hình tuyến giao hàng.'
+      : error.message;
+  }
+  return 'Không tải hoặc lưu được cấu hình tuyến giao hàng.';
+};
 
 function PageButtons({ page, hasNext, update }: { page: number; hasNext?: boolean; update: (page: number) => void }) {
   return (
@@ -149,8 +157,8 @@ function RulePreview({ route }: { route: DeliveryRoute }) {
       preview.mutate(String(new FormData(event.currentTarget).get('date')));
     }}>
       <h2 className="font-semibold">Kiểm tra tuyến tại một ngày</h2>
-      <div className="flex max-w-md items-end gap-2">
-        <label className="flex-1 space-y-1 text-sm">Ngày kiểm tra<input className={field} name="date" type="date" required /></label>
+      <div className="flex max-w-md flex-wrap items-end gap-2">
+        <label className="min-w-[10rem] flex-1 space-y-1 text-sm">Ngày kiểm tra<input className={field} name="date" type="date" required /></label>
         <Button type="submit" variant="secondary" isLoading={preview.isPending}>Tính thử</Button>
       </div>
       {preview.isSuccess ? <p role="status" className="text-sm">{preview.data.estimate
@@ -182,15 +190,33 @@ function RuleHistory({ id }: { id: string }) {
 export function DeliveryRulePage() {
   const [carrier, setCarrier] = useState('');
   const [page, setPage] = useState(0);
-  const [selected, select] = useState<DeliveryRule>();
+  const [editor, setEditor] = useState<DeliveryRule | 'new'>();
+  const selected = editor === 'new' ? undefined : editor;
+  const editorRegion = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (editor === 'new') editorRegion.current?.focus();
+  }, [editor]);
   const [notice, setNotice] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
   const client = useQueryClient();
   const carriers = useQuery({
-    queryKey: [...key, 'carriers'], queryFn: () => carrierService.getList({ page: 0, size: 100, sort: 'name,asc' }),
+    queryKey: [...key, 'carriers'],
+    queryFn: () => carrierService.getList({ page: 0, size: 100, sort: 'name,asc' }),
   });
-  const list = useQuery({ queryKey: [...key, 'list', carrier, page], queryFn: () => deliveryRuleService.list(carrier, page), enabled: Boolean(carrier), retry: false });
+  const list = useQuery({
+    queryKey: [...key, 'list', carrier, page],
+    queryFn: () => deliveryRuleService.list(carrier, page),
+    enabled: Boolean(carrier),
+    retry: false,
+  });
+  const warehouses = useWarehouseOptions(list.isSuccess);
+  const calendars = useQuery({
+    queryKey: [...key, 'calendars'],
+    queryFn: deliveryRuleService.calendars,
+    enabled: list.isSuccess,
+  });
   const onSaved = (rule: DeliveryRule) => {
-    select(rule);
+    setEditor(rule);
     setNotice('Đã lưu tuyến giao hàng.');
     void client.invalidateQueries({ queryKey: [...key, 'list'] });
     void client.invalidateQueries({ queryKey: [...key, 'history', rule.id] });
@@ -198,45 +224,207 @@ export function DeliveryRulePage() {
   return (
     <AdminLayout>
       <div className="space-y-5">
-        <PageHeader title="Tuyến dự kiến giao hàng" actions={list.isSuccess
-          ? <Button type="button" onClick={() => { select(undefined); setNotice(''); }}>Thêm tuyến</Button> : undefined} />
-        <label className="block max-w-sm space-y-1 text-sm">Đơn vị vận chuyển
-          <select className={field} value={carrier} onChange={(event) => {
-            setCarrier(event.target.value); select(undefined); setPage(0); setNotice('');
-          }}>
+        <PageHeader
+          title="Tuyến dự kiến giao hàng"
+          actions={
+            list.isSuccess ? (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>
+                  Xem thử
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setEditor('new');
+                    setNotice('');
+                  }}
+                >
+                  Thêm tuyến
+                </Button>
+              </div>
+            ) : undefined
+          }
+        />
+        <Modal
+          open={previewOpen && list.isSuccess}
+          title="Xem thử tuyến giao hàng"
+          onClose={() => setPreviewOpen(false)}
+          footer={<Button type="button" variant="secondary" onClick={() => setPreviewOpen(false)}>Đóng</Button>}
+        >
+          {selected ? (
+            <>
+              <p className="break-words text-sm">Tuyến đã chọn: {selected.route.serviceCode}</p>
+              <RulePreview key={selected.id + ':' + selected.revision} route={selected.route} />
+            </>
+          ) : (
+            <p className="text-sm">Đóng hộp thoại và chọn một tuyến trong danh sách để xem thử.</p>
+          )}
+        </Modal>
+        <label className="block max-w-sm space-y-1 text-sm">
+          Đơn vị vận chuyển
+          <select
+            className={field}
+            value={carrier}
+            onChange={(event) => {
+              setCarrier(event.target.value);
+              setEditor(undefined);
+              setPage(0);
+              setNotice('');
+            }}
+          >
             <option value="">Chọn đơn vị vận chuyển</option>
-            {carriers.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+            {carriers.data?.items.map((item) => (
+              <option value={item.id} key={item.id}>
+                {item.name}
+              </option>
+            ))}
           </select>
         </label>
-        {carriers.isError || list.isError ? <p role="alert">{errorText(carriers.error ?? list.error)}</p> : null}
+        {(carriers.isError || list.isError) && (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p>{errorText(carriers.error ?? list.error)}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void (carriers.isError ? carriers.refetch() : list.refetch())}
+            >
+              Tải lại
+            </Button>
+          </div>
+        )}
         {carrier && list.isPending ? <p role="status">Đang tải tuyến…</p> : null}
         {notice ? <p role="status">{notice}</p> : null}
         {list.isSuccess ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
-            <section aria-label="Các tuyến" className="space-y-3">
-              {list.data.items.length === 0 ? <p className="text-sm">Carrier này chưa có tuyến.</p> : (
-                <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-                  {list.data.items.map((rule) => <li key={rule.id}>
-                    <button type="button" onClick={() => { select(rule); setNotice(''); }} aria-pressed={selected?.id === rule.id}
-                      className="w-full break-words px-4 py-3 text-left text-sm hover:bg-gray-50 aria-pressed:bg-primary-50">
-                      <span className="block font-medium">{rule.route.serviceCode}</span>
-                      <span className="block text-gray-600">Tỉnh {rule.route.provinceCode}{rule.route.wardCode ? ' · Xã ' + rule.route.wardCode : ''}
-                        {rule.terms.active ? ' · Áp dụng theo ngày' : ' · Tạm dừng'}</span>
-                    </button>
-                  </li>)}
-                </ul>
+          <div className="min-w-0 space-y-5">
+            <section
+              aria-label="Các tuyến"
+              className="min-w-0 rounded-xl border border-gray-200 bg-white"
+            >
+              <h2 className="border-b px-4 py-3 text-sm font-semibold">Danh sách tuyến</h2>
+              {list.data.items.length === 0 ? (
+                <p className="p-4 text-sm">Đối tác này chưa có tuyến.</p>
+              ) : (
+                <table className="block w-full text-left text-sm lg:table">
+                  <thead className="hidden bg-gray-50 text-xs text-gray-600 lg:table-header-group">
+                    <tr>
+                      <th scope="col" className="px-4 py-3">
+                        Kho / dịch vụ
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Địa bàn / ngày làm việc
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Lịch vận hành
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Hiệu lực
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Ưu tiên
+                      </th>
+                      <th scope="col" className="px-4 py-3">
+                        Trạng thái
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="block divide-y divide-gray-200 lg:table-row-group">
+                    {list.data.items.map((rule) => (
+                      <tr
+                        key={rule.id}
+                        className={`grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 lg:table-row lg:p-0 ${selected?.id === rule.id ? 'bg-primary-50' : ''}`}
+                      >
+                        <th
+                          scope="row"
+                          className="col-span-2 block min-w-0 lg:table-cell lg:max-w-48 lg:px-4 lg:py-3"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditor(rule);
+                              setNotice('');
+                            }}
+                            aria-pressed={selected?.id === rule.id}
+                            className="max-w-full break-words text-left font-semibold text-primary-700 hover:underline"
+                          >
+                            {rule.route.serviceCode}
+                          </button>
+                          <span className="block break-all text-xs font-normal text-gray-600">
+                            {warehouses.data?.find(
+                              (warehouse) => warehouse.id === rule.route.warehouseId,
+                            )?.name ?? rule.route.warehouseId}
+                          </span>
+                        </th>
+                        <td className="block lg:table-cell lg:px-4 lg:py-3">
+                          <span className="block text-xs text-gray-600 lg:hidden">
+                            Địa bàn / ngày làm việc
+                          </span>
+                          <span className="block">
+                            Tỉnh {rule.route.provinceCode}
+                            {rule.route.wardCode ? ' · Xã ' + rule.route.wardCode : ''}
+                          </span>
+                          <span className="block">
+                            {rule.terms.minBusinessDays}–{rule.terms.maxBusinessDays} ngày
+                          </span>
+                        </td>
+                        <td className="block min-w-0 [overflow-wrap:anywhere] lg:table-cell lg:max-w-44 lg:px-4 lg:py-3">
+                          <span className="block text-xs text-gray-600 lg:hidden">
+                            Lịch vận hành
+                          </span>
+                          <span>
+                            {calendars.data?.find((calendar) => calendar.id === rule.terms.calendarId)
+                              ?.name ?? rule.terms.calendarId}
+                          </span>
+                        </td>
+                        <td className="block lg:table-cell lg:px-4 lg:py-3">
+                          <span className="block text-xs text-gray-600 lg:hidden">Hiệu lực</span>
+                          <span className="block">{formatDate(rule.terms.effectiveFrom)}</span>
+                          <span className="block">
+                            {rule.terms.effectiveUntil
+                              ? formatDate(rule.terms.effectiveUntil)
+                              : 'Không thời hạn'}
+                          </span>
+                        </td>
+                        <td className="block lg:table-cell lg:px-4 lg:py-3">
+                          <span className="block text-xs text-gray-600 lg:hidden">Ưu tiên</span>
+                          <span>{rule.terms.priority}</span>
+                        </td>
+                        <td className="block lg:table-cell lg:px-4 lg:py-3">
+                          <span className="block text-xs text-gray-600 lg:hidden">Trạng thái</span>
+                          {rule.terms.active ? 'Áp dụng theo ngày' : 'Tạm dừng'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
-              <PageButtons page={page} hasNext={list.data.hasNext} update={setPage} />
+              <div className="border-t px-4 py-3">
+                <PageButtons page={page} hasNext={list.data.hasNext} update={setPage} />
+              </div>
             </section>
-            <section className="min-w-0 space-y-5">
-              <RuleEditor key={selected ? selected.id + ':' + selected.revision : carrier} carrierId={carrier} rule={selected} onSaved={onSaved} />
-              {selected ? (
-                <>
-                  <RulePreview key={selected.id + ':' + selected.revision} route={selected.route} />
-                  <RuleHistory key={selected.id} id={selected.id} />
-                </>
-              ) : null}
-            </section>
+            {editor && (
+              <section
+                ref={editorRegion}
+                tabIndex={-1}
+                aria-label="Cấu hình tuyến"
+                className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4"
+              >
+                <RuleEditor
+                  key={selected ? selected.id + ':' + selected.revision : carrier}
+                  carrierId={carrier}
+                  rule={selected}
+                  onSaved={onSaved}
+                />
+                {selected ? (
+                  <>
+                    <RulePreview
+                      key={selected.id + ':' + selected.revision}
+                      route={selected.route}
+                    />
+                    <RuleHistory key={selected.id} id={selected.id} />
+                  </>
+                ) : null}
+              </section>
+            )}
           </div>
         ) : null}
       </div>

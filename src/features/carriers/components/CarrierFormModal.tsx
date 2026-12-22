@@ -10,19 +10,16 @@ import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { carrierSchema, type CarrierFormValues } from '../schemas/carrierSchema';
 import type { Carrier } from '../types/carrier.types';
 import { ImageUploadField } from '@/shared/media/ImageUploadField';
-import {
-  CARRIER_PROVIDER_TYPE_VALUES,
-  CARRIER_STATUS_VALUES,
-} from '../types/carrier.types';
+import { CARRIER_PROVIDER_TYPE_VALUES, CARRIER_STATUS_VALUES } from '../types/carrier.types';
 
 const PROVIDER_OPTIONS = CARRIER_PROVIDER_TYPE_VALUES.map((providerType) => ({
   value: providerType,
-  label: formatEnumLabel(providerType),
+  label: providerType === 'MANUAL' ? 'Thủ công' : formatEnumLabel(providerType),
 }));
 
 const STATUS_OPTIONS = CARRIER_STATUS_VALUES.map((status) => ({
   value: status,
-  label: formatEnumLabel(status),
+  label: status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động',
 }));
 
 interface CarrierFormModalProps {
@@ -110,7 +107,7 @@ export function CarrierFormModal({
         }
 
         if (error.code === 'CONFLICT') {
-          setError('code', { message: error.message || 'This carrier code already exists.' });
+          setError('code', { message: error.message || 'Mã đối tác này đã tồn tại.' });
           return;
         }
 
@@ -118,7 +115,7 @@ export function CarrierFormModal({
         return;
       }
 
-      setError('root.server', { message: 'Failed to save carrier. Please try again.' });
+      setError('root.server', { message: 'Không thể lưu đối tác. Vui lòng thử lại.' });
     }
   });
 
@@ -126,17 +123,28 @@ export function CarrierFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditMode ? 'Edit Carrier' : 'New Carrier'}
-      description="Manage the carrier catalog entry used by shipment creation."
+      title={isEditMode ? 'Sửa đối tác' : 'Thêm đối tác'}
+      description="Thông tin đối tác sử dụng khi tạo vận đơn."
       size="lg"
       closeOnBackdropClick={false}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting || isUploading}>
-            Cancel
+            Hủy
           </Button>
-          <Button type="submit" form="carrier-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>
-            {isSubmitting ? 'Saving...' : isUploading ? 'Uploading image…' : isEditMode ? 'Save changes' : 'Create carrier'}
+          <Button
+            type="submit"
+            form="carrier-form"
+            isLoading={isSubmitting}
+            disabled={isSubmitting || isUploading}
+          >
+            {isSubmitting
+              ? 'Đang lưu…'
+              : isUploading
+                ? 'Đang tải ảnh lên…'
+                : isEditMode
+                  ? 'Lưu thay đổi'
+                  : 'Tạo đối tác'}
           </Button>
         </>
       }
@@ -153,17 +161,17 @@ export function CarrierFormModal({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField
                 name="code"
-                label="Code"
+                label="Mã"
                 required
-                placeholder="e.g. GHN_MAIN"
-                hint="Stable carrier identifier used by the backend."
+                placeholder="Ví dụ GHN_MAIN"
+                hint="Mã định danh cố định của đối tác."
                 disabled={isSubmitting}
               />
               <FormField
                 name="name"
-                label="Name"
+                label="Tên"
                 required
-                placeholder="e.g. Giao Hang Nhanh"
+                placeholder="Ví dụ Giao Hàng Nhanh"
                 disabled={isSubmitting}
               />
             </div>
@@ -171,31 +179,41 @@ export function CarrierFormModal({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormSelect
                 name="providerType"
-                label="Provider Type"
+                label="Loại đối tác"
                 required
                 options={PROVIDER_OPTIONS}
                 disabled={isSubmitting}
               />
               <FormSelect
                 name="status"
-                label="Status"
+                label="Trạng thái"
                 required
                 options={STATUS_OPTIONS}
                 disabled={isSubmitting}
               />
             </div>
 
-            <ImageUploadField purpose="CARRIER_LOGO" label="Carrier logo" url={form.watch('logoUrl')} storageKey={form.watch('logoStorageKey')} disabled={isSubmitting} onUploadingChange={setIsUploading} onChange={(asset) => {
-              form.setValue('logoStorageKey', asset?.storageKey || null, { shouldDirty: true });
-              form.setValue('logoUrl', asset ? (asset.storageKey ? null : asset.mediaUrl) : '', { shouldDirty: true });
-            }} />
+            <ImageUploadField
+              purpose="CARRIER_LOGO"
+              label="Logo đối tác"
+              url={form.watch('logoUrl')}
+              storageKey={form.watch('logoStorageKey')}
+              disabled={isSubmitting}
+              onUploadingChange={setIsUploading}
+              onChange={(asset) => {
+                form.setValue('logoStorageKey', asset?.storageKey || null, { shouldDirty: true });
+                form.setValue('logoUrl', asset ? (asset.storageKey ? null : asset.mediaUrl) : '', {
+                  shouldDirty: true,
+                });
+              }}
+            />
 
             <FormField
               name="description"
-              label="Description"
+              label="Mô tả"
               multiline
               rows={4}
-              placeholder="Optional operational notes for staff."
+              placeholder="Ghi chú cho nhân viên (không bắt buộc)."
               disabled={isSubmitting}
             />
           </div>

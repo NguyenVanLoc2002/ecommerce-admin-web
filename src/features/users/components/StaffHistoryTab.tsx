@@ -1,3 +1,4 @@
+import { auditLabel } from '@/features/audit-log/auditLabels';
 import { useState } from 'react';
 import { AuditLogChangesCell, useAuditLogs, type AuditLogDetails } from '@/features/audit-log';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
@@ -35,66 +36,79 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
       <ErrorCard
         message={
           forbidden
-            ? 'You do not have permission to view staff history.'
-            : 'Unable to load staff history.'
+            ? 'Bạn không có quyền xem lịch sử nhân viên.'
+            : 'Không tải được lịch sử nhân viên.'
         }
         onRetry={() => void history.refetch()}
       />
     );
   }
   if (history.isPending || (history.isFetching && !history.isFetchedAfterMount)) {
-    return <p role="status">Loading staff history…</p>;
+    return <p role="status">Đang tải lịch sử…</p>;
   }
   if (!history.data.items.length)
-    return <p className="text-sm text-gray-600">No changes recorded for this account.</p>;
+    return <p className="text-sm text-gray-600">Chưa có thay đổi nào cho tài khoản này.</p>;
 
   return (
     <section
       className="overflow-hidden rounded-lg border border-gray-200 bg-white"
-      aria-label="Staff account history"
+      aria-label="Lịch sử tài khoản nhân viên"
     >
-      <ol className="divide-y divide-gray-100">
-        {history.data.items.map((entry) => {
-          const details = parseAuditDetails(entry.details);
-          const record = toRecord(details);
-          const scope = toRecord(record?.scope);
-          const revoked = Array.isArray(record?.revokedOverrides) ? record.revokedOverrides : [];
-          const revokedCodes = revoked.flatMap((item: unknown) => {
-            const code = toRecord(item)?.code;
-            return typeof code === 'string' ? [code] : [];
-          });
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] table-fixed text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              {['Thời gian', 'Thao tác', 'Người thực hiện', 'Chi tiết'].map((t) => (
+                <th className="p-3" scope="col" key={t}>
+                  {t}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {history.data.items.map((entry) => {
+              const details = parseAuditDetails(entry.details);
+              const record = toRecord(details);
+              const scope = toRecord(record?.scope);
+              const revoked = Array.isArray(record?.revokedOverrides)
+                ? record.revokedOverrides
+                : [];
+              const revokedCodes = revoked.flatMap((item: unknown) => {
+                const code = toRecord(item)?.code;
+                return typeof code === 'string' ? [code] : [];
+              });
 
-          return (
-            <li key={entry.id} className="space-y-2 px-4 py-3 text-sm text-gray-700">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-gray-900">{formatEnumLabel(entry.action)}</h2>
-                <time dateTime={entry.createdAt} className="text-xs text-gray-500">
-                  {formatDateTime(entry.createdAt)}
-                </time>
-              </div>
-              <p className="break-words text-xs text-gray-500">
-                By {entry.actor || 'Unknown actor'}
-              </p>
-              {typeof record?.code === 'string' && (
-                <p className="break-all font-medium">{record.code}</p>
-              )}
-              {typeof scope?.type === 'string' && (
-                <p className="break-words text-xs text-gray-500">
-                  Scope: {formatEnumLabel(scope.type)}
-                  {typeof scope.key === 'string' && scope.key && ` (${scope.key})`}
-                </p>
-              )}
-              {typeof record?.reason === 'string' && (
-                <p className="whitespace-pre-wrap break-words">Reason: {record.reason}</p>
-              )}
-              {revokedCodes.length > 0 && (
-                <p className="break-words">Revoked overrides: {revokedCodes.join(', ')}</p>
-              )}
-              <AuditLogChangesCell details={details} />
-            </li>
-          );
-        })}
-      </ol>
+              return (
+                <tr key={entry.id} className="align-top [overflow-wrap:anywhere] [&>td]:p-3">
+                  <td>
+                    <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
+                  </td>
+                  <td>{auditLabel(entry.action)}</td>
+                  <td>{entry.actor || '—'}</td>
+                  <td className="space-y-2">
+                    {typeof record?.code === 'string' && (
+                      <p className="break-all font-medium">{record.code}</p>
+                    )}
+                    {typeof scope?.type === 'string' && (
+                      <p className="break-words text-xs text-gray-500">
+                        Phạm vi: {formatEnumLabel(scope.type)}
+                        {typeof scope.key === 'string' && scope.key && ` (${scope.key})`}
+                      </p>
+                    )}
+                    {typeof record?.reason === 'string' && (
+                      <p className="whitespace-pre-wrap break-words">Lý do — {record.reason}</p>
+                    )}
+                    {revokedCodes.length > 0 && (
+                      <p className="break-words">Ghi đè đã thu hồi: {revokedCodes.join(', ')}</p>
+                    )}
+                    <AuditLogChangesCell details={details} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <Pagination
         pagination={history.data}
         onPageChange={setPage}

@@ -46,11 +46,11 @@ export function CarrierRowActions({
     setMenuOpen(false);
     const nextActive = carrier.status !== 'ACTIVE';
     const confirmed = await confirm({
-      title: nextActive ? 'Enable carrier?' : 'Disable carrier?',
+      title: nextActive ? 'Bật đối tác?' : 'Tắt đối tác?',
       description: nextActive
-        ? `${carrier.name} will become available to carrier-backed shipment flows.`
-        : `${carrier.name} will be removed from active carrier selection.`,
-      confirmLabel: nextActive ? 'Enable' : 'Disable',
+        ? `${carrier.name} sẽ có thể được chọn khi tạo vận đơn.`
+        : `${carrier.name} sẽ bị loại khỏi danh sách đối tác đang hoạt động.`,
+      confirmLabel: nextActive ? 'Bật' : 'Tắt',
       variant: nextActive ? 'default' : 'destructive',
     });
 
@@ -60,12 +60,12 @@ export function CarrierRowActions({
 
     try {
       await toggleCarrier.mutateAsync({ id: carrier.id, active: nextActive });
-      toast.success(nextActive ? 'Carrier enabled.' : 'Carrier disabled.');
+      toast.success(nextActive ? 'Đã bật đối tác vận chuyển.' : 'Đã tắt đối tác vận chuyển.');
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to update carrier status.'));
+        toast.error(getPhase3AdminErrorMessage(error, 'Không thể cập nhật trạng thái đối tác.'));
       } else {
-        toast.error('Failed to update carrier status.');
+        toast.error('Không thể cập nhật trạng thái đối tác.');
       }
     }
   };
@@ -77,14 +77,19 @@ export function CarrierRowActions({
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((open) => !open)}
-        aria-label="Carrier actions"
+        aria-label="Thao tác đối tác vận chuyển"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>
 
-      <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)} width={196}>
+      <DropdownMenu
+        open={menuOpen}
+        anchorRef={buttonRef}
+        onClose={() => setMenuOpen(false)}
+        width={196}
+      >
         <button
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -94,7 +99,7 @@ export function CarrierRowActions({
           }}
         >
           <Eye className="h-4 w-4 text-gray-400" />
-          View details
+          Xem chi tiết
         </button>
         <button
           type="button"
@@ -105,7 +110,7 @@ export function CarrierRowActions({
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit metadata
+          Sửa thông tin
         </button>
         <button
           type="button"
@@ -125,7 +130,7 @@ export function CarrierRowActions({
           onClick={() => void handleToggle()}
         >
           <Power className="h-4 w-4 text-gray-400" />
-          {carrier.status === 'ACTIVE' ? 'Disable carrier' : 'Enable carrier'}
+          {carrier.status === 'ACTIVE' ? 'Tắt đối tác' : 'Bật đối tác'}
         </button>
       </DropdownMenu>
     </div>

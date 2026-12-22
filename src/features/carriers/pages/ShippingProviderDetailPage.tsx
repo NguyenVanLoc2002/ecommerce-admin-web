@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowLeft, PackageCheck } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -14,12 +15,14 @@ import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { AhamoveIntegrationDrawer } from '../components/AhamoveIntegrationDrawer';
 import { CarrierConfigModal } from '../components/CarrierConfigModal';
 import { CarrierConnectionBadge } from '../components/CarrierConnectionBadge';
+import { CarrierOverview } from '../components/CarrierOverview';
 import { useCarrier } from '../hooks/useCarrier';
 import { useUpdateCarrierConfig } from '../hooks/useUpdateCarrierConfig';
 import type { CarrierConfigFormValues } from '../schemas/carrierConfigSchema';
 
 export function ShippingProviderDetailPage() {
   const { providerId } = useParams<{ providerId: string }>();
+  const [editing, setEditing] = useState<string>();
   const navigate = useNavigate();
   const carrierId = providerId ?? '';
   const carrierQuery = useCarrier(carrierId);
@@ -39,7 +42,8 @@ export function ShippingProviderDetailPage() {
       id: carrierQuery.data.id,
       body: values,
     });
-    toast.success('Provider configuration saved.');
+    toast.success('Đã lưu cấu hình đối tác.');
+    setEditing(undefined);
   };
 
   if (carrierQuery.isLoading && !carrierQuery.data) {
@@ -57,7 +61,7 @@ export function ShippingProviderDetailPage() {
       <AdminLayout>
         <div className="p-6">
           <ErrorCard
-            message="Unable to load this shipping provider integration."
+            message="Không tải được thông tin tích hợp của đối tác vận chuyển."
             onRetry={() => void carrierQuery.refetch()}
           />
         </div>
@@ -71,10 +75,10 @@ export function ShippingProviderDetailPage() {
         <div className="p-6">
           <EmptyState
             icon={<PackageCheck className="h-10 w-10" />}
-            title="Shipping provider not found"
-            message="This integration route is no longer available or the provider was removed."
+            title="Không tìm thấy đối tác vận chuyển"
+            message="Đối tác này có thể đã bị gỡ hoặc đường dẫn đã thay đổi."
             action={{
-              label: 'Back to Shipping Providers',
+              label: 'Quay lại danh sách đối tác vận chuyển',
               onClick: () => navigate(routes.integrations.shippingProviders.list),
             }}
           />
@@ -94,21 +98,23 @@ export function ShippingProviderDetailPage() {
             variant="ghost"
             size="icon-sm"
             onClick={() => navigate(routes.integrations.shippingProviders.list)}
-            aria-label="Back to shipping providers"
+            aria-label="Quay lại danh sách đối tác vận chuyển"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <PageHeader
             title={carrier.name}
-            description={`Carrier code ${carrier.code}`}
+            description={`Mã đối tác ${carrier.code}`}
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="info">{formatEnumLabel(carrier.providerType)}</Badge>
                 <Badge variant={carrier.status === 'ACTIVE' ? 'success' : 'default'}>
-                  {carrier.status === 'ACTIVE' ? 'Catalog active' : 'Catalog inactive'}
+                  {carrier.status === 'ACTIVE'
+                    ? 'Danh mục đang hoạt động'
+                    : 'Danh mục ngừng hoạt động'}
                 </Badge>
                 <Badge variant={carrier.configEnabled ? 'success' : 'warning'}>
-                  {carrier.configEnabled ? 'Runtime enabled' : 'Runtime disabled'}
+                  {carrier.configEnabled ? 'Cấu hình đang bật' : 'Cấu hình đang tắt'}
                 </Badge>
                 <CarrierConnectionBadge status={carrier.connectionStatus} />
               </div>
@@ -116,18 +122,18 @@ export function ShippingProviderDetailPage() {
           />
         </div>
 
+        <Button onClick={() => setEditing(carrier.id)}>Mở cấu hình</Button>
+        <CarrierOverview carrier={carrier} />
         {carrier.providerType === 'AHAMOVE' ? (
           <AhamoveIntegrationDrawer
-            open
-            inline
-            onClose={() => navigate(routes.integrations.shippingProviders.list)}
+            open={editing === carrier.id}
+            onClose={() => setEditing(undefined)}
             carrier={carrier}
           />
         ) : (
           <CarrierConfigModal
-            open
-            inline
-            onClose={() => navigate(routes.integrations.shippingProviders.list)}
+            open={editing === carrier.id}
+            onClose={() => setEditing(undefined)}
             carrier={carrier}
             isSubmitting={updateCarrierConfig.isPending}
             onSubmit={handleSubmitConfig}
@@ -137,4 +143,3 @@ export function ShippingProviderDetailPage() {
     </AdminLayout>
   );
 }
-
