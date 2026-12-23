@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      INTEGRATION_INITIATOR: wave6-staging-qa
+      INTEGRATION_INITIATOR: NguyenVanLoc2002/ecommerce-admin-web
       CUSTOMER_SHA: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
       BACKEND_SHA: af235d0ef4eb0d7aa003caa4d2e1cc839b380384
       ADMIN_SHA: 2daa1d4d7d3ff246df609c7330b83907d9bc608d
