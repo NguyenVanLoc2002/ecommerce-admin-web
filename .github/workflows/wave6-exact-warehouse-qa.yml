@@ -1,0 +1,59 @@
+name: Wave 6 exact warehouse permissions QA
+on:
+  push:
+    branches: [qa/wave6-permissions-af235d0]
+permissions:
+  contents: read
+jobs:
+  permissions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: af235d0ef4eb0d7aa003caa4d2e1cc839b380384
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
+      - name: Test delegated scope, stale revision, concurrency, audit
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: test
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = af235d0ef4eb0d7aa003caa4d2e1cc839b380384
+          docker info --format '{{.ServerVersion}}'
+          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest=AdminUserSecurityIntegrationTest test
+      - name: Record allowlisted JUnit results
+        if: always()
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, xml.etree.ElementTree as ET
+          p = pathlib.Path('target/surefire-reports/TEST-com.locnguyen.ecommerce.integration.AdminUserSecurityIntegrationTest.xml')
+          root = ET.parse(p).getroot()
+          results = [{'name': case.get('name'), 'result': next((s for s in ('failure', 'error', 'skipped') if case.find(s) is not None), 'pass')} for case in root.findall('testcase')]
+          output = {'backend_sha': subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), 'suite':root.get('name'), 'counts':{k:int(root.get(k,'0')) for k in ('tests','failures','errors','skipped')}, 'cases':results}
+          out = pathlib.Path(os.environ['RUNNER_TEMP'])/'warehouse-qa.json'
+          out.write_text(json.dumps(output,indent=2))
+          print(json.dumps(output,indent=2))
+          assert output['counts']['tests'] > 0 and all(output['counts'][k] == 0 for k in ('failures','errors','skipped'))
+          required = ('assignmentManagementRequiresBothAdminPermissionAndWarehouseDelegation', 'warehouseCandidatesUseTheSameEffectiveScopeAsAssignmentWrites', 'assignmentRevocationIsVersionedAndRollsBackWithAudit')
+          for name in required:
+              assert any(r['name'].startswith(name) and r['result']=='pass' for r in results), name
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wave6-warehouse-scope-evidence
+          path: ${{ runner.temp }}/warehouse-qa.json
+          if-no-files-found: error
+          retention-days: 5
