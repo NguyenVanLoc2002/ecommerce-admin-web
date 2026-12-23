@@ -51,8 +51,9 @@ function dialog() {
 }
 
 function ui(action: () => void) {
-  return act(async () => {
+  return act(() => {
     action();
+    return Promise.resolve();
   });
 }
 
@@ -81,7 +82,7 @@ describe('Warehouse assignment review with a real query cache', () => {
   });
 
   afterEach(async () => {
-    await act(async () => {
+    await ui(() => {
       refetch.resolve();
       root.unmount();
     });
@@ -127,9 +128,9 @@ describe('Warehouse assignment review with a real query cache', () => {
     'does not warn during a successful pending invalidation (initial assigned=%s)',
     async (assigned) => {
       await openReview(assigned);
-      put.mockImplementation(async () => {
+      put.mockImplementation(() => {
         nextRead = assignment('1:2', !assigned);
-        return nextRead;
+        return Promise.resolve(nextRead);
       });
       await ui(() => button('Xác nhận lưu', dialog()).click());
       await act(async () =>
@@ -148,7 +149,7 @@ describe('Warehouse assignment review with a real query cache', () => {
         version: '1:1',
         reason: 'QA',
       });
-      await act(async () => refetch.resolve());
+      await ui(() => refetch.resolve());
       await act(async () =>
         vi.waitFor(() => {
           expect(document.querySelector('[role="dialog"]')).toBeNull();
