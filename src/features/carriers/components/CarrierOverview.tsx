@@ -88,7 +88,13 @@ export function CarrierOverview({ carrier: c }: { carrier: Carrier }) {
       <Summary
         title="Kết nối"
         rows={[
-          ['Trạng thái', <CarrierConnectionBadge key="connection" status={c.connectionStatus} />],
+          [
+            'Trạng thái',
+            <CarrierConnectionBadge
+              status={c.connectionStatus}
+              hasConfiguration={c.configEnabled != null}
+            />,
+          ],
           [
             'Kiểm tra gần nhất',
             c.lastHealthCheckAt ? formatDateTime(c.lastHealthCheckAt) : 'Chưa kiểm tra',

@@ -129,15 +129,15 @@ export function CarrierTable({
       {
         id: 'name',
         header: 'Nhà vận chuyển',
-        className: 'sticky left-0 z-[1] min-w-[220px] bg-white',
-        headerClassName: 'sticky left-0 z-20 min-w-[220px] bg-gray-50',
+        className: 'sticky left-0 z-[1] min-w-[150px] bg-white',
+        headerClassName: 'sticky left-0 z-20 min-w-[150px] bg-gray-50',
         enableSorting: true,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             <CarrierAvatar name={row.original.name} logoUrl={row.original.logoUrl} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-gray-900">{row.original.name}</p>
-              <p className="truncate font-mono text-xs text-gray-400">{row.original.code}</p>
+              <p className="max-w-[156px] truncate text-sm font-semibold text-gray-900" title={row.original.name}>{row.original.name}</p>
+              <p className="max-w-[156px] truncate font-mono text-xs text-gray-400" title={row.original.code}>{row.original.code}</p>
             </div>
           </div>
         ),
@@ -150,7 +150,9 @@ export function CarrierTable({
           <div className="space-y-1">
             <Badge variant="info">{formatEnumLabel(row.original.providerType)}</Badge>
             {row.original.baseUrl && (
-              <p className="max-w-[220px] truncate text-xs text-gray-500">{row.original.baseUrl}</p>
+              <p className="max-w-[132px] truncate text-xs text-gray-500" title={row.original.baseUrl}>
+                {row.original.baseUrl}
+              </p>
             )}
           </div>
         ),
@@ -161,7 +163,7 @@ export function CarrierTable({
         enableSorting: true,
         cell: ({ row }) => (
           <div className="space-y-1">
-            <Badge variant={row.original.status === 'ACTIVE' ? 'success' : 'default'}>
+            <Badge className="whitespace-nowrap" variant={row.original.status === 'ACTIVE' ? 'success' : 'default'}>
               {row.original.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
             </Badge>
             <p className="text-xs text-gray-500">
@@ -174,27 +176,28 @@ export function CarrierTable({
         id: 'configEnabled',
         header: 'Cấu hình',
         cell: ({ row }) => (
-          <Badge variant={row.original.configEnabled ? 'success' : 'default'}>
-            {row.original.configEnabled ? 'Đã bật' : 'Đã tắt'}
-          </Badge>
-        ),
-      },
-      {
-        id: 'savedSecrets',
-        header: 'Khóa đã lưu',
-        cell: ({ row }) => (
-          <span className="text-sm text-gray-600">{countSavedSecrets(row.original)} / 3</span>
+          <div className="space-y-1 whitespace-nowrap">
+            <Badge variant={row.original.configEnabled ? 'success' : 'default'}>
+              {row.original.configEnabled == null ? 'Chưa thiết lập' : row.original.configEnabled ? 'Đã bật' : 'Đã tắt'}
+            </Badge>
+            <p className="text-xs text-gray-500">{countSavedSecrets(row.original)} / 3 khóa đã lưu</p>
+          </div>
         ),
       },
       {
         id: 'connectionStatus',
-        header: 'Kết nối',
+        header: 'Kết quả kiểm tra',
         cell: ({ row }) => (
-          <div className="space-y-1">
-            <CarrierConnectionBadge status={row.original.connectionStatus} />
-            <p className="max-w-[220px] truncate text-xs text-gray-500">
-              {row.original.lastHealthCheckError ? 'Lần kiểm tra gần đây có lỗi' : 'Chưa ghi nhận lỗi từ đối tác'}
-            </p>
+          <div className="space-y-1 whitespace-nowrap">
+            <CarrierConnectionBadge
+              status={row.original.connectionStatus}
+              hasConfiguration={row.original.configEnabled != null}
+            />
+            {row.original.lastHealthCheckError && (
+              <p className="max-w-[132px] whitespace-normal text-xs text-gray-500">
+                Lần kiểm tra gần đây có lỗi
+              </p>
+            )}
           </div>
         ),
       },
@@ -285,6 +288,7 @@ export function CarrierTable({
       />
 
       <DataTable
+        className="[&_th]:px-2 [&_td]:px-2"
         data={data?.items ?? []}
         columns={columns}
         getRowId={(row) => String(row.id)}

@@ -113,10 +113,15 @@ export function ShippingProviderDetailPage() {
                     ? 'Danh mục đang hoạt động'
                     : 'Danh mục ngừng hoạt động'}
                 </Badge>
-                <Badge variant={carrier.configEnabled ? 'success' : 'warning'}>
-                  {carrier.configEnabled ? 'Cấu hình đang bật' : 'Cấu hình đang tắt'}
+                <Badge variant={carrier.configEnabled ? 'success' : 'default'}>
+                  {carrier.configEnabled == null
+                    ? 'Chưa thiết lập'
+                    : carrier.configEnabled ? 'Cấu hình đang bật' : 'Cấu hình đang tắt'}
                 </Badge>
-                <CarrierConnectionBadge status={carrier.connectionStatus} />
+                <CarrierConnectionBadge
+                  status={carrier.connectionStatus}
+                  hasConfiguration={carrier.configEnabled != null}
+                />
               </div>
             }
           />

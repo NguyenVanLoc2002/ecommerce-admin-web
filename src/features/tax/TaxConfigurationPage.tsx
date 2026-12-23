@@ -1,9 +1,14 @@
 import { formatDate, formatDateTimeSeconds } from '@/shared/utils/formatDate';
 import { Modal } from '@/shared/components/ui/Modal';
 import { formatPercent, parsePercent, validPeriods } from './rateInput';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { productService } from '@/features/products/services/productService';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import type { StaffPermissions } from '@/features/users/types/staffPermission.types';
+import { useAuthStore } from '@/shared/stores/authStore';
+import type { AuthUser } from '@/shared/types/auth.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
@@ -20,27 +25,70 @@ const queryKey = ['tax-configuration'];
 const inputClass = 'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm';
 const uuidPattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const fmt = new Intl.NumberFormat('vi-VN');
-const msg = (error: unknown) =>
-  error instanceof AppError && error.code !== 'FORBIDDEN'
-    ? error.message
-    : 'Không thể truy cập dữ liệu thuế. Kiểm tra quyền hoặc thử tải lại.';
+class TaxWriteUnavailable extends Error {}
+
+function msg(error: unknown, action: 'read' | 'write' = 'read') {
+  if (error instanceof TaxWriteUnavailable) {
+    return 'Không thể xác nhận quyền chỉnh sửa cấu hình thuế. Thay đổi chưa được gửi.';
+  }
+  if ((error instanceof AppError && error.code === 'FORBIDDEN') ||
+      (isAxiosError(error) && error.response?.status === 403)) {
+    return action === 'write'
+      ? 'Bạn không có quyền thực hiện thay đổi cấu hình thuế này.'
+      : 'Bạn không có quyền xem dữ liệu thuế này.';
+  }
+  if (error instanceof AppError) return error.message;
+  return action === 'write'
+    ? 'Không thể lưu cấu hình thuế. Kiểm tra kết nối hoặc thử lại.'
+    : 'Không thể tải dữ liệu thuế. Kiểm tra kết nối hoặc thử tải lại.';
+}
+
+type RequireTaxWrite = () => Promise<void>;
+
+function actorKey(user: AuthUser | null) {
+  return user?.id != null ? `id:${user.id}` : user?.email ? `email:${user.email}` : null;
+}
+
+function permitsTaxWrite(data: StaffPermissions | undefined) {
+  return data?.active === true &&
+    data.permissions?.some(({ code, allowed }) => code === 'order.tax.write' && allowed === true) === true;
+}
+
+function useTaxWriteAccess() {
+  const actor = useAuthStore(({ user }) => actorKey(user));
+  const permissions = useStaffSessionPermissions({ refetchOnWindowFocus: true });
+
+  return {
+    canWrite: Boolean(actor && permissions.isSuccess && permitsTaxWrite(permissions.data)),
+    requireWrite: async () => {
+      if (!actor || actorKey(useAuthStore.getState().user) !== actor) throw new TaxWriteUnavailable();
+      const fresh = await permissions.refetch();
+      if (actorKey(useAuthStore.getState().user) !== actor ||
+          !fresh.isSuccess || !permitsTaxWrite(fresh.data)) throw new TaxWriteUnavailable();
+    },
+  };
+}
 
 function CategoryForm({
   category,
   onSaved,
+  requireWrite,
 }: {
   category?: TaxCategory;
   onSaved: (code: string) => void;
+  requireWrite: RequireTaxWrite;
 }) {
   const [code, setCode] = useState(category?.code ?? '');
   const [name, setName] = useState(category?.name ?? '');
   const [treatment, setTreatment] = useState<TaxTreatment>(category?.treatment ?? 'TAXABLE');
   const [active, setActive] = useState(category?.active ?? true);
   const save = useMutation({
-    mutationFn: () =>
-      category
+    mutationFn: async () => {
+      await requireWrite();
+      return category
         ? taxService.update(category.code, { name: name.trim(), active })
-        : taxService.create({ code, name: name.trim(), treatment }),
+        : taxService.create({ code, name: name.trim(), treatment });
+    },
     onSuccess: (result) => onSaved(result.code),
   });
 
@@ -49,7 +97,7 @@ function CategoryForm({
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate();
+        if (!save.isPending) save.mutate();
       }}
     >
       <h2 className="font-semibold">{category ? 'Thông tin nhóm thuế' : 'Tạo nhóm thuế'}</h2>
@@ -100,7 +148,7 @@ function CategoryForm({
       </div>
       {save.isError ? (
         <p role="alert" className="text-sm text-danger-700">
-          {msg(save.error)}
+          {msg(save.error, 'write')}
         </p>
       ) : null}
       <Button type="submit" isLoading={save.isPending}>
@@ -113,9 +161,11 @@ function CategoryForm({
 function ScheduleForm({
   schedule,
   onSaved,
+  requireWrite,
 }: {
   schedule: TaxSchedule;
   onSaved: (code: string) => void;
+  requireWrite: RequireTaxWrite;
 }) {
   const [rows, setRows] = useState(() =>
     schedule.rates.map((rate, index) => ({
@@ -137,8 +187,9 @@ function ScheduleForm({
     ));
 
   const save = useMutation({
-    mutationFn: () =>
-      taxService.configure(
+    mutationFn: async () => {
+      await requireWrite();
+      return taxService.configure(
         code,
         revision,
         rows.map(({ fraction, effectiveFrom, effectiveUntil, active }) => ({
@@ -147,7 +198,8 @@ function ScheduleForm({
           effectiveUntil,
           active,
         })),
-      ),
+      );
+    },
     onSuccess: () => onSaved(code),
   });
   const change = (id: string, next: Partial<TaxRate> & { percent?: string }) =>
@@ -257,7 +309,7 @@ function ScheduleForm({
       </div>
       {save.isError ? (
         <p role="alert" className="text-sm text-danger-700">
-          {msg(save.error)}
+          {msg(save.error, 'write')}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -324,7 +376,15 @@ function ScheduleForm({
   );
 }
 
-function ProductAssignment({ categories }: { categories: TaxCategory[] }) {
+function ProductAssignment({
+  categories,
+  canWrite,
+  requireWrite,
+}: {
+  categories: TaxCategory[];
+  canWrite: boolean;
+  requireWrite: RequireTaxWrite;
+}) {
   const [search, setSearch] = useState('');
   const [keyword, setKeyword] = useState('');
   const [loadedId, setLoadedId] = useState('');
@@ -334,7 +394,10 @@ function ProductAssignment({ categories }: { categories: TaxCategory[] }) {
     enabled: Boolean(keyword),
   });
   const mutation = useMutation({
-    mutationFn: ({ id, code }: { id: string; code: string | null }) => taxService.assign(id, code),
+    mutationFn: async ({ id, code }: { id: string; code: string | null }) => {
+      await requireWrite();
+      return taxService.assign(id, code);
+    },
   });
   const client = useQueryClient();
   const assignment = useQuery({
@@ -397,12 +460,13 @@ function ProductAssignment({ categories }: { categories: TaxCategory[] }) {
       ) : null}
       {assignment.isFetching ? <p role="status">Đang tải nhóm thuế…</p> : null}
       {assignment.isError ? <p role="alert">{msg(assignment.error)}</p> : null}
-      {assignment.data ? (
+      {assignment.data && canWrite ? (
         <form
           key={loadedId + ':' + assignment.data.categoryCode}
           className="flex max-w-lg items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault();
+            if (mutation.isPending) return;
             const code = String(new FormData(event.currentTarget).get('category') ?? '') || null;
             mutation.mutate(
               { id: loadedId, code },
@@ -436,9 +500,19 @@ function ProductAssignment({ categories }: { categories: TaxCategory[] }) {
             Lưu
           </Button>
         </form>
+      ) : assignment.data ? (
+        <dl className="text-sm">
+          <dt className="text-gray-600">Nhóm thuế của sản phẩm</dt>
+          <dd className="font-medium">
+            {assignment.data.categoryCode
+              ? categories.find(({ code }) => code === assignment.data?.categoryCode)?.name ??
+                assignment.data.categoryCode
+              : 'Mặc định của shop'}
+          </dd>
+        </dl>
       ) : null}
       {mutation.isSuccess ? <p role="status">Đã lưu nhóm thuế của sản phẩm.</p> : null}
-      {mutation.isError ? <p role="alert">{msg(mutation.error)}</p> : null}
+      {mutation.isError ? <p role="alert">{msg(mutation.error, 'write')}</p> : null}
     </section>
   );
 }
@@ -537,6 +611,12 @@ export function TaxConfigurationPage() {
   const [selected, setSelected] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState('');
+  const { canWrite, requireWrite } = useTaxWriteAccess();
+
+  useEffect(() => {
+    if (!canWrite) setCreating(false);
+  }, [canWrite]);
+
   const categories = useQuery({
     queryKey: [...queryKey, 'categories'],
     queryFn: taxService.list,
@@ -559,7 +639,7 @@ export function TaxConfigurationPage() {
         <PageHeader
           title="Cấu hình VAT"
           actions={
-            categories.isSuccess ? (
+            categories.isSuccess && canWrite ? (
               <Button
                 type="button"
                 onClick={() => {
@@ -639,9 +719,11 @@ export function TaxConfigurationPage() {
                 </div>
               )}
             </section>
-            {creating || selected ? (
+            {(creating && canWrite) || selected ? (
               <section aria-label="Chi tiết nhóm thuế" className="min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-4">
-                {creating ? <CategoryForm key="new" onSaved={onSaved} /> : null}
+                {creating && canWrite ? (
+                  <CategoryForm key="new" onSaved={onSaved} requireWrite={requireWrite} />
+                ) : null}
                 {selected && schedule.isPending ? <p role="status">Đang tải lịch thuế…</p> : null}
                 {schedule.isError ? <p role="alert">{msg(schedule.error)}</p> : null}
                 {schedule.data ? (
@@ -652,10 +734,14 @@ export function TaxConfigurationPage() {
                       <div><dt className="text-gray-600">Cách xử lý thuế</dt><dd>{schedule.data.category.treatment === 'TAXABLE' ? 'Chịu thuế' : 'Không chịu thuế'}</dd></div>
                       <div><dt className="text-gray-600">Phiên bản</dt><dd>{schedule.data.category.revision}</dd></div>
                     </dl>
-                    <details className="rounded-lg border p-3">
-                      <summary className="cursor-pointer text-sm font-medium">Sửa nhóm</summary>
-                      <div className="pt-3"><CategoryForm category={schedule.data.category} onSaved={onSaved} /></div>
-                    </details>
+                    {canWrite ? (
+                      <details className="rounded-lg border p-3">
+                        <summary className="cursor-pointer text-sm font-medium">Sửa nhóm</summary>
+                        <div className="pt-3">
+                          <CategoryForm category={schedule.data.category} onSaved={onSaved} requireWrite={requireWrite} />
+                        </div>
+                      </details>
+                    ) : null}
                     <details className="rounded-lg border p-3">
                       <summary className="cursor-pointer text-sm font-medium">Lịch sử nhóm</summary>
                       <div className="pt-3"><AuditHistory code={schedule.data.category.code} /></div>
@@ -691,14 +777,18 @@ export function TaxConfigurationPage() {
                     </table>
                   </div>
                 ) : <p className="text-sm">Chưa có lịch thuế suất.</p>}
-                <details key={schedule.data.category.code + ':' + schedule.data.category.revision} className="rounded-lg border p-3">
-                  <summary className="cursor-pointer text-sm font-medium">Chỉnh lịch thuế</summary>
-                  <div className="pt-3"><ScheduleForm schedule={schedule.data} onSaved={onSaved} /></div>
-                </details>
+                {canWrite ? (
+                  <details key={schedule.data.category.code + ':' + schedule.data.category.revision} className="rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm font-medium">Chỉnh lịch thuế</summary>
+                    <div className="pt-3">
+                      <ScheduleForm schedule={schedule.data} onSaved={onSaved} requireWrite={requireWrite} />
+                    </div>
+                  </details>
+                ) : null}
               </section>
             ) : null}
             <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 xl:col-span-2">
-              <div className="min-w-0 rounded-xl border bg-white p-4"><ProductAssignment categories={categories.data} /></div>
+              <div className="min-w-0 rounded-xl border bg-white p-4"><ProductAssignment categories={categories.data} canWrite={canWrite} requireWrite={requireWrite} /></div>
               <div className="min-w-0 rounded-xl border bg-white p-4"><OrderEstimate /></div>
             </div>
           </div>
