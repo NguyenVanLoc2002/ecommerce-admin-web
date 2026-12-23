@@ -585,11 +585,14 @@ export function AhamoveIntegrationDrawer({
                   <Badge variant={carrier.status === 'ACTIVE' ? 'success' : 'default'} dot>
                     Danh mục {carrier.status === 'ACTIVE' ? 'đang bật' : 'đang tắt'}
                   </Badge>
-                  <Badge variant={integration?.enabled ? 'success' : 'warning'} dot>
-                    Cấu hình {integration?.enabled ? 'đang bật' : 'đang tắt'}
+                  <Badge variant={carrier.configEnabled ? 'success' : 'default'} dot>
+                    {carrier.configEnabled == null
+                      ? 'Chưa thiết lập'
+                      : carrier.configEnabled ? 'Cấu hình đang bật' : 'Cấu hình đang tắt'}
                   </Badge>
                   <CarrierConnectionBadge
                     status={integration?.connectionStatus ?? carrier.connectionStatus}
+                    hasConfiguration={carrier.configEnabled != null}
                   />
                   <QuoteHealthIndicator
                     quoteReady={integration?.quoteReady}
@@ -800,6 +803,7 @@ export function AhamoveIntegrationDrawer({
                     value={
                       <CarrierConnectionBadge
                         status={integration?.connectionStatus ?? carrier.connectionStatus}
+                        hasConfiguration={carrier.configEnabled != null}
                       />
                     }
                   />

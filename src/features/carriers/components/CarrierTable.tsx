@@ -288,7 +288,7 @@ export function CarrierTable({
       />
 
       <DataTable
-        className="[&_th]:px-2.5 [&_td]:px-2.5"
+        className="[&_th]:px-2 [&_td]:px-2"
         data={data?.items ?? []}
         columns={columns}
         getRowId={(row) => String(row.id)}
