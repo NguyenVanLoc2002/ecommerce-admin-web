@@ -13,6 +13,7 @@ export function WarehouseAssignments({ actor, id }: { actor: string; id: string 
   const [reason, note] = useState('');
   const [review, preview] = useState<AssignmentChange>();
   const locked = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const reset = () => {
     setSelecting(false);
     select('');
@@ -51,16 +52,21 @@ export function WarehouseAssignments({ actor, id }: { actor: string; id: string 
     version?.trim() && available.includes(choice) && reason.trim() && reason.trim().length <= 500,
   );
   const stale = review && (review.version !== version || !available.includes(review.warehouseId));
-  const pending = write.isPending || view.isFetching;
+  // The successful mutation can advance the cached revision before its related
+  // invalidations finish. That is not a stale, unsubmitted review.
+  const saving = submitting || write.isPending;
+  const pending = saving || view.isFetching;
   async function save() {
     if (!review || pending || locked.current || stale || !valid) return;
     locked.current = true;
+    setSubmitting(true);
     try {
       await write.mutateAsync(review);
     } catch {
       /* Show only the safe state above. */
     } finally {
       reset();
+      setSubmitting(false);
       locked.current = false;
     }
   }
@@ -134,32 +140,26 @@ export function WarehouseAssignments({ actor, id }: { actor: string; id: string 
         <Modal
           open
           title="Xác nhận phân công kho"
-          closeDisabled={write.isPending}
+          closeDisabled={saving}
           onClose={() => preview(undefined)}
           footer={
             <>
-              <Button
-                variant="secondary"
-                disabled={write.isPending}
-                onClick={() => preview(undefined)}
-              >
+              <Button variant="secondary" disabled={saving} onClick={() => preview(undefined)}>
                 Hủy
               </Button>
-              {stale ? (
+              {!saving && stale ? (
                 <Button onClick={reload}>Tải lại phân công</Button>
               ) : (
-                <Button
-                  disabled={pending || !valid}
-                  isLoading={write.isPending}
-                  onClick={() => void save()}
-                >
+                <Button disabled={pending || !valid} isLoading={saving} onClick={() => void save()}>
                   Xác nhận lưu
                 </Button>
               )}
             </>
           }
         >
-          {stale ? (
+          {saving ? (
+            <p role="status">Đang cập nhật phân công kho…</p>
+          ) : stale ? (
             <p role="alert">Dữ liệu đã thay đổi. Hãy tải lại.</p>
           ) : (
             <div className="space-y-3 [overflow-wrap:anywhere]">
