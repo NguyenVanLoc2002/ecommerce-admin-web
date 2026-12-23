@@ -62,7 +62,7 @@ describe('Warehouse assignment review with a real query cache', () => {
   let cache: QueryClient;
   let nextRead: AssignmentView;
   let refetch: ReturnType<typeof deferred>;
-  let related: ReturnType<typeof vi.fn>;
+  let related: ReturnType<typeof vi.fn<() => Promise<string>>>;
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
