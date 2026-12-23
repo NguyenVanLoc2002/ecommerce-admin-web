@@ -121,7 +121,7 @@ export function CarrierRowActions({
           }}
         >
           <Settings2 className="h-4 w-4 text-gray-400" />
-          Configure
+          Chỉnh cấu hình
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button

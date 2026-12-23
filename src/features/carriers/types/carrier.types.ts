@@ -20,7 +20,7 @@ export interface Carrier {
   logoUrl: string | null;
   logoStorageKey?: string | null;
   description: string | null;
-  configEnabled: boolean;
+  configEnabled: boolean | null;
   baseUrl: string | null;
   hasApiKey: boolean;
   hasSecretKey: boolean;
