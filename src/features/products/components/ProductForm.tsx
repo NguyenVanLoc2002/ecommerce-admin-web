@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle } from 'lucide-react';
 import { FormField } from '@/shared/components/form/FormField';
-import { RETURN_POLICY_LABELS, RETURN_POLICY_OPTIONS } from '@/shared/types/returnPolicy';
+import { RETURN_POLICY_OPTIONS } from '@/shared/types/returnPolicy';
 import { FormFooter } from '@/shared/components/form/FormFooter';
 import { FormSelect } from '@/shared/components/form/FormSelect';
 import { FormToggle } from '@/shared/components/form/FormToggle';
@@ -13,6 +13,7 @@ import { useBeforeUnload } from '@/shared/hooks/useBeforeUnload';
 import { slugify } from '@/shared/utils/slugify';
 import { AppError } from '@/shared/types/api.types';
 import { productSchema, type ProductFormValues } from '../schemas/productSchema';
+import { ProductPolicySummary } from './ProductPolicySummary';
 import type { Product, BrandOption, CategoryOption } from '../types/product.types';
 
 const STATUS_OPTIONS = [
@@ -26,7 +27,8 @@ interface ProductFormProps {
   brands: BrandOption[];
   categories: CategoryOption[];
   isSubmitting: boolean;
-  onSubmit: (values: ProductFormValues) => Promise<void>;
+  onSubmit: (values: ProductFormValues, writeVersion?: string) => Promise<Product | void>;
+  policyAction?: React.ReactNode;
   onCancel: () => void;
   showNoVariantsWarning?: boolean;
   onDirtyChange?: (isDirty: boolean) => void;
@@ -43,8 +45,10 @@ export function ProductForm({
   showNoVariantsWarning,
   onDirtyChange,
   aside,
+  policyAction,
 }: ProductFormProps) {
   const isEditMode = product !== undefined;
+  const version = useRef(product?.writeVersion);
 
   const defaultValues: ProductFormValues = {
     returnPolicy: '',
@@ -91,13 +95,21 @@ export function ProductForm({
   );
 
   const categoryOptions = useMemo(
-    () => categories.map((c) => ({ value: c.id, label: c.name })),
-    [categories],
+    () => {
+      const options = new Map(categories.map((c) => [c.id, { value: c.id, label: c.name }]));
+      // Preserve linked categories absent from the paged picker (e.g. inactive).
+      for (const c of product?.categories ?? []) {
+        if (!options.has(c.id)) options.set(c.id, { value: c.id, label: c.name });
+      }
+      return [...options.values()];
+    },
+    [categories, product?.categories],
   );
 
   const handleSubmit = async (values: ProductFormValues) => {
     try {
-      await onSubmit(values);
+      const saved = await onSubmit(values, version.current);
+      if (saved?.writeVersion) version.current = saved.writeVersion;
       form.reset({ ...values, returnPolicy: '' });
     } catch (error) {
       if (error instanceof AppError && error.fieldErrors?.length) {
@@ -218,10 +230,8 @@ export function ProductForm({
           </section>
 
           <section className="space-y-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <h2 className="text-base font-semibold text-ink">Chính sách đổi trả</h2>
-            {product?.returnPolicy && (
-              <p className="text-sm text-muted">Chính sách hiệu lực · {RETURN_POLICY_LABELS[product.returnPolicy]}</p>
-            )}
+            <h2 id="product-return-policy-heading" tabIndex={-1} className="text-base font-semibold text-ink">Chính sách đổi trả</h2>
+            {product && <ProductPolicySummary product={product} />}
             <FormSelect
               name="returnPolicy"
               label={isEditMode ? 'Thiết lập chính sách riêng' : 'Chính sách riêng'}
@@ -231,7 +241,8 @@ export function ProductForm({
                 ...RETURN_POLICY_OPTIONS,
               ]}
             />
-            {isEditMode && <p className="text-sm text-muted">API chưa cung cấp giá trị cấu hình riêng, nguồn áp dụng hoặc thao tác đặt lại kế thừa.</p>}
+            {isEditMode && product?.rawReturnPolicy === undefined && <p className="text-sm text-muted">API chưa cung cấp giá trị cấu hình riêng, nguồn áp dụng hoặc thao tác đặt lại kế thừa.</p>}
+            {policyAction}
           </section>
 
           {!isEditMode && (

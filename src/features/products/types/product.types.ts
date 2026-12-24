@@ -99,7 +99,39 @@ export interface CatalogUploadRequest {
 
 export type UpdateProductMediaRequest = Partial<CreateProductMediaRequest>;
 
-export interface ProductListItemResponse extends SoftDeletableRecord {
+export type ReturnPolicySource = 'PRODUCT' | 'CATEGORY' | 'BOTH' | 'DEFAULT';
+
+export interface ProductWriteContract {
+  writeVersion?: string;
+  dependencyRevision?: string;
+  rawReturnPolicy?: ReturnPolicy | null;
+  effectiveReturnPolicy?: ReturnPolicy;
+  returnPolicySource?: ReturnPolicySource;
+  returnPolicyCategoryIds?: string[];
+}
+
+export interface ProductQuickEditRequest {
+  writeVersion: string;
+  name?: string;
+  featured?: boolean;
+}
+
+export interface ProductResetRequest {
+  writeVersion: string;
+  dependencyRevision: string;
+}
+
+export interface ProductResetPreview extends ProductResetRequest {
+  rawReturnPolicy: ReturnPolicy | null;
+  effectiveReturnPolicy: ReturnPolicy;
+  returnPolicySource: ReturnPolicySource;
+  returnPolicyCategoryIds: string[];
+  resetEffectiveReturnPolicy: ReturnPolicy;
+  resetReturnPolicySource: ReturnPolicySource;
+  resetReturnPolicyCategoryIds: string[];
+}
+
+export interface ProductListItemResponse extends SoftDeletableRecord, ProductWriteContract {
   id: EntityId;
   name: string;
   slug: string;
@@ -174,7 +206,7 @@ export interface CreateProductRequest {
   featured: boolean;
 }
 
-export type UpdateProductRequest = Partial<CreateProductRequest>;
+export type UpdateProductRequest = Partial<CreateProductRequest> & { writeVersion?: string };
 
 export interface CreateVariantRequest {
   sku: string | null;

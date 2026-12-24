@@ -19,6 +19,7 @@ import { useProduct } from '../hooks/useProduct';
 import { useCreateProduct } from '../hooks/useCreateProduct';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
 import { useCategoryOptions, useBrandOptions } from '../hooks/useCatalogOptions';
+import { ProductResetPolicy } from '../components/ProductResetPolicy';
 import { ProductForm } from '../components/ProductForm';
 import { ProductMediaSection } from '../components/ProductMediaSection';
 import { ProductDraftPreview } from '../components/ProductDraftPreview';
@@ -29,6 +30,7 @@ export function ProductEditPage() {
   const navigate = useNavigate();
   const { confirm } = useConfirmDialog();
   const [isFormDirty, setIsFormDirty] = useState(false);
+  const [formEpoch, setFormEpoch] = useState(0);
 
   const isEditMode = id !== undefined;
   const productId = isEditMode ? id : undefined;
@@ -54,7 +56,7 @@ export function ProductEditPage() {
     navigate(target);
   };
 
-  const handleSubmit = async (values: ProductFormValues) => {
+  const handleSubmit = async (values: ProductFormValues, writeVersion?: string) => {
     const payload = {
       ...(values.returnPolicy ? { returnPolicy: values.returnPolicy } : {}),
       name: values.name,
@@ -69,8 +71,9 @@ export function ProductEditPage() {
 
     try {
       if (isEditMode) {
-        await updateProduct.mutateAsync(payload);
+        const saved = await updateProduct.mutateAsync({ ...payload, ...(writeVersion ? { writeVersion } : {}) });
         toast.success('Đã lưu sản phẩm.');
+        return saved;
       } else {
         const created = await createProduct.mutateAsync(payload);
         toast.success('Đã tạo sản phẩm.');
@@ -78,7 +81,10 @@ export function ProductEditPage() {
       }
     } catch (err) {
       if (err instanceof AppError) {
-        if (err.code === 'CONFLICT') {
+        if (err.code === 'CONCURRENT_MODIFICATION') {
+          toast.error('Sản phẩm đã thay đổi. Hãy hủy thay đổi và mở lại dữ liệu mới nhất.');
+          void refetch();
+        } else if (err.code === 'CONFLICT') {
           toast.error('Tên hoặc slug này đã tồn tại.');
         } else if (err.fieldErrors?.length) {
           // Re-throw so ProductForm can map field errors
@@ -176,6 +182,8 @@ export function ProductEditPage() {
         />
 
         <ProductForm
+          key={`${productId ?? 'create'}:${formEpoch}`}
+          policyAction={isEditMode && product ? <ProductResetPolicy product={product} disabled={isFormDirty || isSubmitting} onSaved={() => { setFormEpoch(n => n + 1); requestAnimationFrame(() => document.getElementById('product-return-policy-heading')?.focus()); }} /> : undefined}
           product={isEditMode ? product : undefined}
           brands={brands}
           categories={categories}

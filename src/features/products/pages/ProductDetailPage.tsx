@@ -1,6 +1,6 @@
 import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useEffect, useState } from 'react';
-import { RETURN_POLICY_LABELS } from '@/shared/types/returnPolicy';
+import { ProductPolicySummary } from '../components/ProductPolicySummary';
 import { AlertTriangle, ChevronRight, Film, ImageOff, Layers, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -441,18 +441,7 @@ export function ProductDetailPage() {
           <aside className="min-w-0 space-y-5">
             <section className="space-y-3 rounded-lg border border-line bg-surface p-5">
               <h2 className="text-sm font-semibold text-ink">Chính sách đổi trả</h2>
-              <dl className="space-y-2 text-sm">
-                <div>
-                  <dt className="text-muted">Chính sách hiệu lực</dt>
-                  <dd>{product.returnPolicy ? RETURN_POLICY_LABELS[product.returnPolicy] : 'API Admin chưa cung cấp'}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">Chính sách cấu hình riêng</dt>
-                  <dd>API Admin chưa cung cấp</dd>
-                  <dt className="mt-2 text-muted">Nguồn áp dụng</dt>
-                  <dd>API chưa cung cấp</dd>
-                </div>
-              </dl>
+              <ProductPolicySummary product={product} />
             </section>
             <section className="rounded-xl border border-gray-200 bg-white p-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
