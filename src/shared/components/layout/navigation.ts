@@ -30,6 +30,7 @@ export interface SidebarNavItem {
   icon: ElementType;
   adminOnly?: boolean;
   requiresReservationAccess?: boolean;
+  shippingPolicyRead?: boolean;
   marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
@@ -214,7 +215,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         label: 'Chính sách vận chuyển',
         to: routes.shippingPolicy,
         icon: PackageCheck,
-        adminOnly: true,
+        shippingPolicyRead: true,
       },
       {
         label: 'Đối tác vận chuyển',

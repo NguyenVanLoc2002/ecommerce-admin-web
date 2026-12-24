@@ -31,7 +31,7 @@ it('keeps a local draft tied to its original revision after reconnect', async ()
     content: 'Ban đầu',
     effectiveFrom: '2026-10-01T12:00:00Z',
   };
-  cache.setQueryData([...key, 'capabilities'], { canEdit: true, canPublish: false });
+  cache.setQueryData([...key, 'capabilities'], { canRead: true, canEdit: true, canPublish: false, publicationEnabled: false });
   cache.setQueryData([...key, 'list', 0], { items: [original], hasNext: false });
   cache.setQueryData([...key, 'history', 3, 0], { items: [], hasNext: false });
   cache.setQueryData(detail, original);

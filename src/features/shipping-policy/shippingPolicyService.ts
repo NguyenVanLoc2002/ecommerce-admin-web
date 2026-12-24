@@ -11,7 +11,7 @@ export type PolicySummary = Omit<PolicyDraft, 'content'> & {
   publishedAt: string | null;
 };
 
-export type Policy = PolicySummary & { content: string; publishedBy: string | null };
+export type Policy = PolicySummary & { content: string; publishedBy: string | null; canPublishRevision: boolean };
 
 export type PolicyChange = PolicyDraft & {
   revision: number;
@@ -21,7 +21,7 @@ export type PolicyChange = PolicyDraft & {
 };
 
 type Page<T> = { items: T[]; hasNext: boolean };
-type Capabilities = { canEdit: boolean; canPublish: boolean; publicationEnabled: boolean };
+export type Capabilities = { canRead: boolean; canEdit: boolean; canPublish: boolean; publicationEnabled: boolean };
 
 const path = '/admin/policies/shipping';
 

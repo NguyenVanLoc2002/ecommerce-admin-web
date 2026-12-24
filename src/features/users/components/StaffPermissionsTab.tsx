@@ -43,6 +43,8 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
     session.data.active &&
     tokenRole != null &&
     session.data.roles.includes(tokenRole);
+  const canEditCode = (code: string) => canEditOverrides &&
+    (!code.startsWith('shipping.policy.') || tokenRole === 'SUPER_ADMIN');
   const canEditRoles =
     canEditOverrides &&
     tokenRole === 'SUPER_ADMIN' &&
@@ -223,7 +225,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                         <PermissionSource decision={row} />
                       </td>
                       <td className="px-4 py-3">
-                        {canEditOverrides && (!limited || row.override) ? (
+                        {canEditCode(row.code) && (!limited || row.override) ? (
                           <Select
                             aria-label={`Ghi đè quyền ${row.code}`}
                             disabled={refreshing}
@@ -260,7 +262,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
           </div>
         )}
       </div>
-      {change && canEditOverrides && (change.draft.kind === 'override' || canEditRoles) && (
+      {change && canEditOverrides && (change.draft.kind === 'override' ? canEditCode(change.draft.row.code) : canEditRoles) && (
         <StaffPermissionChangeDialog
           change={change.draft}
           snapshot={change.snapshot}
