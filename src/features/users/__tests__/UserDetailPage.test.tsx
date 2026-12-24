@@ -193,6 +193,29 @@ describe('Staff detail routes', () => {
     });
   }
 
+  it.each(['ADMIN', 'SUPER_ADMIN'] as const)('F11 per-account policy read is editable only by SUPER_ADMIN (%s)', async (actorRole) => {
+    const view: StaffPermissions = {
+      ...permissionView,
+      roles: ['STAFF'],
+      permissions: [
+        permissionView.permissions[0],
+        { code: 'shipping.policy.read', allowed: false, source: 'DEFAULT_DENY', inheritedFrom: [], override: null, reviewRequired: false },
+      ],
+    };
+    get.mockImplementation((path: string) => {
+      if (path === `${accountApi}/permissions`) return Promise.resolve(view);
+      if (path === '/admin/permissions/me') return Promise.resolve({
+        ...permissionView, roles: [actorRole], permissions: [{ code: 'staff.accounts.write', allowed: true }],
+      });
+      return Promise.resolve({ ...account, roles: ['STAFF'], status: 'ACTIVE' });
+    });
+    await render(`${detailUrl}?tab=permissions`, actorRole);
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Ghi đè quyền shipping.policy.read"]');
+    if (actorRole === 'SUPER_ADMIN') expect(control).toBeEnabled();
+    else expect(control).toBeNull();
+  });
+
   it('reviews server decisions before saving the override with the reviewed version and reason', async () => {
     simulatePermissionReads();
     const before = permissionView.permissions[0];
@@ -280,7 +303,7 @@ describe('Staff detail routes', () => {
     async (role) => {
       await render(detailUrl, role);
       await onceLoaded();
-      expect(get).toHaveBeenCalledExactlyOnceWith(accountApi);
+      expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toEqual([[accountApi]]);
       const [profile, detail] = container.querySelectorAll('dl');
       expect(profile).toHaveTextContent(account.email);
       for (const label of ['Đã khóa', account.id]) {
@@ -349,7 +372,7 @@ describe('Staff detail routes', () => {
   it('shows not found for an invalid UUID without issuing a request', async () => {
     await render(routes.users.detail('invalid'));
     expect(container).toHaveTextContent('Không tìm thấy tài khoản nhân viên');
-    expect(get).not.toHaveBeenCalled();
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(0);
   });
 
   it('labels soft-delete separately, supports cancellation and disables self-delete', async () => {
@@ -445,17 +468,22 @@ describe('Staff detail routes', () => {
   });
 
   it('retries a transient detail failure', async () => {
-    get.mockRejectedValueOnce(new Error('Connection failed'));
+    let detailAttempts = 0;
+    get.mockImplementation((path: string) => path === accountApi
+      ? (++detailAttempts === 1 ? Promise.reject(new Error('Connection failed')) : Promise.resolve(account))
+      : Promise.resolve({ active: true, permissions: [] }));
     await render(detailUrl);
     await vi.waitFor(() => expect(container).toHaveTextContent('Không tải được hồ sơ nhân viên.'));
     await actUi(() => button('Thử lại').click());
     await onceLoaded();
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(2);
   });
 
   it('sends only edited profile fields and reloads detail after save', async () => {
     const updated = { ...account, firstName: 'Mai' };
-    get.mockResolvedValueOnce(account).mockResolvedValue(updated);
+    let detailAttempts = 0;
+    get.mockImplementation((path: string) => Promise.resolve(path === accountApi
+      ? (++detailAttempts === 1 ? account : updated) : { active: true, permissions: [] }));
     patch.mockResolvedValue(updated);
     await render(detailUrl);
     await onceLoaded();
@@ -487,6 +515,6 @@ describe('Staff detail routes', () => {
       ),
     );
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { phoneNumber: '0987654321' });
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(1);
   });
 });

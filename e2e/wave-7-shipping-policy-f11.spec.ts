@@ -23,7 +23,7 @@ async function setup(page: Page, profile: 'STAFF' | 'ADMIN' = 'STAFF', options: 
   await page.route('**/api/v1/admin/permissions/me', route => route.fulfill({ json: { success: true, data: {
     active: true, roles: [profile], permissions: [{ code: 'shipping.policy.read', allowed }, { code: 'shipping.policy.write', allowed: profile === 'ADMIN' }],
   } } }));
-  await page.route('**/api/v1/admin/policies/shipping**', route => {
+  await page.route(url => url.pathname === '/api/v1/admin/policies/shipping' || url.pathname.startsWith('/api/v1/admin/policies/shipping/'), route => {
     const url = new URL(route.request().url());
     const name = url.pathname.replace('/api/v1/admin/policies/shipping', '');
     if (route.request().method() !== 'GET') {
@@ -96,7 +96,7 @@ test('F11 approved revision is sent exactly once; stale before submit triggers n
   fixture.stale();
   await dialog.getByRole('button', { name: 'Xác nhận công bố' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('alert').filter({ hasText: 'Kiểm tra' }).or(page.getByRole('alert').filter({ hasText: 'Chưa xác minh' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Chưa xác minh' })).toBeVisible();
   expect(fixture.writes).toEqual([]);
   await page.getByRole('button', { name: 'Đóng và tải dữ liệu mới' }).click();
   await page.getByRole('button', { name: draft.title }).click();

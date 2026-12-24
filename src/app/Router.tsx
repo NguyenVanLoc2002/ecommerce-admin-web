@@ -114,7 +114,7 @@ function ShippingPolicyGuard() {
   const permission = useStaffSessionPermissions({ refetchOnWindowFocus: true, refetchInterval: 15000 });
   if (permission.isPending || (permission.isFetching && !permission.isFetchedAfterMount)) return <p className="p-4" role="status">Đang kiểm tra quyền chính sách giao hàng…</p>;
   if (permission.isError) return <ErrorCard message="Không xác minh được quyền đọc chính sách." onRetry={() => void permission.refetch()} />;
-  if (!permission.data.active || !permission.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed)) return <Navigate to="/403" replace />;
+  if (!permission.data.active || !Array.isArray(permission.data.permissions) || !permission.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed)) return <Navigate to="/403" replace />;
   return <Outlet />;
 }
 

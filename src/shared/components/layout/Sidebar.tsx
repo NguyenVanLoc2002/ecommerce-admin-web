@@ -52,7 +52,7 @@ export function Sidebar({
   const canReadReservations = reservationAccess.isSuccess && reservationAccess.data !== null;
   const { canReadPromotions, canReadVouchers } = useMarketingNavigation();
   const policyPermissions = useStaffSessionPermissions({ refetchOnWindowFocus: true, refetchInterval: 15000 });
-  const canReadShippingPolicy = policyPermissions.isSuccess && policyPermissions.data.active &&
+  const canReadShippingPolicy = policyPermissions.isSuccess && policyPermissions.data.active && Array.isArray(policyPermissions.data.permissions) &&
     policyPermissions.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed);
   const visibleGroups = useMemo(
     () => sidebarNavGroups

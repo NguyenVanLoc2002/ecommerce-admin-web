@@ -120,15 +120,13 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       expect(await payload(await request(policy + '/capabilities', staffSession))).toMatchObject({
         canRead: true, canEdit: false, canPublish: false, publicationEnabled: false,
       });
-      expect(await payload(await request(policy, staffSession))).toMatchObject({
-        items: expect.arrayContaining([expect.objectContaining({ version: 970101, title: 'F11 synthetic policy' })]),
-      });
+      const list = await payload<{ items: { version: number; title: string }[] }>(await request(policy, staffSession));
+      expect(list.items.find(row => row.version === 970101)?.title).toBe('F11 synthetic policy');
       expect(await payload(await request(policy + '/970101', staffSession))).toMatchObject({
         version: 970101, revision: 1, canPublishRevision: false,
       });
-      expect(await payload(await request(policy + '/970101/history', staffSession))).toMatchObject({
-        items: expect.arrayContaining([expect.objectContaining({ revision: 1 })]),
-      });
+      const history = await payload<{ items: { revision: number }[] }>(await request(policy + '/970101/history', staffSession));
+      expect(history.items.some(row => row.revision === 1)).toBe(true);
       expect((await request(policy, otherStaffSession)).status).toBe(403);
       const draft = { title: 'Unauthorized', content: 'No write', effectiveFrom: '2026-12-01T00:00:00Z' };
       expect((await request(policy, staffSession, 'POST', draft)).status).toBe(403);
