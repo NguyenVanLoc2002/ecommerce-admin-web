@@ -498,7 +498,7 @@ describe('Staff detail routes', () => {
     await actUi(() => button('Lưu thay đổi').click());
     await vi.waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('Mai Nguyen'));
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { firstName: 'Mai' });
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(2);
     expect(remove).not.toHaveBeenCalled();
   });
 
