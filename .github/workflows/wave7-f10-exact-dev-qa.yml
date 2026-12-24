@@ -1,0 +1,90 @@
+name: Wave 7 F10 exact post-merge QA
+on:
+  push:
+    branches: [qa/wave7-f10-exact-dev-f8cc254]
+permissions:
+  contents: read
+jobs:
+  integration:
+    name: Exact F10 dev trio (isolated fixture)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      INTEGRATION_INITIATOR: NguyenVanLoc2002/ecommerce-admin-web
+      CUSTOMER_SHA: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+      BACKEND_SHA: 0face9ab7e950898b7b9df33b8f676e9b50064fa
+      ADMIN_SHA: f8cc2543f00450d3b966c1e4fcb0301b226aece3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+          path: customer
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: 0face9ab7e950898b7b9df33b8f676e9b50064fa
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: f8cc2543f00450d3b966c1e4fcb0301b226aece3
+          path: admin
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+      - name: Run existing gate on exact dev merge commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(npm --version)" = 11.19.1
+          test "$(git -C customer rev-parse HEAD)" = "$CUSTOMER_SHA"
+          test "$(git -C backend rev-parse HEAD)" = "$BACKEND_SHA"
+          test "$(git -C admin rev-parse HEAD)" = "$ADMIN_SHA"
+          export E2E_ADMIN_EMAIL=integration-admin@example.test
+          export E2E_CUSTOMER_EMAIL=integration-customer@example.test
+          export E2E_PRODUCT_SLUG=integration-shirt
+          E2E_ADMIN_PASSWORD="Aa1$(openssl rand -hex 20)"
+          E2E_CUSTOMER_PASSWORD="Aa1$(openssl rand -hex 20)"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_CUSTOMER_PASSWORD"
+          export E2E_ADMIN_PASSWORD E2E_CUSTOMER_PASSWORD
+          report="$RUNNER_TEMP/integration-evidence"
+          positive=0
+          timeout --signal=TERM --kill-after=90s 35m bash customer/ci/integration/run.sh customer backend admin "$report/positive" || positive=$?
+          negative=0
+          env -u E2E_PRODUCT_SLUG timeout --kill-after=5s 30s bash customer/ci/integration/run.sh customer backend admin "$report/missing-fixture" || negative=$?
+          printf 'Positive exit: %s; missing-fixture exit: %s (expected 2)\n' "$positive" "$negative"
+          [[ $negative == 2 ]]
+          cmp "$report/positive/manifest.json" "$report/missing-fixture/manifest.json"
+          grep -q $'^preflight\tFAIL\t2\t' "$report/missing-fixture/steps.tsv"
+          ! grep -q $'^provision\t' "$report/missing-fixture/steps.tsv"
+          exit "$positive"
+      - name: Upload allowlisted candidate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wave7-f10-exact-dev-evidence
+          path: |
+            ${{ runner.temp }}/integration-evidence/*/manifest.json
+            ${{ runner.temp }}/integration-evidence/*/steps.tsv
+            ${{ runner.temp }}/integration-evidence/*/backend.json
+            ${{ runner.temp }}/integration-evidence/*/admin.json
+            ${{ runner.temp }}/integration-evidence/*/customer.json
+          if-no-files-found: error
+          retention-days: 5
