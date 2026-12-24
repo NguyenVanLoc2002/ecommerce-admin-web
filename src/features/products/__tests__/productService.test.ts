@@ -125,6 +125,36 @@ describe('productService', () => {
     });
   });
 
+  it('distinguishes F10 null raw policy from unavailable legacy data', async () => {
+    getMock.mockResolvedValueOnce({ id: 'legacy', returnPolicy: null });
+    expect((await productService.getById('legacy')).rawReturnPolicy).toBeUndefined();
+    getMock.mockResolvedValueOnce({
+      id: 'modern', writeVersion: 'opaque', dependencyRevision: 'cat-token',
+      effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'CATEGORY', returnPolicyCategoryIds: ['inactive-id'],
+    });
+    expect(await productService.getById('modern')).toMatchObject({
+      rawReturnPolicy: null, effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'CATEGORY',
+      returnPolicyCategoryIds: ['inactive-id'], writeVersion: 'opaque', dependencyRevision: 'cat-token',
+    });
+  });
+
+  it('calls dedicated versioned quick edit and reset endpoints and rejects malformed preview', async () => {
+    getMock.mockResolvedValueOnce({ effectiveReturnPolicy: 'SEALED_ONLY' });
+    await expect(productService.resetPreview('p')).rejects.toThrow('API chưa cung cấp đủ dữ liệu xem trước.');
+    getMock.mockResolvedValueOnce({
+      writeVersion: 'opaque', dependencyRevision: 'dep', rawReturnPolicy: 'SEALED_ONLY',
+      effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'BOTH', returnPolicyCategoryIds: ['cat'],
+      resetEffectiveReturnPolicy: 'SEALED_ONLY', resetReturnPolicySource: 'CATEGORY', resetReturnPolicyCategoryIds: ['cat'],
+    });
+    const preview = await productService.resetPreview('p');
+    expect(preview).toMatchObject({ resetEffectiveReturnPolicy: 'SEALED_ONLY', resetReturnPolicySource: 'CATEGORY' });
+    expect(getMock).toHaveBeenLastCalledWith('/admin/products/p/return-policy/reset-preview');
+    await productService.quickEdit('p', { writeVersion: 'opaque', featured: false });
+    expect(patchMock).toHaveBeenLastCalledWith('/admin/products/p/quick-edit', { writeVersion: 'opaque', featured: false });
+    await productService.resetPolicy('p', { writeVersion: preview.writeVersion, dependencyRevision: preview.dependencyRevision });
+    expect(postMock).toHaveBeenLastCalledWith('/admin/products/p/return-policy/reset', { writeVersion: 'opaque', dependencyRevision: 'dep' });
+  });
+
   it('calls the admin product search reindex endpoint', async () => {
     postMock.mockResolvedValue({ totalProcessed: 128 });
 

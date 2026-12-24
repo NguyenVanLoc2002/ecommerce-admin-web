@@ -13,6 +13,7 @@ import type {
   CreateProductRequest,
   UpdateProductRequest,
   ReindexResult,
+  ProductQuickEditRequest, ProductResetRequest, ProductResetPreview, ProductWriteContract, ReturnPolicySource,
 } from '../types/product.types';
 import type { ProductStatus } from '@/shared/types/enums';
 import type { ProductListRequestParams } from '../utils/productListQuery';
@@ -37,8 +38,36 @@ export const productService = {
   create: (body: CreateProductRequest) =>
     apiClient.post<Product>('/admin/products', body),
 
-  update: (id: EntityId, body: UpdateProductRequest) =>
-    apiClient.patch<Product>(`/admin/products/${id}`, body),
+  update: async (id: EntityId, body: UpdateProductRequest) =>
+    normalizeProduct(await apiClient.patch<unknown>(`/admin/products/${id}`, body)),
+
+  quickEdit: async (id: EntityId, body: ProductQuickEditRequest) =>
+    normalizeProduct(await apiClient.patch<unknown>(`/admin/products/${id}/quick-edit`, body)),
+
+  resetPreview: async (id: EntityId): Promise<ProductResetPreview> => {
+    const record = toRecord(await apiClient.get<unknown>(`/admin/products/${id}/return-policy/reset-preview`));
+    const current = normalizeWriteContract(record);
+    if (!current.writeVersion || !current.dependencyRevision || !current.effectiveReturnPolicy ||
+        !current.returnPolicySource || !current.returnPolicyCategoryIds ||
+        !isReturnPolicy(record.resetEffectiveReturnPolicy) || !isPolicySource(record.resetReturnPolicySource) ||
+        !isIdArray(record.resetReturnPolicyCategoryIds)) {
+      throw new Error('API chưa cung cấp đủ dữ liệu xem trước.');
+    }
+    return {
+      writeVersion: current.writeVersion,
+      dependencyRevision: current.dependencyRevision,
+      rawReturnPolicy: current.rawReturnPolicy ?? null,
+      effectiveReturnPolicy: current.effectiveReturnPolicy,
+      returnPolicySource: current.returnPolicySource,
+      returnPolicyCategoryIds: current.returnPolicyCategoryIds,
+      resetEffectiveReturnPolicy: record.resetEffectiveReturnPolicy,
+      resetReturnPolicySource: record.resetReturnPolicySource,
+      resetReturnPolicyCategoryIds: record.resetReturnPolicyCategoryIds,
+    };
+  },
+
+  resetPolicy: async (id: EntityId, body: ProductResetRequest) =>
+    normalizeProduct(await apiClient.post<unknown>(`/admin/products/${id}/return-policy/reset`, body)),
 
   updateStatus: (id: EntityId, status: ProductStatus) =>
     apiClient.patch<Product>(`/admin/products/${id}`, { status }),
@@ -79,6 +108,7 @@ function normalizeProductListItem(input: unknown): ProductListItem {
     ?? null;
 
   return {
+    ...normalizeWriteContract(record),
     id: String(record.id ?? ''),
     name: asString(record.name),
     slug: asString(record.slug),
@@ -231,4 +261,28 @@ function arrayOfStrings(value: unknown): string[] | null {
   return Array.isArray(value)
     ? value.map((entry) => asString(entry)).filter(Boolean)
     : null;
+}
+
+function isPolicySource(value: unknown): value is ReturnPolicySource {
+  return value === 'PRODUCT' || value === 'CATEGORY' || value === 'BOTH' || value === 'DEFAULT';
+}
+
+function isIdArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string' && entry !== '');
+}
+
+function normalizeWriteContract(record: Record<string, unknown>): ProductWriteContract {
+  const contract: ProductWriteContract = {};
+  if (typeof record.writeVersion === 'string' && record.writeVersion) contract.writeVersion = record.writeVersion;
+  if (typeof record.dependencyRevision === 'string' && record.dependencyRevision) contract.dependencyRevision = record.dependencyRevision;
+  if (isReturnPolicy(record.effectiveReturnPolicy) && isPolicySource(record.returnPolicySource) &&
+      (record.rawReturnPolicy == null || isReturnPolicy(record.rawReturnPolicy)) &&
+      (isIdArray(record.returnPolicyCategoryIds) ||
+       (record.returnPolicyCategoryIds == null && (record.returnPolicySource === 'DEFAULT' || record.returnPolicySource === 'PRODUCT')))) {
+    contract.rawReturnPolicy = record.rawReturnPolicy ?? null;
+    contract.effectiveReturnPolicy = record.effectiveReturnPolicy;
+    contract.returnPolicySource = record.returnPolicySource;
+    contract.returnPolicyCategoryIds = (record.returnPolicyCategoryIds as string[] | undefined) ?? [];
+  }
+  return contract;
 }

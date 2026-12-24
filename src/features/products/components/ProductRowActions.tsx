@@ -8,6 +8,8 @@ import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import { routes } from '@/constants/routes';
 import { useDeleteProduct } from '../hooks/useDeleteProduct';
+import { ProductQuickEdit } from './ProductQuickEdit';
+import { useProductWriteAccess } from '../hooks/useProductWriteAccess';
 import type { ProductListItem } from '../types/product.types';
 
 interface ProductRowActionsProps {
@@ -19,6 +21,8 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
   const { confirm } = useConfirmDialog();
   const deleteProduct = useDeleteProduct();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const canWrite = useProductWriteAccess();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const handleDelete = async () => {
@@ -57,6 +61,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
         <MoreHorizontal className="h-4 w-4" />
       </Button>
 
+      {quickOpen && <ProductQuickEdit product={product} onClose={() => { setQuickOpen(false); buttonRef.current?.focus({ preventScroll: true }); }} />}
       <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)}>
         <button
           type="button"
@@ -91,6 +96,11 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           <Layers className="h-4 w-4 text-gray-400" />
           Quản lý biến thể
         </button>
+        {canWrite && product.writeVersion && product.isDeleted === false && <button
+          type="button" className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          onClick={() => { buttonRef.current?.focus({ preventScroll: true }); setMenuOpen(false); setQuickOpen(true); }}>
+          <Pencil className="h-4 w-4 text-gray-400" /> Chỉnh sửa nhanh
+        </button>}
         <div className="my-1 border-t border-gray-100" />
         <button
           type="button"

@@ -104,4 +104,4 @@ printf 'Backend %s healthy on localhost:8080, seeded synthetic admin and custome
 # These synthetic credentials match ci/auth-fixture.sql in this sandbox.
 E2E_ADMIN_EMAIL=admin-ci@example.test E2E_ADMIN_PASSWORD=AdminFixture123 \
   ADMIN_CUSTOMER_FIXTURE=1 ADMIN_INVENTORY_EXCEL_FIXTURE=1 ADMIN_MEMBERSHIP_FIXTURE=1 \
-  ADMIN_STAFF_PERMISSIONS_FIXTURE=1 ADMIN_CUSTOMER_ANALYTICS_FIXTURE=1 npm test
+  ADMIN_STAFF_PERMISSIONS_FIXTURE=1 ADMIN_CUSTOMER_ANALYTICS_FIXTURE=1 ADMIN_PRODUCT_F10_FIXTURE=1 npm test
