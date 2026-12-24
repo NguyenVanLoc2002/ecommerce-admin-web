@@ -15,7 +15,7 @@ const product = {
 };
 const paged = (item: unknown) => ({ items: [item], page: 0, size: 20, totalItems: 1, totalPages: 1 });
 
-async function setup(page: Page, opts: { allow?: boolean; legacy?: boolean; conflict?: boolean } = {}) {
+async function setup(page: Page, opts: { allow?: boolean; legacy?: boolean; conflict?: boolean; lostResponse?: boolean } = {}) {
   await fixtureApi(page);
   let allowed = opts.allow !== false;
   let current: Record<string, unknown> = { ...product };
@@ -48,6 +48,7 @@ async function setup(page: Page, opts: { allow?: boolean; legacy?: boolean; conf
     mutations.push({ method: 'quick', body: route.request().postDataJSON() });
     if (opts.conflict) return route.fulfill({ status: 409, json: { success: false, code: 'CONCURRENT_MODIFICATION', message: 'Conflict', path: '/products', timestamp: product.createdAt } });
     current = { ...current, ...(route.request().postDataJSON() as Record<string, unknown>), writeVersion: 'opaque-2' };
+    if (opts.lostResponse) return route.abort('failed');
     return route.fulfill({ json: { success: true, data: current } });
   });
   await page.route('**/api/v1/admin/products/f10-product/return-policy/reset-preview', route => route.fulfill({ json: { success: true, data: preview } }));
@@ -77,6 +78,22 @@ test('F10 quick edit reviews just name/featured with original version and does n
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
+});
+
+test('F10 quick edit uncertain response cannot be resent and list reads back the resulting record', async ({ page }) => {
+  const fixture = await setup(page, { lostResponse: true });
+  await page.goto('/products');
+  await page.getByRole('button', { name: 'Thao tác', exact: true }).click();
+  await page.getByText('Chỉnh sửa nhanh', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Chỉnh sửa nhanh sản phẩm' });
+  await dialog.getByRole('textbox', { name: 'Tên sản phẩm' }).fill('Tên đã lưu');
+  await dialog.getByRole('button', { name: 'Xem lại' }).click();
+  await dialog.getByRole('button', { name: 'Xác nhận lưu' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Không xác minh được kết quả');
+  await expect(dialog.getByRole('button', { name: 'Xác nhận lưu' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Tên đã lưu' })).toBeVisible();
+  expect(fixture.mutations).toEqual([{ method: 'quick', body: { writeVersion: 'opaque-1', name: 'Tên đã lưu' } }]);
 });
 
 test('F10 reset renders same effective policy after clearing raw and rechecks permission', async ({ page }) => {
@@ -167,3 +184,23 @@ test('F10 reset preview fits real native zoom 125% and restores keyboard focus',
     } finally { await context.close(); }
   } finally { await rm(profile, { recursive: true, force: true }); }
 });
+
+for (const viewport of [{ width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 360, height: 780 }]) {
+  test(`F10 reset footer usable at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await setup(page);
+    await page.goto('/products/f10-product/edit');
+    const trigger = page.getByRole('button', { name: 'Đặt lại theo danh mục' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Đặt lại chính sách đổi trả' });
+    await expect(dialog.getByRole('button', { name: 'Xác nhận đặt lại' })).toBeEnabled();
+    expect(await dialog.evaluate(node => {
+      const footer = node.querySelector('.overlay-actions')!;
+      const bounds = footer.getBoundingClientRect();
+      return bounds.bottom <= innerHeight + 1 && bounds.right <= innerWidth + 1 &&
+        document.documentElement.scrollWidth <= innerWidth + 1;
+    })).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  });
+}

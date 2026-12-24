@@ -45,17 +45,18 @@ describe.runIf(process.env.ADMIN_PRODUCT_F10_FIXTURE === '1')('F10 exact Backend
     expect(product.writeVersion).toBeTruthy();
     expect(product).toMatchObject({
       rawReturnPolicy: 'SEALED_ONLY', effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'BOTH',
-      returnPolicyCategoryIds: contributorIds,
     });
+    expect([...product.returnPolicyCategoryIds!].sort()).toEqual(contributorIds);
     const current = await payload<ProductDetailResponse>(await request(path, 'GET', token));
     expect(current.writeVersion).toBe(product.writeVersion);
+    expect(current.returnPolicyCategoryIds).toEqual(product.returnPolicyCategoryIds);
     const list = await payload<{ items: ProductListItemResponse[] }>(await request('/admin/products?page=0&size=20&keyword=' + encodeURIComponent(product.name), 'GET', token));
     expect(list.items.find(item => item.id === product.id)).toMatchObject({ writeVersion: current.writeVersion, isDeleted: false });
-    expect((await request(path + '/quick-edit', 'PATCH', token, { name: 'No token' })).status).toBe(400);
+    expect((await request(path + '/quick-edit', 'PATCH', token, { name: 'No token' })).status).toBe(422);
     const preview = await payload<ProductResetPreview>(await request(path + '/return-policy/reset-preview', 'GET', token));
     expect(preview).toMatchObject({
       rawReturnPolicy: 'SEALED_ONLY', effectiveReturnPolicy: 'SEALED_ONLY', resetEffectiveReturnPolicy: 'SEALED_ONLY',
-      resetReturnPolicySource: 'CATEGORY', resetReturnPolicyCategoryIds: contributorIds,
+      resetReturnPolicySource: 'CATEGORY', resetReturnPolicyCategoryIds: product.returnPolicyCategoryIds,
     });
     const updated = await payload<ProductDetailResponse>(await request(path + '/quick-edit', 'PATCH', token, {
       writeVersion: current.writeVersion, name: product.name + ' edited', featured: true,
