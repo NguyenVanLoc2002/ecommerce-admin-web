@@ -7,7 +7,7 @@ import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { AppError } from '@/shared/types/api.types';
-import { shippingPolicyService, type Policy, type PolicyStatus } from './shippingPolicyService';
+import { shippingPolicyService, type Policy, type PolicyMutationResult, type PolicyStatus } from './shippingPolicyService';
 
 const baseKey = ['shipping-policy'];
 const isForbidden = (error: unknown) => error instanceof AppError && error.code === 'FORBIDDEN';
@@ -100,7 +100,7 @@ function History({ version, queryKey, onForbidden }: { version: number; queryKey
   );
 }
 
-function PolicyForm({ policy, onSaved, onFailed, onReload }: { policy?: Policy; onSaved: (policy: Policy) => void; onFailed: () => void; onReload: () => void }) {
+function PolicyForm({ policy, onSaved, onFailed, onReload }: { policy?: Policy; onSaved: (policy: PolicyMutationResult) => void; onFailed: () => void; onReload: () => void }) {
   // Keep the edit bound to the revision the operator actually read.
   const [initialDate] = useState(() => localInput(new Date().toISOString()));
   const saved = {
@@ -265,7 +265,17 @@ export function ShippingPolicyPage() {
   const dataDenied = isForbidden(list.error) || isForbidden(detail.error);
   const visible = permitted && !dataDenied;
   const policy = detail.isError ? undefined : detail.data;
-  const refresh = (saved: Policy, message: string) => {
+  const refresh = (saved: PolicyMutationResult, message: string) => {
+    if (saved == null || !('content' in saved)) {
+      // A write can succeed even if read permission was revoked after preflight.
+      // Do not assume it failed, reissue it, or render the previously read policy.
+      setReadDenied(true);
+      setSelection(undefined);
+      setStatusMessage('Yêu cầu đã được xử lý. Tải lại trang để kiểm tra quyền đọc.');
+      client.removeQueries({ queryKey: key, predicate: (query) => query.queryKey[key.length] !== 'capabilities' });
+      void client.invalidateQueries({ queryKey: [...key, 'capabilities'] });
+      return;
+    }
     client.setQueryData([...key, 'detail', saved.version], saved);
     void client.invalidateQueries({ queryKey: [...key, 'list'] });
     void client.invalidateQueries({ queryKey: [...key, 'history', saved.version] });
@@ -285,7 +295,7 @@ export function ShippingPolicyPage() {
     onSuccess: (saved) =>
       refresh(
         saved,
-        saved.status === 'PUBLISHED' ? 'Đã công bố phiên bản.' : 'Đã lưu trữ phiên bản.',
+        saved?.status === 'PUBLISHED' ? 'Đã công bố phiên bản.' : 'Đã lưu trữ phiên bản.',
       ),
     onError: refreshAccess,
     onSettled: () => { statusLock.current = false; setReview(undefined); },
@@ -322,7 +332,7 @@ export function ShippingPolicyPage() {
           <div role="alert" className="space-y-2"><p>Bạn chưa có quyền đọc chính sách giao hàng.</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div>
         ) : null}
         {visible && !capabilities.data?.canEdit && !capabilities.data?.canPublish ? <p role="status" className="text-sm text-muted">Chỉ xem chính sách giao hàng.</p> : null}
-        {visible && statusMessage ? <p role="status">{statusMessage}</p> : null}
+        {statusMessage ? <p role="status">{statusMessage}</p> : null}
         {visible ? (
           <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <section
