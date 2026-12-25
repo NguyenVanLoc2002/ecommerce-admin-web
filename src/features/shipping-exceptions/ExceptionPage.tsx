@@ -68,6 +68,7 @@ const field = 'min-w-0 w-full rounded-lg border border-line bg-surface px-2.5 py
 const head = 'border-b border-line px-4 py-3 text-sm font-semibold';
 const cell = 'px-3 py-3 align-top break-words';
 const linkClass = 'font-semibold text-primary-700 hover:underline break-all';
+const wordLinkClass = 'font-semibold text-primary-700 hover:underline whitespace-normal break-normal [overflow-wrap:anywhere]';
 const baseOptions = { retry: false, refetchOnWindowFocus: true, refetchInterval: 15000 } as const;
 const textOrDash = (value?: string | null) => value || '—';
 
@@ -208,6 +209,24 @@ function FilterSelect({
         ))}
       </select>
     </label>
+  );
+}
+// A disabled native select clips its sole option at narrow desktop widths.
+// These two queue-only, unconfigured filters are non-interactive, so render
+// their complete status as a wrapping disabled control without a menu arrow.
+function UnconfiguredQueueFilter({ label, status }: { label: string; status: string }) {
+  return (
+    <div className="block min-w-0 space-y-1 text-xs font-semibold">
+      <span>{label}</span>
+      <button
+        type="button"
+        disabled
+        aria-label={`${label}: ${status}`}
+        className="block min-h-[38px] w-full min-w-0 cursor-not-allowed rounded-lg border border-line bg-surface px-2 py-2 text-left text-xs font-medium leading-5 text-muted whitespace-normal break-normal"
+      >
+        {status}
+      </button>
+    </div>
   );
 }
 const options = (labels: Record<string, string>) =>
@@ -362,21 +381,14 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
                 label="Nhân viên"
               />
             </div>
-            <FilterSelect
-              label="Ưu tiên"
-              value=""
-              options={[]}
-              onChange={() => {}}
-              disabled
-              disabledText="Chưa phân loại"
-            />
+            <UnconfiguredQueueFilter label="Ưu tiên" status="Chưa phân loại" />
             <FilterSelect
               label="Tiến độ"
               value={filters.taskState || ''}
               options={options(taskLabel)}
               onChange={(v) => change('taskState', v as TaskState)}
             />
-            <FilterSelect label="Hạn xử lý" value="" options={[]} onChange={() => {}} disabled />
+            <UnconfiguredQueueFilter label="Hạn xử lý" status="Chưa cấu hình" />
             <Button
               variant="secondary"
               type="button"
@@ -434,7 +446,7 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
                   {list.data.items.map((t) => (
                     <tr key={t.id}>
                       <td className={cell}>
-                        <Link to={routes.shippingExceptions.detail(t.id)} className={linkClass}>
+                        <Link to={routes.shippingExceptions.detail(t.id)} className={wordLinkClass}>
                           {familyLabel[t.sourceFamily]}
                         </Link>
                         <p className="text-xs text-muted">{sourceLabel[t.sourceState]}</p>
@@ -459,7 +471,7 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
                         <Status task={t} />
                       </td>
                       <td className={cell}>
-                        <Link className={linkClass} to={routes.shippingExceptions.detail(t.id)}>
+                        <Link className={wordLinkClass} to={routes.shippingExceptions.detail(t.id)}>
                           Xem chi tiết
                         </Link>
                       </td>

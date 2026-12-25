@@ -47,12 +47,14 @@ async function setup(
     readonly?: boolean;
     sourceResolved?: boolean;
     lost?: boolean;
+    longIds?: boolean;
   } = {},
 ) {
   await fixtureApi(page, 'STAFF');
   let allowed = settings.allowed !== false;
   let task = {
     ...baseTask,
+    ...(settings.longIds ? { orderCode: 'ORD-F09-' + '1234567890'.repeat(5), shipmentCode: 'SHIP-F09-' + '0123456789'.repeat(5) } : {}),
     sourceResolved: Boolean(settings.sourceResolved),
     sourceState: settings.sourceResolved ? 'SUCCEEDED' : 'UNKNOWN',
     canManage: !settings.readonly,
@@ -204,18 +206,51 @@ test('F09 queue uses server filters and read-only detail plus SLA frame', async 
   await page.screenshot({ path: info.outputPath('EXC-104.png') });
   expect(f.writes).toEqual([]);
 });
-test('F09 desktop table fits at 1280 and keeps last action readable', async ({ page }, info) => {
+test('F09 desktop table fits at 1280 and keeps disabled labels, title and last action readable', async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await setup(page);
+  await setup(page, { longIds: true });
   await page.goto('/shipping-exceptions');
-  await expect(page.getByRole('link', { name: heading })).toBeVisible();
+  const title = page.getByRole('link', { name: heading });
+  await expect(title).toBeVisible();
+  await expect(page.getByText('ORD-F09-' + '1234567890'.repeat(5), { exact: false })).toBeVisible();
+  await expect(page.getByText('SHIP-F09-' + '0123456789'.repeat(5), { exact: true })).toBeVisible();
   const table = page.getByRole('table');
   expect(
-    await table.evaluate(
-      (node) => node.parentElement!.scrollWidth <= node.parentElement!.clientWidth + 1,
+    await table.evaluate((node) =>
+      node.parentElement!.scrollWidth <= node.parentElement!.clientWidth + 1 &&
+      [...node.querySelectorAll('td')].every(cell => cell.scrollWidth <= cell.clientWidth + 1)
     ),
   ).toBe(true);
+  for (const [label, status] of [['Ưu tiên', 'Chưa phân loại'], ['Hạn xử lý', 'Chưa cấu hình']]) {
+    const control = page.getByRole('button', { name: `${label}: ${status}`, exact: true });
+    await expect(control).toBeDisabled();
+    await expect(control).toHaveText(status);
+    expect(await control.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const bounds = node.getBoundingClientRect();
+      return [...range.getClientRects()].every(rect =>
+        rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 &&
+        rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
+      ) && node.scrollWidth <= node.clientWidth + 1;
+    })).toBe(true);
+  }
   const action = page.getByRole('link', { name: 'Xem chi tiết' });
+  await expect(action).toBeVisible();
+  // Every individual word occupies one line, including the narrow action cell.
+  for (const link of [title, action]) {
+    expect(await link.evaluate(node => {
+      const text = node.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) return false;
+      const words = (text.textContent ?? '').matchAll(/\S+/gu);
+      return getComputedStyle(node).wordBreak === 'normal' && [...words].every(word => {
+        const range = document.createRange();
+        range.setStart(text, word.index!);
+        range.setEnd(text, word.index! + word[0].length);
+        return range.getClientRects().length === 1;
+      });
+    })).toBe(true);
+  }
   expect(
     await action.evaluate(
       (node) =>
