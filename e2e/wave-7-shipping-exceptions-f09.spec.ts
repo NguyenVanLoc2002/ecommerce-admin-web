@@ -245,8 +245,8 @@ test('F09 desktop table fits at 1280 and keeps disabled labels, title and last a
       const words = (text.textContent ?? '').matchAll(/\S+/gu);
       return getComputedStyle(node).wordBreak === 'normal' && [...words].every(word => {
         const range = document.createRange();
-        range.setStart(text, word.index!);
-        range.setEnd(text, word.index! + word[0].length);
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
         return range.getClientRects().length === 1;
       });
     })).toBe(true);
