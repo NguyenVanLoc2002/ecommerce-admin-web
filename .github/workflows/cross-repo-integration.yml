@@ -12,5 +12,5 @@ jobs:
     uses: NguyenVanLoc2002/ecommerce-customer-web/.github/workflows/cross-repo-integration.yml@4175859414b9e165e48820c09c20c528d7ba9107
     with:
       customer_sha: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
-      backend_sha: 4ff8c34f64411260ccdf638d1c09976adcb6bd9a
+      backend_sha: 99e79ba9f360c3d066d68527991b01d5db7b67bb
       admin_sha: ${{ github.event.pull_request.head.sha }}

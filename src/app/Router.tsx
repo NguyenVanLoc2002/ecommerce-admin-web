@@ -110,6 +110,14 @@ function ReturnQueueGuard() {
   return <Outlet />;
 }
 
+function ShippingPolicyGuard() {
+  const permission = useStaffSessionPermissions({ refetchOnWindowFocus: true, refetchInterval: 15000 });
+  if (permission.isPending || (permission.isFetching && !permission.isFetchedAfterMount)) return <p className="p-4" role="status">Đang kiểm tra quyền chính sách giao hàng…</p>;
+  if (permission.isError) return <ErrorCard message="Không xác minh được quyền đọc chính sách." onRetry={() => void permission.refetch()} />;
+  if (!permission.data.active || !Array.isArray(permission.data.permissions) || !permission.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed)) return <Navigate to="/403" replace />;
+  return <Outlet />;
+}
+
 function MarketingGuard({ resource, write = false }: { resource: MarketingResource; write?: boolean }) {
   const permission = useMarketingPermission(resource, true);
   if (permission.pending) return <p className="p-4" role="status">Đang kiểm tra quyền tiếp thị…</p>;
@@ -220,6 +228,8 @@ export function Router() {
             <Route path={routes.deliveryRules} element={<Suspense fallback={shippingConfigLoading}><DeliveryRulePage /></Suspense>} />
             <Route path={routes.shippingCalendars} element={<Suspense fallback={shippingConfigLoading}><ShippingCalendarPage /></Suspense>} />
             <Route path={routes.freeShipping} element={<Suspense fallback={shippingConfigLoading}><FreeShippingPage /></Suspense>} />
+          </Route>
+          <Route element={<ShippingPolicyGuard />}>
             <Route path={routes.shippingPolicy} element={<ShippingPolicyPage />} />
           </Route>
 

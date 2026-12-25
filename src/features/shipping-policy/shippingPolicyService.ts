@@ -11,7 +11,10 @@ export type PolicySummary = Omit<PolicyDraft, 'content'> & {
   publishedAt: string | null;
 };
 
-export type Policy = PolicySummary & { content: string; publishedBy: string | null };
+export type Policy = PolicySummary & { content: string; publishedBy: string | null; canPublishRevision: boolean };
+
+export type MutationReceipt = Pick<PolicySummary, 'version' | 'revision' | 'status'>;
+export type PolicyMutationResult = Policy | MutationReceipt;
 
 export type PolicyChange = PolicyDraft & {
   revision: number;
@@ -21,7 +24,7 @@ export type PolicyChange = PolicyDraft & {
 };
 
 type Page<T> = { items: T[]; hasNext: boolean };
-type Capabilities = { canEdit: boolean; canPublish: boolean; publicationEnabled: boolean };
+export type Capabilities = { canRead: boolean; canEdit: boolean; canPublish: boolean; publicationEnabled: boolean };
 
 const path = '/admin/policies/shipping';
 
@@ -29,11 +32,11 @@ export const shippingPolicyService = {
   capabilities: () => apiClient.get<Capabilities>(path + '/capabilities'),
   list: (page: number) => apiClient.get<Page<PolicySummary>>(path, { params: { page } }),
   get: (version: number) => apiClient.get<Policy>(path + '/' + version),
-  create: (draft: PolicyDraft) => apiClient.post<Policy>(path, draft),
+  create: (draft: PolicyDraft) => apiClient.post<PolicyMutationResult>(path, draft),
   edit: (version: number, revision: number, draft: PolicyDraft) =>
-    apiClient.put<Policy>(path + '/' + version, { revision, draft }),
+    apiClient.put<PolicyMutationResult>(path + '/' + version, { revision, draft }),
   changeStatus: (version: number, revision: number, action: 'publish' | 'archive') =>
-    apiClient.post<Policy>(path + '/' + version + '/' + action, { revision }),
+    apiClient.post<PolicyMutationResult>(path + '/' + version + '/' + action, { revision }),
   history: (version: number, page: number) =>
     apiClient.get<Page<PolicyChange>>(path + '/' + version + '/history', { params: { page } }),
 };

@@ -97,7 +97,7 @@ done
 
 cat ci/auth-fixture.sql ci/customer-detail-fixture.sql ci/customer-purchase-fixture.sql \
   ci/inventory-excel-fixture.sql ci/customer-membership-fixture.sql ci/staff-permissions-fixture.sql \
-  ci/customer-analytics-fixture.sql | docker exec -i "$db_id" sh -c \
+  ci/customer-analytics-fixture.sql ci/shipping-policy-f11-fixture.sql | docker exec -i "$db_id" sh -c \
   'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb --user="$MARIADB_USER" "$MARIADB_DATABASE"'
 unset MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
 printf 'Backend %s healthy on localhost:8080, seeded synthetic admin and customer orders.\n' "$expected"

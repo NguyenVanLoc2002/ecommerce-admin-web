@@ -103,6 +103,44 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       ]);
     }, 20_000);
 
+    it('F11 grants shipping-policy read to one STAFF account and revokes it on the same session', async () => {
+      const staff = await createStaff(admin, ['STAFF']);
+      const other = await createStaff(admin, ['STAFF']);
+      const staffSession = await login(staff.email);
+      const otherStaffSession = await login(other.email);
+      const adminSession = await login('admin-ci@example.test');
+      const policy = '/admin/policies/shipping';
+      const code = 'shipping.policy.read';
+      const initial = await readPermissions(staff.id, admin);
+      expect(initial.permissions.find(row => row.code === code)).toMatchObject({ allowed: false });
+      expect((await request(policy, staffSession)).status).toBe(403);
+      expect((await override(staff.id, code, adminSession, 'ALLOW', initial.version, 'Unauthorized delegation')).status).toBe(403);
+      const granted = await payload<StaffPermissions>(await override(staff.id, code, admin, 'ALLOW', initial.version, 'F11 isolated read only'));
+      expect(granted.permissions.find(row => row.code === code)).toMatchObject({ allowed: true, source: 'ALLOW' });
+      expect(await payload(await request(policy + '/capabilities', staffSession))).toMatchObject({
+        canRead: true, canEdit: false, canPublish: false, publicationEnabled: false,
+      });
+      const list = await payload<{ items: { version: number; title: string }[] }>(await request(policy, staffSession));
+      expect(list.items.find(row => row.version === 970101)?.title).toBe('F11 synthetic policy');
+      expect(await payload(await request(policy + '/970101', staffSession))).toMatchObject({
+        version: 970101, revision: 1, canPublishRevision: false,
+      });
+      const history = await payload<{ items: { revision: number }[] }>(await request(policy + '/970101/history', staffSession));
+      expect(history.items.some(row => row.revision === 1)).toBe(true);
+      expect((await request(policy, otherStaffSession)).status).toBe(403);
+      const draft = { title: 'Unauthorized', content: 'No write', effectiveFrom: '2026-12-01T00:00:00Z' };
+      expect((await request(policy, staffSession, 'POST', draft)).status).toBe(403);
+      expect((await request(policy + '/970101', staffSession, 'PUT', { revision: 1, draft })).status).toBe(403);
+      expect((await request(policy + '/970101/publish', staffSession, 'POST', { revision: 1 })).status).toBe(403);
+      expect((await request(policy + '/970101/archive', staffSession, 'POST', { revision: 1 })).status).toBe(403);
+      const revoked = await payload<StaffPermissions>(await override(staff.id, code, admin, 'INHERIT', granted.version, 'F11 remove read override'));
+      expect(revoked.permissions.find(row => row.code === code)).toMatchObject({ allowed: false });
+      for (const endpoint of [policy, policy + '/capabilities', policy + '/970101', policy + '/970101/history']) {
+        expect((await request(endpoint, staffSession)).status).toBe(403);
+      }
+      expect(await payload(await request(policy + '/970101', admin))).toMatchObject({ revision: 1, title: 'F11 synthetic policy' });
+    });
+
     it('inherits multiple role grants, applies DENY in an existing session, restores inheritance, and records before/after', async () => {
       const staff = await createStaff(admin, ['ADMIN', 'STAFF']);
       const staffSession = await login(staff.email);

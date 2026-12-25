@@ -1,14 +1,16 @@
 import { Modal } from '@/shared/components/ui/Modal';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '@/shared/stores/authStore';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { AppError } from '@/shared/types/api.types';
-import { shippingPolicyService, type Policy, type PolicyStatus } from './shippingPolicyService';
+import { shippingPolicyService, type Policy, type PolicyMutationResult, type PolicyStatus } from './shippingPolicyService';
 
-const key = ['shipping-policy'];
+const baseKey = ['shipping-policy'];
+const isForbidden = (error: unknown) => error instanceof AppError && error.code === 'FORBIDDEN';
 const labels: Record<PolicyStatus, string> = {
   DRAFT: 'Bản nháp',
   PUBLISHED: 'Đã công bố',
@@ -27,7 +29,7 @@ const localInput = (value: string) =>
 const fieldClass = 'block w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
 
 const errorMessage = (error: unknown) =>
-  error instanceof AppError ? error.message : 'Không thể xử lý yêu cầu. Vui lòng thử lại.';
+  isForbidden(error) ? 'Bạn không có quyền thực hiện yêu cầu này.' : error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION' ? 'Phiên bản đã thay đổi. Hãy tải lại và xem xét dữ liệu mới.' : error instanceof AppError ? error.message : 'Chưa xác minh được kết quả. Hãy kiểm tra dữ liệu đã lưu trước khi thao tác lại.';
 
 function Pager({
   page,
@@ -62,12 +64,14 @@ function Pager({
   );
 }
 
-function History({ version }: { version: number }) {
+function History({ version, queryKey, onForbidden }: { version: number; queryKey: string[]; onForbidden: () => void }) {
   const [page, setPage] = useState(0);
   const history = useQuery({
-    queryKey: [...key, 'history', version, page],
+    queryKey: [...queryKey, 'history', version, page],
     queryFn: () => shippingPolicyService.history(version, page),
+    retry: false,
   });
+  useEffect(() => { if (isForbidden(history.error)) onForbidden(); }, [history.error, onForbidden]);
 
   return (
     <section className="space-y-3 border-t border-gray-200 pt-5">
@@ -75,7 +79,7 @@ function History({ version }: { version: number }) {
       {history.isPending ? <p role="status">Đang tải lịch sử…</p> : null}
       {history.isError ? <p role="alert">{errorMessage(history.error)}</p> : null}
       <ul className="divide-y divide-gray-200">
-        {history.data?.items.map((change) => (
+        {!history.isError && history.data?.items.map((change) => (
           <li key={change.revision} className="py-2">
             <details>
               <summary className="cursor-pointer text-sm">
@@ -96,7 +100,7 @@ function History({ version }: { version: number }) {
   );
 }
 
-function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Policy) => void }) {
+function PolicyForm({ policy, onSaved, onFailed, onReload }: { policy?: Policy; onSaved: (policy: PolicyMutationResult) => void; onFailed: () => void; onReload: () => void }) {
   // Keep the edit bound to the revision the operator actually read.
   const [initialDate] = useState(() => localInput(new Date().toISOString()));
   const saved = {
@@ -120,8 +124,12 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
         : next,
     );
   }
+  const saving = useRef(false);
   const save = useMutation({
-    mutationFn: () => {
+    retry: false,
+    mutationFn: async () => {
+      const fresh = await shippingPolicyService.capabilities();
+      if (!fresh.canRead || !fresh.canEdit) throw new Error('Quyền chỉnh sửa đã thay đổi.');
       const draft = {
         title: title.trim(),
         content: content.trim(),
@@ -135,11 +143,16 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
       setEdit(undefined);
       onSaved(result);
     },
+    onError: onFailed,
+    onSettled: () => { saving.current = false; },
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!stale && !save.isPending) save.mutate();
+    if (!stale && !save.isPending && !save.isError && !saving.current) {
+      saving.current = true;
+      save.mutate();
+    }
   };
 
   return (
@@ -200,14 +213,15 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
         </div>
       )}
       {save.isError && !stale ? (
-        <p role="alert" className="text-sm text-danger-700">
-          {errorMessage(save.error)}
-        </p>
+        <div role="alert" className="space-y-2 text-sm text-danger-700">
+          <p>{errorMessage(save.error)} Kiểm tra lại danh sách trước khi lưu lại.</p>
+          <Button type="button" variant="secondary" onClick={onReload}>Đóng và tải dữ liệu mới</Button>
+        </div>
       ) : null}
       <Button
         type="submit"
         isLoading={save.isPending}
-        disabled={stale || save.isPending || !title.trim() || !content.trim()}
+        disabled={stale || save.isPending || save.isError || !title.trim() || !content.trim()}
       >
         Lưu bản nháp
       </Button>
@@ -217,6 +231,10 @@ function PolicyForm({ policy, onSaved }: { policy?: Policy; onSaved: (policy: Po
 
 export function ShippingPolicyPage() {
   const client = useQueryClient();
+  const actor = useAuthStore(({ user }) => user?.id != null ? String(user.id) : user?.email);
+  const key = actor ? [...baseKey, actor] : baseKey;
+  const [readDenied, setReadDenied] = useState(false);
+  const statusLock = useRef(false);
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<number | 'new'>();
   const [statusMessage, setStatusMessage] = useState('');
@@ -224,39 +242,70 @@ export function ShippingPolicyPage() {
     queryKey: [...key, 'capabilities'],
     queryFn: shippingPolicyService.capabilities,
     retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15000,
   });
-  const permitted =
-    capabilities.isSuccess && (capabilities.data.canEdit || capabilities.data.canPublish);
+  const permitted = capabilities.isSuccess && capabilities.data.canRead === true && !readDenied &&
+    (!capabilities.isFetching || capabilities.isFetchedAfterMount);
   const [review, setReview] = useState<Policy>();
 
   const list = useQuery({
     queryKey: [...key, 'list', page],
     queryFn: () => shippingPolicyService.list(page),
     enabled: Boolean(permitted),
+    retry: false,
   });
   const version = typeof selection === 'number' ? selection : undefined;
   const detail = useQuery({
     queryKey: [...key, 'detail', version],
     queryFn: () => shippingPolicyService.get(version!),
     enabled: version !== undefined && Boolean(permitted),
+    retry: false,
   });
-  const policy = detail.data;
-  const refresh = (saved: Policy, message: string) => {
+  const dataDenied = isForbidden(list.error) || isForbidden(detail.error);
+  const visible = permitted && !dataDenied;
+  const policy = detail.isError ? undefined : detail.data;
+  const refresh = (saved: PolicyMutationResult, message: string) => {
+    if (saved == null || !('content' in saved)) {
+      // A write can succeed even if read permission was revoked after preflight.
+      // Do not assume it failed, reissue it, or render the previously read policy.
+      setReadDenied(true);
+      setSelection(undefined);
+      setStatusMessage('Yêu cầu đã được xử lý. Tải lại trang để kiểm tra quyền đọc.');
+      client.removeQueries({ queryKey: key, predicate: (query) => query.queryKey[key.length] !== 'capabilities' });
+      void client.invalidateQueries({ queryKey: [...key, 'capabilities'] });
+      return;
+    }
     client.setQueryData([...key, 'detail', saved.version], saved);
     void client.invalidateQueries({ queryKey: [...key, 'list'] });
     void client.invalidateQueries({ queryKey: [...key, 'history', saved.version] });
     setSelection(saved.version);
     setStatusMessage(message);
   };
+  const refreshAccess = () => { void client.invalidateQueries({ queryKey: key }); };
   const changeStatus = useMutation({
-    mutationFn: ({ current, action }: { current: Policy; action: 'publish' | 'archive' }) =>
-      shippingPolicyService.changeStatus(current.version, current.revision, action),
+    retry: false,
+    mutationFn: async ({ current, action }: { current: Policy; action: 'publish' | 'archive' }) => {
+      const fresh = await shippingPolicyService.capabilities();
+      if (!fresh.canRead || !fresh.canPublish || (action === 'publish' && !fresh.publicationEnabled)) throw new Error('Quyền thực hiện đã thay đổi.');
+      const latest = await shippingPolicyService.get(current.version);
+      if (latest.revision !== current.revision || latest.status !== current.status || (action === 'publish' && !latest.canPublishRevision)) throw new Error('Phiên bản hoặc quyền công bố đã thay đổi.');
+      return shippingPolicyService.changeStatus(current.version, current.revision, action);
+    },
     onSuccess: (saved) =>
       refresh(
         saved,
-        saved.status === 'PUBLISHED' ? 'Đã công bố phiên bản.' : 'Đã lưu trữ phiên bản.',
+        saved?.status === 'PUBLISHED' ? 'Đã công bố phiên bản.' : 'Đã lưu trữ phiên bản.',
       ),
+    onError: refreshAccess,
+    onSettled: () => { statusLock.current = false; setReview(undefined); },
   });
+  const runStatus = (current: Policy, action: 'publish' | 'archive') => {
+    if (!visible || !capabilities.data?.canPublish || statusLock.current || changeStatus.isPending || changeStatus.isError) return;
+    if (action === 'publish' && (!capabilities.data.publicationEnabled || !current.canPublishRevision)) return;
+    statusLock.current = true;
+    changeStatus.mutate({ current, action });
+  };
   const select = (next: number | 'new') => {
     setReview(undefined);
     changeStatus.reset();
@@ -270,20 +319,21 @@ export function ShippingPolicyPage() {
         <PageHeader
           title="Chính sách giao hàng"
           actions={
-            permitted && capabilities.data?.canEdit ? (
+            visible && capabilities.data?.canEdit ? (
               <Button type="button" onClick={() => select('new')}>
                 Tạo bản nháp
               </Button>
             ) : undefined
           }
         />
-        {capabilities.isPending ? <p role="status">Đang kiểm tra quyền…</p> : null}
-        {capabilities.isError ? <p role="alert">{errorMessage(capabilities.error)}</p> : null}
-        {capabilities.isSuccess && !permitted ? (
-          <p>Bạn chưa có quyền quản lý chính sách giao hàng.</p>
+        {capabilities.isPending || (capabilities.isFetching && !capabilities.isFetchedAfterMount) ? <p role="status">Đang kiểm tra quyền…</p> : null}
+        {capabilities.isError ? <div role="alert" className="space-y-2"><p>{errorMessage(capabilities.error)}</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div> : null}
+        {(dataDenied || readDenied || (capabilities.isSuccess && !capabilities.data.canRead)) ? (
+          <div role="alert" className="space-y-2"><p>Bạn chưa có quyền đọc chính sách giao hàng.</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div>
         ) : null}
+        {visible && !capabilities.data?.canEdit && !capabilities.data?.canPublish ? <p role="status" className="text-sm text-muted">Chỉ xem chính sách giao hàng.</p> : null}
         {statusMessage ? <p role="status">{statusMessage}</p> : null}
-        {permitted ? (
+        {visible ? (
           <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
             <section
               aria-label="Các phiên bản"
@@ -303,7 +353,7 @@ export function ShippingPolicyPage() {
               {list.data?.items.length === 0 ? (
                 <p className="p-4">Chưa có phiên bản chính sách.</p>
               ) : null}
-              {list.data && list.data.items.length > 0 ? (
+              {!list.isError && list.data && list.data.items.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[36rem] text-left text-sm">
                     <thead className="bg-gray-50 text-xs text-gray-600">
@@ -359,7 +409,7 @@ export function ShippingPolicyPage() {
             </section>
             <section aria-label="Chi tiết chính sách" hidden={selection === undefined} className="min-w-0 space-y-4 rounded-xl border border-gray-200 bg-white p-4">
               {selection === 'new' && capabilities.data?.canEdit ? (
-                <PolicyForm key="new" onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')} />
+                <PolicyForm key="new" onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')} onFailed={refreshAccess} onReload={() => { setSelection(undefined); refreshAccess(); }} />
               ) : null}
               {version !== undefined && detail.isPending ? (
                 <p role="status">Đang tải nội dung…</p>
@@ -375,6 +425,8 @@ export function ShippingPolicyPage() {
                       key={'form-' + policy.version}
                       policy={policy}
                       onSaved={(saved) => refresh(saved, 'Đã lưu bản nháp.')}
+                      onFailed={refreshAccess}
+                      onReload={() => { setSelection(undefined); refreshAccess(); }}
                     />
                   ) : (
                     <>
@@ -397,7 +449,7 @@ export function ShippingPolicyPage() {
                         <Button
                           variant="secondary"
                           type="button"
-                          disabled={!capabilities.data.publicationEnabled || changeStatus.isPending}
+                          disabled={!capabilities.data.publicationEnabled || !policy.canPublishRevision || changeStatus.isPending || changeStatus.isError}
                           onClick={() => setReview(policy)}
                         >
                           Công bố bản đã lưu
@@ -406,15 +458,18 @@ export function ShippingPolicyPage() {
                       <Button
                         variant="secondary"
                         type="button"
-                        disabled={changeStatus.isPending}
-                        onClick={() => changeStatus.mutate({ current: policy, action: 'archive' })}
+                        disabled={changeStatus.isPending || changeStatus.isError}
+                        onClick={() => runStatus(policy, 'archive')}
                       >
                         Lưu trữ
                       </Button>
                     </div>
                   ) : null}
+                  {capabilities.data?.canPublish && policy.status === 'DRAFT' && !policy.canPublishRevision && (
+                    <p className="text-sm text-muted">{capabilities.data.publicationEnabled ? 'Chưa đủ điều kiện công bố lần sửa này. Người chỉnh sửa cuối không thể tự công bố.' : 'Công bố đang bị tắt.'}</p>
+                  )}
                   {changeStatus.isError ? (
-                    <p role="alert">{errorMessage(changeStatus.error)}</p>
+                    <div role="alert" className="space-y-2"><p>{errorMessage(changeStatus.error)}</p><Button variant="secondary" onClick={() => { setSelection(undefined); changeStatus.reset(); refreshAccess(); }}>Đóng và tải dữ liệu mới</Button></div>
                   ) : null}
                   {review &&
                     capabilities.isSuccess &&
@@ -439,19 +494,10 @@ export function ShippingPolicyPage() {
                               disabled={
                                 changeStatus.isPending ||
                                 capabilities.isFetching ||
+                                !policy.canPublishRevision ||
                                 review.revision !== policy.revision
                               }
-                              onClick={() => {
-                                void capabilities.refetch().then((fresh) => {
-                                  setReview(undefined);
-                                  if (
-                                    fresh.isSuccess &&
-                                    fresh.data.canPublish &&
-                                    fresh.data.publicationEnabled
-                                  )
-                                    changeStatus.mutate({ current: review, action: 'publish' });
-                                });
-                              }}
+                              onClick={() => runStatus(review, 'publish')}
                             >
                               Xác nhận công bố
                             </Button>
@@ -475,7 +521,7 @@ export function ShippingPolicyPage() {
                         </div>
                       </Modal>
                     )}
-                  <History key={policy.version} version={policy.version} />
+                  <History key={policy.version} version={policy.version} queryKey={key} onForbidden={() => { setReadDenied(true); refreshAccess(); }} />
                 </>
               ) : null}
             </section>
