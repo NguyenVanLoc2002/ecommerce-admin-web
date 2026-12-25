@@ -179,23 +179,51 @@ async function openUpdate(page: Page) {
 test('F09 queue uses server filters and read-only detail plus SLA frame', async ({
   page,
 }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const f = await setup(page, { readonly: true });
   await page.goto('/shipping-exceptions');
   await expect(page.getByRole('link', { name: 'Ngoại lệ vận đơn', exact: true })).toBeVisible();
   await page.getByLabel('Kho', { exact: true }).selectOption('A');
   await expect.poll(() => f.requests.some((r) => r.includes('warehouseId=A'))).toBe(true);
+  await expect(page.getByRole('link', { name: heading })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Đường dẫn' })).toContainText(
+    'Ngoại lệ vận đơn',
+  );
   await page.screenshot({ path: info.outputPath('EXC-101.png') });
   await page.getByRole('link', { name: heading }).click();
   await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Phân công / cập nhật' })).toHaveCount(0);
   await expect(page.getByText('Nguồn chưa được xác minh đã xử lý.')).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Đường dẫn'})).toContainText(heading);
   await page.screenshot({ path: info.outputPath('EXC-102.png') });
   await page.getByRole('link', { name: 'Về danh sách' }).click();
   await page.getByRole('link', { name: 'Cấu hình SLA' }).click();
   await expect(page.getByRole('heading', { name: 'Cấu hình SLA' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Xem trước ảnh hưởng' })).toBeDisabled();
+  await expect(page.getByRole('navigation',{name:'Đường dẫn'})).toContainText('Cấu hình SLA');
   await page.screenshot({ path: info.outputPath('EXC-104.png') });
   expect(f.writes).toEqual([]);
+});
+test('F09 desktop table fits at 1280 and keeps last action readable', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await setup(page);
+  await page.goto('/shipping-exceptions');
+  await expect(page.getByRole('link', { name: heading })).toBeVisible();
+  const table = page.getByRole('table');
+  expect(
+    await table.evaluate(
+      (node) => node.parentElement!.scrollWidth <= node.parentElement!.clientWidth + 1,
+    ),
+  ).toBe(true);
+  const action = page.getByRole('link', { name: 'Xem chi tiết' });
+  expect(
+    await action.evaluate(
+      (node) =>
+        node.getBoundingClientRect().right <=
+        node.closest('table')!.parentElement!.getBoundingClientRect().right + 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath('EXC-101-desktop-1280.png') });
 });
 test('F09 absent permission denies route/sidebar', async ({ page }) => {
   await setup(page, { allowed: false });
@@ -223,6 +251,7 @@ test('F09 revoked read permission in current session removes queue and nav', asy
 test('F09 unresolved source permits handoff, never close; retains attention', async ({
   page,
 }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const f = await setup(page);
   const { dialog } = await openUpdate(page);
   await expect(dialog.getByRole('option', { name: 'Đóng tác vụ' })).toHaveCount(0);

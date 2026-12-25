@@ -4,6 +4,7 @@ import { Link, Navigate, Outlet, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { useBreadcrumbLabel } from '@/shared/components/layout/useBreadcrumbLabel';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { Button } from '@/shared/components/ui/Button';
 import { Modal } from '@/shared/components/ui/Modal';
@@ -316,7 +317,7 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
       ) : (
         <section className={panel}>
           <h2 className={head}>Hàng đợi ngoại lệ</h2>
-          <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-7">
+          <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
             <FilterSelect
               label="Loại ngoại lệ"
               value={filters.sourceFamily || ''}
@@ -404,7 +405,12 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
             <p className="p-8 text-center text-muted">Không có ngoại lệ phù hợp với bộ lọc.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[64rem] text-left text-sm">
+              <table className="w-full min-w-[58rem] table-fixed text-left text-sm">
+                <colgroup>
+                  {[19, 14, 15, 9, 10, 11, 8, 7, 7].map((width, index) => (
+                    <col key={index} style={{ width: `${width}%` }} />
+                  ))}
+                </colgroup>
                 <thead className="bg-canvas text-xs text-muted">
                   <tr>
                     {[
@@ -478,9 +484,15 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
     </div>
   );
 }
-function DetailFields({ entries }: { entries: [string, React.ReactNode][] }) {
+function DetailFields({
+  entries,
+  single = false,
+}: {
+  entries: [string, React.ReactNode][];
+  single?: boolean;
+}) {
   return (
-    <dl className="grid gap-4 p-4 sm:grid-cols-2">
+    <dl className={`grid gap-4 p-4 ${single ? '' : 'sm:grid-cols-2'}`}>
       {entries.map(([label, value]) => (
         <div key={label} className="min-w-0">
           <dt className="text-xs text-muted">{label}</dt>
@@ -831,6 +843,17 @@ function Detail({ id, keyPrefix }: { id: string; keyPrefix: string[] }) {
     }
   }, [denied, client, keyPrefix]);
   const row = task.data;
+  useBreadcrumbLabel(
+    routes.shippingExceptions.detail(id),
+    row &&
+      !denied &&
+      !task.isError &&
+      !history.isError &&
+      (!task.isFetching || task.isFetchedAfterMount) &&
+      (!history.isFetching || history.isFetchedAfterMount)
+      ? familyLabel[row.sourceFamily]
+      : undefined,
+  );
   if (
     (task.isPending ||
       (task.isFetching && !task.isFetchedAfterMount) ||
@@ -936,6 +959,7 @@ function Detail({ id, keyPrefix }: { id: string; keyPrefix: string[] }) {
         <section className={panel}>
           <h2 className={head}>Tiến độ xử lý</h2>
           <DetailFields
+            single
             entries={[
               ['Trạng thái tác vụ', <Status task={row} />],
               ['Người phụ trách', row.assigneeName || row.assigneeId || 'Chưa phân công'],
