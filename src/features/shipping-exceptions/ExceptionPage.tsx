@@ -194,6 +194,7 @@ function FilterSelect({
       <span>{label}</span>
       <select
         className={field}
+        aria-label={label}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
