@@ -141,6 +141,34 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       expect(await payload(await request(policy + '/970101', admin))).toMatchObject({ revision: 1, title: 'F11 synthetic policy' });
     });
 
+    it('F09 explicit account read grant enables scoped queue and same-session revoke denies it', async () => {
+      const owner = await createStaff(admin, ['ADMIN']);
+      const caller = await login(owner.email);
+      const endpoint = '/admin/shipment-exceptions';
+      const code = 'shipment.exceptions.read';
+      const initial = await readPermissions(owner.id, admin);
+      expect(initial.permissions.find(row=>row.code===code)).toMatchObject({allowed:false});
+      expect(await payload(await request(endpoint + '/capabilities', caller))).toMatchObject({canRead:false,canManage:false,canClose:false});
+      expect((await request(endpoint, caller)).status).toBe(403);
+      const unauthorizedAdmin=await login('admin-ci@example.test');
+      expect((await override(owner.id,code,unauthorizedAdmin,'ALLOW',initial.version,'Forbidden grant')).status).toBe(403);
+      const grant = await payload<StaffPermissions>(await override(owner.id,code,admin,'ALLOW',initial.version,'F09 isolated queue read'));
+      expect(grant.permissions.find(row=>row.code===code)).toMatchObject({allowed:true,source:'ALLOW'});
+      expect(await payload(await request(endpoint + '/capabilities',caller))).toMatchObject({canRead:true,canManage:false,canClose:false});
+      const list = await payload<PaginatedResponse<unknown>>(await request(endpoint+'?page=0&size=20',caller));
+      expect(Array.isArray(list.items)).toBe(true);
+      expect(typeof list.totalItems).toBe('number');
+      for (const facet of ['/filters/warehouses','/filters/assignees']) {
+        expect(Array.isArray((await payload<PaginatedResponse<unknown>>(await request(endpoint+facet,caller))).items)).toBe(true);
+      }
+      const revoked = await payload<StaffPermissions>(await override(owner.id,code,admin,'INHERIT',grant.version,'F09 remove queue read'));
+      expect(revoked.permissions.find(row=>row.code===code)).toMatchObject({allowed:false});
+      expect(await payload(await request(endpoint + '/capabilities',caller))).toMatchObject({canRead:false});
+      for (const path of ['', '/filters/warehouses','/filters/assignees']) {
+        expect((await request(endpoint+path,caller)).status).toBe(403);
+      }
+    }, 20_000);
+
     it('inherits multiple role grants, applies DENY in an existing session, restores inheritance, and records before/after', async () => {
       const staff = await createStaff(admin, ['ADMIN', 'STAFF']);
       const staffSession = await login(staff.email);

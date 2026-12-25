@@ -44,7 +44,8 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
     tokenRole != null &&
     session.data.roles.includes(tokenRole);
   const canEditCode = (code: string) => canEditOverrides &&
-    (!code.startsWith('shipping.policy.') || tokenRole === 'SUPER_ADMIN');
+    (!code.startsWith('shipping.policy.') || tokenRole === 'SUPER_ADMIN') &&
+    (!code.startsWith('shipment.exceptions.') || (tokenRole === 'SUPER_ADMIN' && current?.roles.some(role => role === 'ADMIN' || role === 'SUPER_ADMIN')));
   const canEditRoles =
     canEditOverrides &&
     tokenRole === 'SUPER_ADMIN' &&

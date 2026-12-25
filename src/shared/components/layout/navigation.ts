@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   CreditCard,
   Truck,
+  AlertTriangle,
   FileText,
   Boxes,
   Warehouse,
@@ -31,6 +32,7 @@ export interface SidebarNavItem {
   adminOnly?: boolean;
   requiresReservationAccess?: boolean;
   shippingPolicyRead?: boolean;
+  exceptionRead?: boolean;
   marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
@@ -112,6 +114,13 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         to: routes.shipments.list,
         icon: Truck,
         matchPrefixes: [routes.shipments.list],
+      },
+      {
+        label: 'Ngoại lệ vận đơn',
+        to: routes.shippingExceptions.list,
+        icon: AlertTriangle,
+        exceptionRead: true,
+        matchPrefixes: [routes.shippingExceptions.list],
       },
       {
         label: 'Hóa đơn',
@@ -269,6 +278,7 @@ export const breadcrumbGroupLabels: Record<string, string> = {
   orders: 'Bán hàng',
   payments: 'Bán hàng',
   shipments: 'Bán hàng',
+  'shipping-exceptions': 'Bán hàng',
   invoices: 'Bán hàng',
   inventory: 'Kho và tồn kho',
   warehouses: 'Kho và tồn kho',

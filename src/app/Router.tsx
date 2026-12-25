@@ -36,6 +36,7 @@ import { ReviewModerationPage } from '@/features/reviews';
 import { UserListPage } from '@/features/users';
 import { CustomerDetailPage, CustomerListPage } from '@/features/customers';
 import { AuditLogPage } from '@/features/audit-log';
+import { ExceptionGuard, ExceptionPage } from '@/features/shipping-exceptions/ExceptionPage';
 import { ShippingPolicyPage } from '@/features/shipping-policy/ShippingPolicyPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -211,6 +212,11 @@ export function Router() {
           <Route path={routes.shipments.list} element={<ShipmentListPage />} />
           <Route path={routes.shipments.create} element={<CreateShipmentPage />} />
           <Route path={routes.shipments.detail(':id')} element={<ShipmentDetailPage />} />
+          <Route element={<ExceptionGuard />}>
+            <Route path={routes.shippingExceptions.list} element={<ExceptionPage />} />
+            <Route path={routes.shippingExceptions.sla} element={<ExceptionPage sla />} />
+            <Route path={routes.shippingExceptions.detail(':id')} element={<ExceptionPage />} />
+          </Route>
 
           <Route path={routes.invoices.list} element={<InvoiceListPage />} />
           <Route path={routes.invoices.detail(':id')} element={<InvoicePage />} />

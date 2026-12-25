@@ -97,6 +97,12 @@ export const routes = {
     detail: (id: EntityKey) => `/shipments/${id}`,
   },
 
+  shippingExceptions: {
+    list: '/shipping-exceptions',
+    detail: (id: EntityKey) => `/shipping-exceptions/${id}`,
+    sla: '/shipping-exceptions/sla',
+  },
+
   invoices: {
     list: '/invoices',
     detail: (id: EntityKey) => `/invoices/${id}`,
