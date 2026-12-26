@@ -26,6 +26,9 @@ import {
   actionLabels,
   availableAction,
   exactSourceMoney,
+  completeEvidenceTime,
+  evidenceSourceLabel,
+  evidenceTime,
   permissionForAction,
   reasonLabels,
   refundMoney,
@@ -382,7 +385,8 @@ function RefundFlow({
           record.settlementCurrency &&
           record.settlementAccount &&
           record.settlementReference &&
-          record.evidenceRef,
+          record.evidenceRef &&
+          completeEvidenceTime(record),
         )) &&
       !detail.isError &&
       command.ready &&
@@ -718,6 +722,14 @@ function RefundFlow({
                         ['Bí danh tài khoản đối soát', record.settlementAccount],
                         ['Tham chiếu khoản hoàn', record.settlementReference],
                         ['Mã chứng từ đã lược bỏ', record.evidenceRef],
+                        ['Nguồn chứng từ', evidenceSourceLabel(record.evidenceSource)],
+                        [
+                          'Thời điểm hoàn thực tế (múi giờ chứng từ)',
+                          evidenceTime(record.actualTransferAt),
+                        ],
+                        ['Thời điểm ghi nhận chứng từ', evidenceTime(record.evidenceRecordedAt)],
+                        ['Thời điểm xác minh', evidenceTime(record.verifiedAt)],
+                        ['Phiên bản chứng từ', record.evidenceRevision],
                       ] as [string, React.ReactNode][])
                     : []),
                 ]}
@@ -730,7 +742,8 @@ function RefundFlow({
               )}
               {step === 3 && (
                 <p className="text-sm text-muted">
-                  Người đề nghị không được tự duyệt. Quyền và hành động hợp lệ do Backend cung cấp.
+                  Người đề nghị không được tự duyệt. Có thể là người thực thi nếu được cấp quyền
+                  riêng. Hành động hợp lệ do Backend cung cấp.
                 </p>
               )}
               {step === 4 && (
@@ -741,8 +754,8 @@ function RefundFlow({
               )}
               {step === 5 && (
                 <p className="text-sm text-muted">
-                  Chỉ người xác minh độc lập được xác nhận chứng từ hoặc kết luận không ghi nợ.
-                  Không xác nhận từ trạng thái mô phỏng.
+                  Người thực thi không được tự xác minh. Người duyệt có thể đối soát nếu được cấp
+                  quyền xác minh riêng. Không xác nhận từ trạng thái mô phỏng.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -798,6 +811,20 @@ function RefundFlow({
                             {formatDateTime(h.createdAt)} · Người thực hiện (ID): {h.actorId}
                           </p>
                           <p className="break-words [overflow-wrap:anywhere]">{h.reason}</p>
+                          {h.evidenceSource && (
+                            <KeyValues
+                              rows={[
+                                ['Nguồn chứng từ', evidenceSourceLabel(h.evidenceSource)],
+                                [
+                                  'Thời điểm hoàn thực tế (múi giờ chứng từ)',
+                                  evidenceTime(h.actualTransferAt),
+                                ],
+                                ['Thời điểm ghi nhận chứng từ', evidenceTime(h.evidenceRecordedAt)],
+                                ['Thời điểm xác minh', evidenceTime(h.verifiedAt)],
+                                ['Phiên bản chứng từ', h.evidenceRevision],
+                              ]}
+                            />
+                          )}
                           {h.beforeState && (
                             <p className="text-xs text-muted">
                               {stateLabels[h.beforeState]} → {stateLabels[h.afterState]}

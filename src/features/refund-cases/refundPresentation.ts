@@ -5,6 +5,7 @@ import type {
   RefundCase,
   RefundState,
   ReasonCategory,
+  EvidenceSource,
 } from './refundCaseService';
 
 export const stateLabels: Record<RefundState, string> = {
@@ -21,6 +22,63 @@ export const reasonLabels: Record<ReasonCategory, string> = {
   PREPAID_ERROR: 'Sai sót nghiệp vụ (trả trước)',
   COD_PAID: 'COD đã thu có lý do nghiệp vụ',
 };
+export const evidenceSourceLabels: Record<EvidenceSource, string> = {
+  BANK_TRANSFER_RECEIPT: 'Chứng từ chuyển khoản ngân hàng',
+  PROVIDER_TRANSACTION_RECORD: 'Bản ghi giao dịch nhà cung cấp',
+  SIGNED_INTERNAL_COD_RECEIPT: 'Biên nhận COD nội bộ có xác nhận',
+};
+// Accept a real calendar instant only with a timezone explicitly written on the evidence.
+// Keep the original string (including offset); never infer browser locale or substitute verification time.
+export function isExplicitOffsetTime(value: string | null | undefined): value is string {
+  if (!value) return false;
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.exec(
+      value,
+    );
+  if (!match || value.endsWith('-00:00')) return false;
+  const [, year, month, day, hour, minute, second, zone] = match;
+  const y = Number(year),
+    m = Number(month),
+    d = Number(day);
+  if (
+    y < 1 ||
+    m < 1 ||
+    m > 12 ||
+    d < 1 ||
+    Number(hour) > 23 ||
+    Number(minute) > 59 ||
+    Number(second) > 59
+  )
+    return false;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const maxDay = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  if (d > maxDay) return false;
+  if (zone !== 'Z') {
+    const offsetHour = Number(zone.slice(1, 3));
+    const offsetMinute = Number(zone.slice(4));
+    if (offsetHour > 18 || offsetMinute > 59 || (offsetHour === 18 && offsetMinute !== 0))
+      return false;
+  }
+  return Number.isFinite(Date.parse(value));
+}
+export function evidenceTime(value: string | null | undefined) {
+  return isExplicitOffsetTime(value) ? value.replace('T', ' ') : 'Chưa có dữ liệu';
+}
+export function evidenceSourceLabel(source: EvidenceSource | null | undefined) {
+  return source && Object.prototype.hasOwnProperty.call(evidenceSourceLabels, source)
+    ? evidenceSourceLabels[source]
+    : 'Chưa có dữ liệu';
+}
+export function completeEvidenceTime(record: RefundCase) {
+  return Boolean(
+    record.evidenceSource &&
+    Object.prototype.hasOwnProperty.call(evidenceSourceLabels, record.evidenceSource) &&
+    isExplicitOffsetTime(record.actualTransferAt) &&
+    isExplicitOffsetTime(record.evidenceRecordedAt) &&
+    record.evidenceRevision &&
+    record.evidenceRevision === record.writeVersion,
+  );
+}
 export const actionLabels: Record<RefundAction, string> = {
   approve: 'Duyệt yêu cầu',
   reject: 'Từ chối yêu cầu',

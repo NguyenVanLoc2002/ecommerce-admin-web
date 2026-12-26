@@ -11,6 +11,10 @@ import {
   compareMoney,
   decimalMoney,
   reasonLabels,
+  evidenceSourceLabels,
+  evidenceSourceLabel,
+  evidenceTime,
+  isExplicitOffsetTime,
   refundMoney,
 } from './refundPresentation';
 import type {
@@ -19,6 +23,7 @@ import type {
   RefundCommand,
   RefundCreate,
   RefundEligibility,
+  EvidenceSource,
 } from './refundCaseService';
 
 type FormValues = {
@@ -31,6 +36,8 @@ type FormValues = {
   settlementCurrency: string;
   settlementAmount: string;
   evidenceRef: string;
+  evidenceSource: EvidenceSource | '';
+  actualTransferAt: string;
   confirmed: boolean;
 };
 const schema = z.object({
@@ -43,6 +50,13 @@ const schema = z.object({
   settlementCurrency: z.string().trim().max(3),
   settlementAmount: z.string().trim(),
   evidenceRef: z.string().trim().max(200),
+  evidenceSource: z.enum([
+    '',
+    'BANK_TRANSFER_RECEIPT',
+    'PROVIDER_TRANSACTION_RECORD',
+    'SIGNED_INTERNAL_COD_RECEIPT',
+  ]),
+  actualTransferAt: z.string().trim().max(40),
   confirmed: z.boolean(),
 });
 interface Props {
@@ -106,6 +120,10 @@ export function RefundCommandDialog({
       settlementAmount:
         previous && 'settlementAmount' in previous ? (previous.settlementAmount ?? '') : '',
       evidenceRef: previous && 'evidenceRef' in previous ? (previous.evidenceRef ?? '') : '',
+      evidenceSource:
+        previous && 'evidenceSource' in previous ? (previous.evidenceSource ?? '') : '',
+      actualTransferAt:
+        previous && 'actualTransferAt' in previous ? (previous.actualTransferAt ?? '') : '',
       confirmed: false,
     },
   });
@@ -139,6 +157,12 @@ export function RefundCommandDialog({
       return;
     }
     if (showEvidence) {
+      if (!v.evidenceSource || !isExplicitOffsetTime(v.actualTransferAt)) {
+        setError(
+          'Chọn nguồn chứng từ và nhập đúng thời điểm giao dịch thực tế với múi giờ ghi trên chứng từ.',
+        );
+        return;
+      }
       if (
         !/^[A-Za-z][A-Za-z0-9_.-]{2,99}$/.test(v.settlementAccount) ||
         !/^[A-Za-z0-9][A-Za-z0-9_.-]{2,99}$/.test(v.settlementReference) ||
@@ -165,6 +189,8 @@ export function RefundCommandDialog({
         settlementCurrency: v.settlementCurrency,
         settlementAmount: v.settlementAmount,
         evidenceRef: v.evidenceRef,
+        evidenceSource: v.evidenceSource,
+        actualTransferAt: v.actualTransferAt,
         evidenceKind: 'SINGLE_TRANSFER' as const,
       });
     } else if (showRelease) {
@@ -295,6 +321,35 @@ export function RefundCommandDialog({
               số tài khoản, thông tin khách hàng hay thông tin xác thực.
             </p>
             <label className={fieldStyle}>
+              Nguồn chứng từ
+              <select
+                {...form.register('evidenceSource')}
+                className={selectStyle}
+                aria-label="Nguồn chứng từ"
+              >
+                <option value="" disabled>
+                  Chọn nguồn chứng từ
+                </option>
+                {Object.entries(evidenceSourceLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={fieldStyle}>
+              Thời điểm hoàn thực tế (kèm múi giờ)
+              <Input
+                {...form.register('actualTransferAt')}
+                maxLength={40}
+                placeholder="2026-12-25T09:15:00+07:00"
+              />
+              <span className="block text-xs font-normal text-muted">
+                Nhập ISO 8601 đúng theo chứng từ, gồm giây và múi giờ (hoặc Z cho UTC); không dùng
+                thời điểm nhập liệu hay xác minh thay thế.
+              </span>
+            </label>
+            <label className={fieldStyle}>
               Bí danh tài khoản đối soát (không chứa số tài khoản)
               <Input
                 {...form.register('settlementAccount')}
@@ -370,7 +425,27 @@ export function RefundCommandDialog({
                 <dd>{item.evidenceRef}</dd>
               </div>
               <div>
-                <dt className="font-medium">Phiên bản đang xác minh</dt>
+                <dt className="font-medium">Nguồn chứng từ đã lưu</dt>
+                <dd>{evidenceSourceLabel(item.evidenceSource)}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Thời điểm hoàn thực tế (múi giờ chứng từ)</dt>
+                <dd>{evidenceTime(item.actualTransferAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Thời điểm ghi nhận chứng từ</dt>
+                <dd>{evidenceTime(item.evidenceRecordedAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Thời điểm xác minh</dt>
+                <dd>{evidenceTime(item.verifiedAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Phiên bản chứng từ</dt>
+                <dd>{item.evidenceRevision || 'Chưa có dữ liệu'}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Phiên bản yêu cầu đang xác minh</dt>
                 <dd>{item.writeVersion}</dd>
               </div>
             </dl>
@@ -394,7 +469,7 @@ export function RefundCommandDialog({
               {showRelease
                 ? 'Tôi đã xác minh độc lập bằng chứng xác nhận không ghi nợ.'
                 : action === 'verify'
-                  ? 'Tôi đã kiểm chứng độc lập đúng một giao dịch hoàn, số tiền, tiền tệ và bằng chứng đã lưu.'
+                  ? 'Tôi đã kiểm chứng độc lập đúng một giao dịch hoàn, số tiền, tiền tệ, nguồn và thời điểm trên bằng chứng đã lưu.'
                   : 'Chứng từ tương ứng duy nhất một giao dịch hoàn thực tế, không phải mã lô hoặc nhiều yêu cầu gộp.'}
             </span>
           </label>

@@ -24,6 +24,12 @@ export const refundActions = [
 export type RefundAction = (typeof refundActions)[number];
 export type ReasonCategory = 'PREPAID_CANCELLED' | 'PREPAID_ERROR' | 'COD_PAID';
 export type Money = number | string;
+export const evidenceSources = [
+  'BANK_TRANSFER_RECEIPT',
+  'PROVIDER_TRANSACTION_RECORD',
+  'SIGNED_INTERNAL_COD_RECEIPT',
+] as const;
+export type EvidenceSource = (typeof evidenceSources)[number];
 
 export interface RefundCapabilities {
   enabled: boolean;
@@ -71,6 +77,11 @@ export interface RefundCase {
   settlementCurrency?: string | null;
   settlementAmount?: Money | null;
   evidenceRef?: string | null;
+  evidenceSource?: EvidenceSource | null;
+  actualTransferAt?: string | null;
+  evidenceRecordedAt?: string | null;
+  evidenceRevision?: string | null;
+  verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   allowedActions: RefundAction[];
@@ -83,6 +94,11 @@ export interface RefundHistory {
   beforeState?: RefundState | null;
   afterState: RefundState;
   evidenceRef?: string | null;
+  evidenceSource?: EvidenceSource | null;
+  actualTransferAt?: string | null;
+  evidenceRecordedAt?: string | null;
+  evidenceRevision?: string | null;
+  verifiedAt?: string | null;
   createdAt: string;
 }
 export interface RefundCreate {
@@ -99,6 +115,8 @@ export interface RefundCommand {
   settlementCurrency?: string;
   settlementAmount?: string;
   evidenceRef?: string;
+  evidenceSource?: EvidenceSource;
+  actualTransferAt?: string;
   evidenceKind?: 'SINGLE_TRANSFER';
   confirmedSingleTransfer?: boolean;
   confirmedNoDebit?: boolean;

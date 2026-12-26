@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { availableAction, compareMoney, decimalMoney, refundMoney } from './refundPresentation';
+import {
+  availableAction,
+  compareMoney,
+  decimalMoney,
+  refundMoney,
+  isExplicitOffsetTime,
+  evidenceTime,
+  completeEvidenceTime,
+} from './refundPresentation';
 import type { RefundCase, RefundCapabilities } from './refundCaseService';
 
 describe('F08 financial UI boundaries', () => {
@@ -16,6 +24,26 @@ describe('F08 financial UI boundaries', () => {
     expect(decimalMoney('1e3')).toBe(false);
     expect(compareMoney('9007199254740993.01', '9007199254740993.00')).toBe(1);
     expect(compareMoney('5.0000', '5')).toBe(0);
+  });
+  it('preserves explicit source offset and rejects absent or invalid timestamps', () => {
+    expect(isExplicitOffsetTime('2026-12-25T09:15:00+07:00')).toBe(true);
+    expect(isExplicitOffsetTime('2026-12-25T02:15:00Z')).toBe(true);
+    expect(isExplicitOffsetTime('2026-02-30T09:15:00+07:00')).toBe(false);
+    expect(isExplicitOffsetTime('2026-12-25T09:15:00')).toBe(false);
+    expect(isExplicitOffsetTime('2026-12-25T09:15:00-00:00')).toBe(false);
+    expect(isExplicitOffsetTime('2026-12-25T09:15:00+25:00')).toBe(false);
+    expect(evidenceTime('2026-12-25T09:15:00+07:00')).toBe('2026-12-25 09:15:00+07:00');
+    const record = {
+      evidenceSource: 'BANK_TRANSFER_RECEIPT',
+      actualTransferAt: '2026-12-25T09:15:00+07:00',
+      evidenceRecordedAt: '2026-12-25T02:16:00Z',
+      evidenceRevision: '2',
+      writeVersion: '2',
+    } as RefundCase;
+    expect(completeEvidenceTime(record)).toBe(true);
+    expect(completeEvidenceTime({ ...record, actualTransferAt: null })).toBe(false);
+    expect(completeEvidenceTime({ ...record, evidenceRevision: null })).toBe(false);
+    expect(completeEvidenceTime({ ...record, writeVersion: '3' })).toBe(false);
   });
   it('requires server current capabilities + per-object action; no role-based fallback', () => {
     const caps: RefundCapabilities = {
