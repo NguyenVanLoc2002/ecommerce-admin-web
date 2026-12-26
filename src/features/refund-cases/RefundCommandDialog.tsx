@@ -15,6 +15,7 @@ import {
   evidenceSourceLabel,
   evidenceTime,
   isExplicitOffsetTime,
+  verificationChronologyReady,
   refundMoney,
 } from './refundPresentation';
 import type {
@@ -39,6 +40,7 @@ type FormValues = {
   evidenceSource: EvidenceSource | '';
   actualTransferAt: string;
   confirmed: boolean;
+  confirmedCollectionBeforeTransfer: boolean;
 };
 const schema = z.object({
   scope: z.enum(['partial', 'full']),
@@ -58,6 +60,7 @@ const schema = z.object({
   ]),
   actualTransferAt: z.string().trim().max(40),
   confirmed: z.boolean(),
+  confirmedCollectionBeforeTransfer: z.boolean(),
 });
 interface Props {
   action: RefundAction | 'create';
@@ -125,6 +128,7 @@ export function RefundCommandDialog({
       actualTransferAt:
         previous && 'actualTransferAt' in previous ? (previous.actualTransferAt ?? '') : '',
       confirmed: false,
+      confirmedCollectionBeforeTransfer: false,
     },
   });
   const scope = form.watch('scope');
@@ -201,7 +205,18 @@ export function RefundCommandDialog({
       body.evidenceRef = v.evidenceRef;
       body.confirmedNoDebit = true;
     }
-    if (action === 'verify') body.confirmedSingleTransfer = true;
+    if (action === 'verify') {
+      if (!replay && !verificationChronologyReady(item)) {
+        setError('Không thể xác minh: thiếu bằng chứng thời gian đáng tin cậy hoặc có mâu thuẫn.');
+        return;
+      }
+      if (!v.confirmedCollectionBeforeTransfer) {
+        setError('Cần đối chiếu chứng từ gốc và xác nhận trình tự thu tiền, phê duyệt, hoàn tiền.');
+        return;
+      }
+      body.confirmedSingleTransfer = true;
+      body.confirmedCollectionBeforeTransfer = true;
+    }
     await onSubmit(body);
   });
   const title = isCreate ? 'Tạo yêu cầu hoàn' : actionLabels[action];
@@ -429,6 +444,16 @@ export function RefundCommandDialog({
                 <dd>{evidenceSourceLabel(item.evidenceSource)}</dd>
               </div>
               <div>
+                <dt className="font-medium">
+                  Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)
+                </dt>
+                <dd>{evidenceTime(item.collectionObservedAt)}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Thời điểm phê duyệt do Backend ghi nhận</dt>
+                <dd>{evidenceTime(item.approvedAt)}</dd>
+              </div>
+              <div>
                 <dt className="font-medium">Thời điểm hoàn thực tế (múi giờ chứng từ)</dt>
                 <dd>{evidenceTime(item.actualTransferAt)}</dd>
               </div>
@@ -473,6 +498,27 @@ export function RefundCommandDialog({
                   : 'Chứng từ tương ứng duy nhất một giao dịch hoàn thực tế, không phải mã lô hoặc nhiều yêu cầu gộp.'}
             </span>
           </label>
+        )}
+        {action === 'verify' && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted">
+              Chưa có thời điểm thu tiền thực tế đáng tin cậy kèm múi giờ từ nguồn hệ thống. Mốc
+              Backend quan sát chỉ chứng minh bằng chứng thu tiền đã tồn tại trước phê duyệt, không
+              thay thế thời điểm giao dịch thực tế. Phải kiểm tra chứng từ nguồn; nếu thiếu hoặc mâu
+              thuẫn, dừng xác minh, giữ nguyên chứng từ và hạn mức.
+            </p>
+            <label className="flex items-start gap-2 rounded-lg border border-line p-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                {...form.register('confirmedCollectionBeforeTransfer')}
+                className="mt-1"
+              />
+              <span>
+                Tôi đã kiểm chứng chứng từ nguồn xác nhận thu tiền trước hoặc tại lúc phê duyệt, và
+                hoàn tiền sau hoặc tại lúc phê duyệt.
+              </span>
+            </label>
+          </div>
         )}
         {error && (
           <p role="alert" className="rounded bg-danger-50 px-3 py-2 text-sm text-danger-800">

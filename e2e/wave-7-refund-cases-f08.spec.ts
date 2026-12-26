@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { fixtureApi } from './wave-0-fixtures';
 
 const time = '2026-12-25T10:00:00Z';
-const actualTransferAt = '2026-12-24T09:15:00+07:00';
-const recordedAt = '2026-12-25T09:30:00Z';
+const approvedAt = '2026-12-25T10:05:00Z';
+const actualTransferAt = '2026-12-25T17:15:00+07:00';
+const recordedAt = '2026-12-25T10:18:00Z';
 const verifiedAt = '2026-12-25T10:20:00Z';
 const paymentId = '550e8400-e29b-41d4-a716-446655440001';
 const caseId = '550e8400-e29b-41d4-a716-446655440002';
@@ -58,6 +59,9 @@ const sampleCase = {
   evidenceSource: null as string | null,
   actualTransferAt: null as string | null,
   evidenceRecordedAt: null as string | null,
+  collectionObservedAt: time as string | null,
+  approvedAt: null as string | null,
+  collectionChronology: 'DOCUMENTARY_CONFIRMATION_REQUIRED',
   evidenceRevision: null as string | null,
   verifiedAt: null as string | null,
   createdAt: time,
@@ -79,6 +83,8 @@ async function setup(
     flag?: boolean;
     mode?: 'maker' | 'checker' | 'executor' | 'verifier' | 'reader' | 'actorA' | 'actorB';
     missingEvidence?: boolean;
+    chronology?: 'MISSING_TRUSTED_MILESTONE' | 'CONTRADICTORY' | 'EQUAL_INSTANT';
+    staleChronology?: boolean;
     state?: State;
     existing?: boolean;
     lost?: boolean;
@@ -92,6 +98,7 @@ async function setup(
   let allowed = opts.read !== false;
   let flag = opts.flag !== false;
   let item = { ...sampleCase, state: opts.state ?? 'REQUESTED' };
+  if (item.state !== 'REQUESTED') item.approvedAt = approvedAt;
   if (opts.state === 'VERIFY_PENDING' || opts.state === 'SETTLED')
     item = {
       ...item,
@@ -103,7 +110,14 @@ async function setup(
       settlementAmount: '500000',
       evidenceRef: 'DOC-FIXTURE-01',
       evidenceSource: opts.missingEvidence ? null : 'BANK_TRANSFER_RECEIPT',
-      actualTransferAt: opts.missingEvidence ? null : actualTransferAt,
+      actualTransferAt: opts.missingEvidence
+        ? null
+        : opts.chronology === 'CONTRADICTORY'
+          ? '2026-12-25T17:04:00+07:00'
+          : opts.chronology === 'EQUAL_INSTANT'
+            ? '2026-12-25T17:05:00+07:00'
+            : actualTransferAt,
+      approvedAt: opts.chronology === 'MISSING_TRUSTED_MILESTONE' ? null : approvedAt,
       evidenceRecordedAt: opts.missingEvidence ? null : recordedAt,
       evidenceRevision: opts.missingEvidence ? null : '1',
       verifiedAt: opts.state === 'SETTLED' ? verifiedAt : null,
@@ -126,6 +140,13 @@ async function setup(
     if (['EXECUTING', 'UNKNOWN', 'VERIFY_PENDING', 'SETTLED'].includes(item.state))
       item.executorId = 'actor-A';
   }
+  const chronologyStatus = () => {
+    if (!['VERIFY_PENDING', 'SETTLED'].includes(item.state)) return 'PENDING_TRANSFER_PROOF';
+    if (!item.collectionObservedAt || !item.approvedAt) return 'MISSING_TRUSTED_MILESTONE';
+    if (!item.actualTransferAt || Date.parse(item.actualTransferAt) < Date.parse(item.approvedAt))
+      return 'CONTRADICTORY';
+    return 'DOCUMENTARY_CONFIRMATION_REQUIRED';
+  };
   const actions = () => {
     if (!flag || !exists) return [];
     if (mode === 'actorA' && item.state === 'APPROVED') return ['begin', 'cancel'];
@@ -141,13 +162,15 @@ async function setup(
             : [];
     if (canVerify)
       return item.state === 'VERIFY_PENDING'
-        ? ['verify', 'release']
+        ? chronologyStatus() === 'DOCUMENTARY_CONFIRMATION_REQUIRED'
+          ? ['verify', 'release']
+          : ['release']
         : item.state === 'UNKNOWN'
           ? ['release']
           : [];
     return [];
   };
-  const dto = () => ({ ...item, allowedActions: actions() });
+  const dto = () => ({ ...item, chronologyStatus: chronologyStatus(), allowedActions: actions() });
   const eligibility = () => ({
     paymentId,
     paymentCode: payment.paymentCode,
@@ -250,6 +273,8 @@ async function setup(
         } else {
           const action = name.split('/').at(-1)!;
           if (!actions().includes(action)) return err(403, 'FORBIDDEN');
+          if (action === 'verify' && body.confirmedCollectionBeforeTransfer !== true)
+            return err(400, 'INVALID_REQUEST');
           if (String(body.writeVersion) !== item.writeVersion)
             return err(409, 'CONCURRENT_MODIFICATION');
           const beforeState = item.state;
@@ -269,8 +294,10 @@ async function setup(
                         ? 'SETTLED'
                         : 'CANCELLED',
           };
-          if (action === 'approve')
+          if (action === 'approve') {
             item.checkerId = mode === 'actorB' ? 'actor-B' : 'checker-fixture';
+            item.approvedAt = approvedAt;
+          }
           if (action === 'begin')
             item.executorId = mode === 'actorA' ? 'actor-A' : 'executor-fixture';
           if (action === 'submit-evidence') {
@@ -299,6 +326,11 @@ async function setup(
             beforeState,
             afterState: item.state,
             createdAt: time,
+            collectionObservedAt: item.collectionObservedAt,
+            approvedAt: item.approvedAt,
+            collectionChronology: item.collectionChronology,
+            confirmedCollectionBeforeTransfer:
+              action === 'verify' ? body.confirmedCollectionBeforeTransfer : null,
             ...(['submit-evidence', 'verify'].includes(action)
               ? {
                   evidenceRef: item.evidenceRef,
@@ -328,6 +360,9 @@ async function setup(
   return {
     writes,
     requests,
+    contradictChronology: () => {
+      item.approvedAt = '2026-12-25T10:16:00Z';
+    },
     revokeVerify: () => {
       canVerify = false;
     },
@@ -566,7 +601,7 @@ test('F08 evidence requires single-transfer attestation and source currency; no 
   await expect(d.getByRole('alert')).toContainText('Chọn nguồn chứng từ');
   expect(f.writes).toHaveLength(0);
   await d.getByLabel('Nguồn chứng từ').selectOption('BANK_TRANSFER_RECEIPT');
-  await d.getByLabel('Thời điểm hoàn thực tế').fill('2026-12-24T09:15:00');
+  await d.getByLabel('Thời điểm hoàn thực tế').fill('2026-12-25T17:15:00');
   await d.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
   await expect(d.getByRole('alert')).toContainText('múi giờ');
   expect(f.writes).toHaveLength(0);
@@ -583,14 +618,14 @@ test('F08 evidence requires single-transfer attestation and source currency; no 
     actualTransferAt,
   });
   await expect(page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền' })).toHaveCount(0);
-  await expect(page.getByText('2026-12-24 09:15:00+07:00').first()).toBeVisible();
-  await expect(page.getByText('2026-12-25 09:30:00Z').first()).toBeVisible();
+  await expect(page.getByText('2026-12-25 17:15:00+07:00').first()).toBeVisible();
+  await expect(page.getByText('2026-12-25 10:18:00Z').first()).toBeVisible();
   const history = page.getByRole('region', { name: 'Lịch sử đối soát' });
-  await expect(history.getByText('2026-12-24 09:15:00+07:00')).toBeVisible();
-  await expect(history.getByText('2026-12-25 09:30:00Z')).toBeVisible();
+  await expect(history.getByText('2026-12-25 17:15:00+07:00')).toBeVisible();
+  await expect(history.getByText('2026-12-25 10:18:00Z')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
-    path: info.outputPath('R1-REF-104-evidence-readback.png'),
+    path: info.outputPath('R2-REF-104-evidence-readback.png'),
     fullPage: true,
   });
 });
@@ -602,30 +637,43 @@ test('F08 independent verifier confirms exact stored evidence rather than reques
   await expect(page.getByText('RF-EVIDENCE-01')).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }).click();
   const d = page.getByRole('dialog', { name: 'Xác nhận đối soát hoàn tiền' });
-  await expect(d.getByText('2026-12-24 09:15:00+07:00')).toBeVisible();
-  await expect(d.getByText('2026-12-25 09:30:00Z')).toBeVisible();
+  await expect(d.getByText('2026-12-25 17:15:00+07:00')).toBeVisible();
+  await expect(d.getByText('2026-12-25 10:18:00Z')).toBeVisible();
   await expect(d.getByText('Chứng từ chuyển khoản ngân hàng')).toBeVisible();
+  await expect(d.getByText('2026-12-25 10:00:00Z')).toBeVisible();
+  await expect(d.getByText('2026-12-25 10:05:00Z')).toBeVisible();
   await expect(d.getByLabel('Thời điểm hoàn thực tế')).toHaveCount(0);
   await d.getByLabel('Lý do quyết định').fill('Kiểm chứng fixture độc lập');
   await page.screenshot({ path: info.outputPath('REF-105-verifier-dialog.png') });
-  await d.getByRole('checkbox').check();
+  await d.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await d.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
+  await expect(d.getByRole('alert')).toContainText('Cần đối chiếu chứng từ gốc');
+  expect(f.writes).toHaveLength(0);
+  await d.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   await d.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
   await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(1);
-  expect(f.writes[0].body).toMatchObject({ confirmedSingleTransfer: true, writeVersion: '1' });
+  expect(f.writes[0].body).toMatchObject({
+    confirmedSingleTransfer: true,
+    confirmedCollectionBeforeTransfer: true,
+    writeVersion: '1',
+  });
   expect(f.writes[0].body).not.toHaveProperty('settlementReference');
   expect(f.writes[0].body).not.toHaveProperty('actualTransferAt');
   expect(f.writes[0].body).not.toHaveProperty('evidenceSource');
   await expect(page.getByText('2026-12-25 10:20:00Z').first()).toBeVisible();
-  await expect(page.getByText('2026-12-24 09:15:00+07:00').first()).toBeVisible();
-  await expect(page.getByText('2026-12-25 09:30:00Z').first()).toBeVisible();
+  await expect(page.getByText('2026-12-25 17:15:00+07:00').first()).toBeVisible();
+  await expect(page.getByText('2026-12-25 10:18:00Z').first()).toBeVisible();
   const history = page.getByRole('region', { name: 'Lịch sử đối soát' });
   await expect(history.getByText('2026-12-25 10:20:00Z')).toBeVisible();
-  await expect(history.getByText('2026-12-24 09:15:00+07:00')).toBeVisible();
-  await expect(history.getByText('2026-12-25 09:30:00Z')).toBeVisible();
+  await expect(
+    history.getByText('Đã đối chiếu chứng từ về trình tự thu tiền, phê duyệt, hoàn tiền'),
+  ).toBeVisible();
+  await expect(history.getByText('2026-12-25 17:15:00+07:00')).toBeVisible();
+  await expect(history.getByText('2026-12-25 10:18:00Z')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
-    path: info.outputPath('R1-REF-105-settled-readback.png'),
+    path: info.outputPath('R2-REF-105-settled-readback.png'),
     fullPage: true,
   });
 });
@@ -651,7 +699,8 @@ test('F08 R1 stale evidence verification revision denies submission', async ({ p
   await action.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ');
-  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   f.stale();
   await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
   await expect(
@@ -669,7 +718,8 @@ test('F08 R1 revoked verification permission with otherwise valid stored evidenc
   await action.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu lần hai');
-  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   f.revokeVerify();
   await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
   await expect(
@@ -686,6 +736,120 @@ test('F08 R1 incomplete legacy evidence is readable but cannot be verified', asy
     page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }),
   ).toHaveCount(0);
   expect(f.writes).toHaveLength(0);
+});
+test('F08 R2 missing trusted approval and contradictory source chronology retain proof and hold', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  const f = await setup(page, {
+    mode: 'actorB',
+    state: 'VERIFY_PENDING',
+    chronology: 'MISSING_TRUSTED_MILESTONE',
+  });
+  await openCase(page);
+  await expect(
+    page.getByText('Thiếu mốc thời gian thu tiền đã quan sát', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByText('RF-EVIDENCE-01')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }),
+  ).toHaveCount(0);
+  expect(f.writes).toHaveLength(0);
+  await page.screenshot({
+    path: info.outputPath('R2-REF-105-missing-approval.png'),
+    fullPage: true,
+  });
+  const context = await browser.newContext({ baseURL });
+  try {
+    const other = await context.newPage();
+    const g = await setup(other, {
+      mode: 'actorB',
+      state: 'VERIFY_PENDING',
+      chronology: 'CONTRADICTORY',
+    });
+    await openCase(other);
+    await expect(other.getByText('Trình tự thời gian mâu thuẫn', { exact: false })).toBeVisible();
+    await expect(other.getByText('RF-EVIDENCE-01')).toBeVisible();
+    await expect(
+      other.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }),
+    ).toHaveCount(0);
+    expect(g.writes).toHaveLength(0);
+    await other.screenshot({
+      path: info.outputPath('R2-REF-105-contradiction.png'),
+      fullPage: true,
+    });
+  } finally {
+    await context.close();
+  }
+});
+test('F08 R2 equal instant different offsets and explicit documentary confirmation', async ({
+  page,
+}) => {
+  const f = await setup(page, {
+    mode: 'actorB',
+    state: 'VERIFY_PENDING',
+    chronology: 'EQUAL_INSTANT',
+  });
+  await openCase(page);
+  await page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('2026-12-25 17:05:00+07:00')).toBeVisible();
+  await expect(dialog.getByText('2026-12-25 10:05:00Z')).toBeVisible();
+  await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ nguồn');
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
+  await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
+  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  expect(f.writes).toHaveLength(1);
+  expect(f.writes[0].body).toMatchObject({
+    confirmedCollectionBeforeTransfer: true,
+    confirmedSingleTransfer: true,
+  });
+});
+test('F08 R2 chronology changes before confirmation fail closed, no POST or release fallback', async ({
+  page,
+}) => {
+  const f = await setup(page, { mode: 'actorB', state: 'VERIFY_PENDING' });
+  await openCase(page);
+  await page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ nguồn');
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
+  f.contradictChronology();
+  await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
+  await expect(
+    page.getByText('Yêu cầu đã thay đổi hoặc không còn quyền.', { exact: false }),
+  ).toBeVisible();
+  expect(f.writes).toHaveLength(0);
+  await expect(page.getByText('Trình tự thời gian mâu thuẫn', { exact: false })).toBeVisible();
+});
+test('F08 R2 lost verification response preserves documentary attestation in same-key recovery', async ({
+  page,
+}) => {
+  const f = await setup(page, { mode: 'actorB', state: 'VERIFY_PENDING', lost: true });
+  await openCase(page);
+  await page.getByRole('button', { name: 'Xác nhận đối soát hoàn tiền', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ nguồn');
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
+  await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
+  await expect(page.getByText('Chưa xác định kết quả lệnh trước.', { exact: false })).toBeVisible();
+  expect(f.writes).toHaveLength(1);
+  await page.reload();
+  await page.getByRole('button', { name: 'Phục hồi cùng lệnh' }).click();
+  await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ nguồn');
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
+  await dialog.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Cần đối chiếu chứng từ gốc');
+  expect(f.writes).toHaveLength(1);
+  await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
+  await dialog.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
+  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  expect(f.writes).toHaveLength(2);
+  expect(f.writes[1].body).toEqual(f.writes[0].body);
 });
 async function fillEvidence(dialog: ReturnType<Page['getByRole']>, value = actualTransferAt) {
   await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ fixture');
@@ -718,7 +882,7 @@ test('F08 R1 lost evidence response keeps timestamp and source in exact original
   await page.reload();
   await page.getByRole('button', { name: 'Phục hồi cùng lệnh' }).click();
   const dialog = page.getByRole('dialog');
-  await fillEvidence(dialog, '2026-12-24T09:16:00+07:00');
+  await fillEvidence(dialog, '2026-12-25T17:16:00+07:00');
   await dialog.getByLabel('Tiền tệ gốc đối soát').fill('VND');
   await dialog.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
   await expect(page.getByText('Còn lệnh chưa xác định.', { exact: false })).toBeVisible();
@@ -730,7 +894,7 @@ test('F08 R1 lost evidence response keeps timestamp and source in exact original
   await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1].body).toEqual(f.writes[0].body);
-  await expect(page.getByText('2026-12-24 09:15:00+07:00').first()).toBeVisible();
+  await expect(page.getByText('2026-12-25 17:15:00+07:00').first()).toBeVisible();
 });
 test('F08 STAFF cannot see or request refund-case routes', async ({ page }) => {
   const f = await setup(page, { staff: true, mode: 'maker' });
@@ -930,7 +1094,9 @@ async function affectedModal(page: Page, stage: 3 | 4 | 5, path: string) {
       document.body.scrollTop = 0;
     });
     await page.screenshot({ path: path.replace('.png', '-source.png'), animations: 'disabled' });
-    await dialog.getByRole('checkbox').scrollIntoViewIfNeeded();
+    await dialog
+      .getByRole('checkbox', stage === 5 ? { name: /Tôi đã kiểm chứng chứng từ nguồn/ } : {})
+      .scrollIntoViewIfNeeded();
     const later = await bounds();
     expect(later.top).toBeCloseTo(first.top, 0);
     expect(later.hit).toBeTruthy();
@@ -954,10 +1120,10 @@ for (const [width, height] of [
   [844, 390],
 ]) {
   test(
-    'F08 R1 impacted REF-103/104/105 keyboard responsive ' + width + 'x' + height,
+    'F08 R2 impacted REF-103/104/105 keyboard responsive ' + width + 'x' + height,
     async ({ page, browser, baseURL }, info) => {
       await page.setViewportSize({ width, height });
-      await affectedModal(page, 3, info.outputPath('R1-REF-103-' + width + 'x' + height + '.png'));
+      await affectedModal(page, 3, info.outputPath('R2-REF-103-' + width + 'x' + height + '.png'));
       for (const stage of [4, 5] as const) {
         const context = await browser.newContext({
           baseURL,
@@ -969,7 +1135,7 @@ for (const [width, height] of [
           await affectedModal(
             await context.newPage(),
             stage,
-            info.outputPath('R1-REF-10' + stage + '-' + width + 'x' + height + '.png'),
+            info.outputPath('R2-REF-10' + stage + '-' + width + 'x' + height + '.png'),
           );
         } finally {
           await context.close();
@@ -978,7 +1144,7 @@ for (const [width, height] of [
     },
   );
 }
-test('F08 R1 impacted REF-103/104/105 native Chromium Page Zoom 125%', async ({
+test('F08 R2 impacted REF-103/104/105 native Chromium Page Zoom 125%', async ({
   baseURL,
 }, info) => {
   for (const stage of [3, 4, 5] as const) {
@@ -999,7 +1165,7 @@ test('F08 R1 impacted REF-103/104/105 native Chromium Page Zoom 125%', async ({
         await expect(zoom).toHaveValue('1.25');
         await settings.close();
         const page = await context.newPage();
-        await affectedModal(page, stage, info.outputPath('R1-REF-10' + stage + '-native-125.png'));
+        await affectedModal(page, stage, info.outputPath('R2-REF-10' + stage + '-native-125.png'));
       } finally {
         await context.close();
       }

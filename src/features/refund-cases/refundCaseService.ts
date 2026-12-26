@@ -30,6 +30,12 @@ export const evidenceSources = [
   'SIGNED_INTERNAL_COD_RECEIPT',
 ] as const;
 export type EvidenceSource = (typeof evidenceSources)[number];
+export type CollectionChronology = 'DOCUMENTARY_CONFIRMATION_REQUIRED';
+export type ChronologyStatus =
+  | 'PENDING_TRANSFER_PROOF'
+  | 'MISSING_TRUSTED_MILESTONE'
+  | 'CONTRADICTORY'
+  | 'DOCUMENTARY_CONFIRMATION_REQUIRED';
 
 export interface RefundCapabilities {
   enabled: boolean;
@@ -80,10 +86,14 @@ export interface RefundCase {
   evidenceSource?: EvidenceSource | null;
   actualTransferAt?: string | null;
   evidenceRecordedAt?: string | null;
+  collectionObservedAt?: string | null;
+  approvedAt?: string | null;
+  collectionChronology?: CollectionChronology | null;
   evidenceRevision?: string | null;
   verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+  chronologyStatus?: ChronologyStatus | null;
   allowedActions: RefundAction[];
 }
 export interface RefundHistory {
@@ -93,10 +103,14 @@ export interface RefundHistory {
   reason: string;
   beforeState?: RefundState | null;
   afterState: RefundState;
+  confirmedCollectionBeforeTransfer?: boolean | null;
   evidenceRef?: string | null;
   evidenceSource?: EvidenceSource | null;
   actualTransferAt?: string | null;
   evidenceRecordedAt?: string | null;
+  collectionObservedAt?: string | null;
+  approvedAt?: string | null;
+  collectionChronology?: CollectionChronology | null;
   evidenceRevision?: string | null;
   verifiedAt?: string | null;
   createdAt: string;
@@ -119,6 +133,7 @@ export interface RefundCommand {
   actualTransferAt?: string;
   evidenceKind?: 'SINGLE_TRANSFER';
   confirmedSingleTransfer?: boolean;
+  confirmedCollectionBeforeTransfer?: boolean;
   confirmedNoDebit?: boolean;
 }
 const path = '/admin/refund-cases';

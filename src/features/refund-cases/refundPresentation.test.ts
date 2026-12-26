@@ -7,6 +7,7 @@ import {
   isExplicitOffsetTime,
   evidenceTime,
   completeEvidenceTime,
+  verificationChronologyReady,
 } from './refundPresentation';
 import type { RefundCase, RefundCapabilities } from './refundCaseService';
 
@@ -44,6 +45,22 @@ describe('F08 financial UI boundaries', () => {
     expect(completeEvidenceTime({ ...record, actualTransferAt: null })).toBe(false);
     expect(completeEvidenceTime({ ...record, evidenceRevision: null })).toBe(false);
     expect(completeEvidenceTime({ ...record, writeVersion: '3' })).toBe(false);
+    const chronology = {
+      ...record,
+      collectionObservedAt: '2026-12-25T01:00:00Z',
+      approvedAt: '2026-12-25T02:15:00Z',
+      collectionChronology: 'DOCUMENTARY_CONFIRMATION_REQUIRED',
+      chronologyStatus: 'DOCUMENTARY_CONFIRMATION_REQUIRED',
+    } as RefundCase;
+    expect(verificationChronologyReady(chronology)).toBe(true);
+    expect(verificationChronologyReady({ ...chronology, approvedAt: null })).toBe(false);
+    expect(verificationChronologyReady({ ...chronology, collectionObservedAt: null })).toBe(false);
+    expect(verificationChronologyReady({ ...chronology, chronologyStatus: 'CONTRADICTORY' })).toBe(
+      false,
+    );
+    expect(
+      verificationChronologyReady({ ...chronology, chronologyStatus: 'MISSING_TRUSTED_MILESTONE' }),
+    ).toBe(false);
   });
   it('requires server current capabilities + per-object action; no role-based fallback', () => {
     const caps: RefundCapabilities = {

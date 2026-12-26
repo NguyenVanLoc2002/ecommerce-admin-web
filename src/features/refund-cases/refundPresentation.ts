@@ -79,6 +79,28 @@ export function completeEvidenceTime(record: RefundCase) {
     record.evidenceRevision === record.writeVersion,
   );
 }
+// The Backend determines chronology using exact instants and trusted milestones.
+// Do not infer a paidAt offset or compare nanosecond evidence with JS millisecond precision.
+export function verificationChronologyReady(record: RefundCase) {
+  return Boolean(
+    completeEvidenceTime(record) &&
+    record.chronologyStatus === 'DOCUMENTARY_CONFIRMATION_REQUIRED' &&
+    record.collectionChronology === 'DOCUMENTARY_CONFIRMATION_REQUIRED' &&
+    isExplicitOffsetTime(record.collectionObservedAt) &&
+    isExplicitOffsetTime(record.approvedAt),
+  );
+}
+export function chronologyBlockedMessage(record: RefundCase) {
+  if (record.chronologyStatus === 'CONTRADICTORY')
+    return 'Trình tự thời gian mâu thuẫn. Không xác nhận đã hoàn.';
+  if (
+    record.chronologyStatus === 'MISSING_TRUSTED_MILESTONE' ||
+    !isExplicitOffsetTime(record.collectionObservedAt) ||
+    !isExplicitOffsetTime(record.approvedAt)
+  )
+    return 'Thiếu mốc thời gian thu tiền đã quan sát hoặc phê duyệt đáng tin cậy. Không xác nhận đã hoàn.';
+  return 'Chưa đủ bằng chứng hợp lệ và phiên bản hiện tại để xác nhận đã hoàn.';
+}
 export const actionLabels: Record<RefundAction, string> = {
   approve: 'Duyệt yêu cầu',
   reject: 'Từ chối yêu cầu',

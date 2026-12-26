@@ -26,7 +26,8 @@ import {
   actionLabels,
   availableAction,
   exactSourceMoney,
-  completeEvidenceTime,
+  verificationChronologyReady,
+  chronologyBlockedMessage,
   evidenceSourceLabel,
   evidenceTime,
   permissionForAction,
@@ -386,7 +387,7 @@ function RefundFlow({
           record.settlementAccount &&
           record.settlementReference &&
           record.evidenceRef &&
-          completeEvidenceTime(record),
+          verificationChronologyReady(record),
         )) &&
       !detail.isError &&
       command.ready &&
@@ -432,7 +433,8 @@ function RefundFlow({
             !latest.data ||
             latest.data.id !== snapshot.item?.id ||
             latest.data.writeVersion !== snapshot.item?.writeVersion ||
-            !availableAction(latest.data, caps.data, snapshot.action)
+            !availableAction(latest.data, caps.data, snapshot.action) ||
+            (snapshot.action === 'verify' && !verificationChronologyReady(latest.data))
           ) {
             setMessage({
               type: 'warning',
@@ -732,6 +734,18 @@ function RefundFlow({
                         ['Phiên bản chứng từ', record.evidenceRevision],
                       ] as [string, React.ReactNode][])
                     : []),
+                  ...(step === 5
+                    ? ([
+                        [
+                          'Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)',
+                          evidenceTime(record.collectionObservedAt),
+                        ],
+                        [
+                          'Thời điểm phê duyệt do Backend ghi nhận',
+                          evidenceTime(record.approvedAt),
+                        ],
+                      ] as [string, React.ReactNode][])
+                    : []),
                 ]}
               />
               {record.state === 'UNKNOWN' && (
@@ -752,10 +766,22 @@ function RefundFlow({
                   thao tác chuyển tiền tại đây.
                 </p>
               )}
+              {step === 5 &&
+                record.state === 'VERIFY_PENDING' &&
+                !verificationChronologyReady(record) && (
+                  <p
+                    role="status"
+                    className="rounded-lg bg-warning-50 p-3 text-sm text-warning-900"
+                  >
+                    {chronologyBlockedMessage(record)} Chứng từ và hạn mức vẫn được giữ nguyên.
+                    Không sửa thời điểm hoặc giải phóng hạn mức để thay thế xác minh.
+                  </p>
+                )}
               {step === 5 && (
                 <p className="text-sm text-muted">
                   Người thực thi không được tự xác minh. Người duyệt có thể đối soát nếu được cấp
-                  quyền xác minh riêng. Không xác nhận từ trạng thái mô phỏng.
+                  quyền xác minh riêng. Đối chiếu chứng từ gốc theo trình tự thu tiền, phê duyệt,
+                  hoàn tiền. Không xác nhận từ trạng thái mô phỏng.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -811,9 +837,17 @@ function RefundFlow({
                             {formatDateTime(h.createdAt)} · Người thực hiện (ID): {h.actorId}
                           </p>
                           <p className="break-words [overflow-wrap:anywhere]">{h.reason}</p>
-                          {h.evidenceSource && (
+                          {(h.collectionObservedAt || h.approvedAt || h.evidenceSource) && (
                             <KeyValues
                               rows={[
+                                [
+                                  'Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)',
+                                  evidenceTime(h.collectionObservedAt),
+                                ],
+                                [
+                                  'Thời điểm phê duyệt do Backend ghi nhận',
+                                  evidenceTime(h.approvedAt),
+                                ],
                                 ['Nguồn chứng từ', evidenceSourceLabel(h.evidenceSource)],
                                 [
                                   'Thời điểm hoàn thực tế (múi giờ chứng từ)',
@@ -822,6 +856,14 @@ function RefundFlow({
                                 ['Thời điểm ghi nhận chứng từ', evidenceTime(h.evidenceRecordedAt)],
                                 ['Thời điểm xác minh', evidenceTime(h.verifiedAt)],
                                 ['Phiên bản chứng từ', h.evidenceRevision],
+                                ...(h.confirmedCollectionBeforeTransfer === true
+                                  ? [
+                                      [
+                                        'Đã đối chiếu chứng từ về trình tự thu tiền, phê duyệt, hoàn tiền',
+                                        'Đã xác nhận',
+                                      ] as [string, React.ReactNode],
+                                    ]
+                                  : []),
                               ]}
                             />
                           )}
