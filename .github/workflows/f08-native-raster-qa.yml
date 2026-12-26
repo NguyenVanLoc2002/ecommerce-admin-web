@@ -1,0 +1,38 @@
+name: F08 native screenshot supplemental QA
+on:
+  push:
+    branches: [qa/w7-f08-native-raster]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact application source provenance
+        run: |
+          test "$(git rev-parse HEAD^)" = "02bfedf01730f1e8b6468a74ce67a2f11c9b8bff"
+          git diff --exit-code HEAD^ HEAD -- src public package.json package-lock.json vite.config.ts playwright.config.ts
+          git diff --name-only HEAD^ HEAD
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: /api/v1
+          VITE_APP_TITLE: LOCEN Studio Admin
+      - run: npx playwright test e2e/f08-native-evidence.spec.ts -g 'F08 supplemental native raster evidence'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: f08-native-125-supplement
+          path: |
+            test-results/playwright/**/native-125-*.png
+            test-results/playwright/**/native-125-geometry.json
