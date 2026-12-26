@@ -352,6 +352,13 @@ test('F08 create holds canonical amount, no self approve and exact manual action
 }) => {
   const f = await setup(page, { mode: 'maker', existing: false });
   const { dialog } = await openCreate(page);
+  await dialog.getByLabel('Số tiền đề nghị').fill('500000');
+  await dialog
+    .getByRole('textbox', { name: 'Lý do nghiệp vụ', exact: true })
+    .fill('Hủy hợp lệ fixture');
+  await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
+  await expect(dialog.getByText('Chọn tình huống nghiệp vụ trước khi gửi yêu cầu.')).toBeVisible();
+  expect(f.writes).toHaveLength(0);
   await fillCreate(dialog);
   await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(page.getByText('Đã nhận biên nhận từ Backend.')).toBeVisible();

@@ -24,7 +24,7 @@ import type {
 type FormValues = {
   scope: 'partial' | 'full';
   amount: string;
-  reasonCategory: RefundCreate['reasonCategory'];
+  reasonCategory: RefundCreate['reasonCategory'] | '';
   reason: string;
   settlementAccount: string;
   settlementReference: string;
@@ -36,7 +36,7 @@ type FormValues = {
 const schema = z.object({
   scope: z.enum(['partial', 'full']),
   amount: z.string(),
-  reasonCategory: z.enum(['PREPAID_CANCELLED', 'PREPAID_ERROR', 'COD_PAID']),
+  reasonCategory: z.enum(['', 'PREPAID_CANCELLED', 'PREPAID_ERROR', 'COD_PAID']),
   reason: z.string().trim().min(1, 'Nhập lý do nghiệp vụ.').max(500, 'Lý do tối đa 500 ký tự.'),
   settlementAccount: z.string().trim().max(100),
   settlementReference: z.string().trim().max(100),
@@ -93,8 +93,7 @@ export function RefundCommandDialog({
     defaultValues: {
       scope: 'partial',
       amount: previous && 'amount' in previous ? previous.amount : '',
-      reasonCategory:
-        previous && 'reasonCategory' in previous ? previous.reasonCategory : 'PREPAID_ERROR',
+      reasonCategory: previous && 'reasonCategory' in previous ? previous.reasonCategory : '',
       reason: previous?.reason ?? '',
       settlementAccount:
         previous && 'settlementAccount' in previous ? (previous.settlementAccount ?? '') : '',
@@ -114,6 +113,10 @@ export function RefundCommandDialog({
   const handleSubmit = form.handleSubmit(async (v) => {
     setError('');
     if (isCreate) {
+      if (!v.reasonCategory) {
+        setError('Chọn tình huống nghiệp vụ trước khi gửi yêu cầu.');
+        return;
+      }
       const amount =
         scope === 'full' ? String(eligibility?.remainingAmount ?? '') : v.amount.trim();
       const compare = eligibility ? compareMoney(amount, eligibility.remainingAmount) : null;
@@ -254,6 +257,9 @@ export function RefundCommandDialog({
                 aria-label="Tình huống"
                 className={selectStyle}
               >
+                <option value="" disabled>
+                  Chọn tình huống
+                </option>
                 {Object.entries(reasonLabels).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
