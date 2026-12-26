@@ -1,0 +1,96 @@
+import type {
+  Money,
+  RefundAction,
+  RefundCapabilities,
+  RefundCase,
+  RefundState,
+  ReasonCategory,
+} from './refundCaseService';
+
+export const stateLabels: Record<RefundState, string> = {
+  REQUESTED: 'Chờ duyệt',
+  APPROVED: 'Đã duyệt',
+  EXECUTING: 'Đang xử lý',
+  UNKNOWN: 'Chưa xác định',
+  VERIFY_PENDING: 'Chờ đối soát',
+  SETTLED: 'Đã xác nhận hoàn',
+  CANCELLED: 'Đã hủy yêu cầu',
+};
+export const reasonLabels: Record<ReasonCategory, string> = {
+  PREPAID_CANCELLED: 'Hủy hợp lệ đơn đã trả tiền',
+  PREPAID_ERROR: 'Sai sót nghiệp vụ (trả trước)',
+  COD_PAID: 'COD đã thu có lý do nghiệp vụ',
+};
+export const actionLabels: Record<RefundAction, string> = {
+  approve: 'Duyệt yêu cầu',
+  reject: 'Từ chối yêu cầu',
+  begin: 'Bắt đầu xử lý thủ công',
+  'submit-evidence': 'Ghi nhận chứng từ',
+  'mark-unknown': 'Ghi nhận chưa xác định',
+  verify: 'Xác nhận đối soát hoàn tiền',
+  release: 'Xác minh không ghi nợ và giải phóng',
+  cancel: 'Hủy yêu cầu',
+};
+export const permissionForAction: Record<RefundAction, keyof RefundCapabilities> = {
+  approve: 'canApprove',
+  reject: 'canApprove',
+  begin: 'canExecute',
+  'submit-evidence': 'canExecute',
+  'mark-unknown': 'canExecute',
+  verify: 'canVerify',
+  release: 'canVerify',
+  cancel: 'canRequest',
+};
+export function availableAction(
+  record: RefundCase,
+  caps: RefundCapabilities | undefined,
+  action: RefundAction,
+) {
+  return Boolean(
+    caps?.enabled &&
+    caps.canRead &&
+    caps[permissionForAction[action]] &&
+    record.allowedActions?.includes(action),
+  );
+}
+export function exactSourceMoney(value: Money | null | undefined): value is Money {
+  // New F08 DTOs serialize decimal values as strings. Legacy numeric fixtures are
+  // readable only in the cents-safe JS range; never manufacture precision.
+  return (
+    value != null &&
+    /^\d+(\.\d+)?$/.test(String(value)) &&
+    (typeof value === 'string' ||
+      (Number.isFinite(value) && value <= Number.MAX_SAFE_INTEGER / 100))
+  );
+}
+export function refundMoney(value: Money | null | undefined, currency?: string | null) {
+  if (!exactSourceMoney(value) || !currency || !/^[A-Z]{3}$/.test(currency))
+    return 'Chưa có dữ liệu';
+  // Render source value without changing currency or silently rounding decimal digits.
+  const [whole, fraction] = String(value).split('.');
+  return (
+    whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction ? ',' + fraction : '') + ' ' + currency
+  );
+}
+export function decimalMoney(value: string): boolean {
+  return /^\d+(\.\d+)?$/.test(value) && value.length <= 40 && /[1-9]/.test(value);
+}
+function scaled(value: string, places: number): bigint {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole + fraction.padEnd(places, '0'));
+}
+export function compareMoney(a: string, b: Money): number | null {
+  if (!exactSourceMoney(b)) return null;
+  const right = String(b);
+  if (
+    !/^\d+(\.\d+)?$/.test(a) ||
+    !/^\d+(\.\d+)?$/.test(right) ||
+    a.length > 40 ||
+    right.length > 40
+  )
+    return null;
+  const scale = Math.max(a.split('.')[1]?.length ?? 0, right.split('.')[1]?.length ?? 0);
+  const l = scaled(a, scale);
+  const r = scaled(right, scale);
+  return l < r ? -1 : l > r ? 1 : 0;
+}

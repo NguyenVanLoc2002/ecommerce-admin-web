@@ -33,6 +33,7 @@ export interface SidebarNavItem {
   requiresReservationAccess?: boolean;
   shippingPolicyRead?: boolean;
   exceptionRead?: boolean;
+  refundCaseRead?: boolean;
   marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
@@ -108,6 +109,13 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         to: routes.payments.list,
         icon: CreditCard,
         matchPrefixes: [routes.payments.list],
+      },
+      {
+        label: 'Hoàn ngoài đổi trả',
+        to: routes.refundCases.list,
+        icon: CreditCard,
+        refundCaseRead: true,
+        matchPrefixes: [routes.refundCases.list],
       },
       {
         label: 'Vận đơn',
@@ -277,6 +285,7 @@ export const breadcrumbGroupLabels: Record<string, string> = {
   brands: 'Danh mục hàng',
   orders: 'Bán hàng',
   payments: 'Bán hàng',
+  'refund-cases': 'Bán hàng',
   shipments: 'Bán hàng',
   'shipping-exceptions': 'Bán hàng',
   invoices: 'Bán hàng',

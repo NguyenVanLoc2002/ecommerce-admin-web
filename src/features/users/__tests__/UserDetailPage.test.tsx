@@ -243,6 +243,34 @@ describe('Staff detail routes', () => {
     else expect(control).toBeNull();
   });
 
+  it.each([
+    ['ADMIN', 'STAFF', false],
+    ['SUPER_ADMIN', 'STAFF', false],
+    ['SUPER_ADMIN', 'ADMIN', true],
+    ['SUPER_ADMIN', 'SUPER_ADMIN', true],
+  ] as const)('F08 GLOBAL per-account override boundary (%s → %s)', async (actorRole, targetRole, allowed) => {
+    const view: StaffPermissions = {
+      ...permissionView,
+      roles: [targetRole],
+      permissions: [
+        permissionView.permissions[0],
+        { code: 'payment.refund.cases.read', allowed: false, source: 'DEFAULT_DENY', inheritedFrom: [], override: null, reviewRequired: false },
+      ],
+    };
+    get.mockImplementation((path: string) => {
+      if (path === `${accountApi}/permissions`) return Promise.resolve(view);
+      if (path === '/admin/permissions/me') return Promise.resolve({
+        ...permissionView, roles: [actorRole], permissions: [{ code: 'staff.accounts.write', allowed: true }],
+      });
+      return Promise.resolve({ ...account, roles: [targetRole], status: 'ACTIVE' });
+    });
+    await render(`${detailUrl}?tab=permissions`, actorRole);
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Ghi đè quyền payment.refund.cases.read"]');
+    if (allowed) expect(control).toBeEnabled();
+    else expect(control).toBeNull();
+  });
+
   it('reviews server decisions before saving the override with the reviewed version and reason', async () => {
     simulatePermissionReads();
     const before = permissionView.permissions[0];

@@ -11,6 +11,10 @@ import type { RefreshTokenResponse } from '../types/auth.types';
 import { toast } from '../stores/uiStore';
 
 declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** For financial commands: an expired session must not trigger an automatic POST replay. */
+    noAuthReplay?: boolean;
+  }
   interface InternalAxiosRequestConfig {
     _retry?: boolean;
     _retryCount?: number;
@@ -138,6 +142,7 @@ instance.interceptors.response.use(
       error.response?.status === 401 &&
       config &&
       !config._retry &&
+      !config.noAuthReplay &&
       !isRefreshExcluded(config.url) &&
       accessToken
     ) {

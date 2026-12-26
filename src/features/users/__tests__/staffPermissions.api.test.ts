@@ -169,6 +169,27 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
       }
     }, 20_000);
 
+    it('F08 explicit GLOBAL account read, flag OFF protects writes, same-session revoke denies read', async () => {
+      const owner = await createStaff(admin, ['ADMIN']);
+      const actor = await login(owner.email);
+      const endpoint = '/admin/refund-cases';
+      const code = 'payment.refund.cases.read';
+      const initial = await readPermissions(owner.id, admin);
+      expect(initial.permissions.find(row=>row.code===code)).toMatchObject({allowed:false});
+      expect(await payload(await request(endpoint + '/capabilities', actor))).toMatchObject({enabled:false,canRead:false});
+      expect((await request(endpoint, actor)).status).toBe(403);
+      const unauthorizedAdmin = await login('admin-ci@example.test');
+      expect((await override(owner.id,code,unauthorizedAdmin,'ALLOW',initial.version,'Forbidden F08 grant')).status).toBe(403);
+      const grant = await payload<StaffPermissions>(await override(owner.id,code,admin,'ALLOW',initial.version,'F08 isolated read'));
+      expect(grant.permissions.find(row=>row.code===code)).toMatchObject({allowed:true,source:'ALLOW'});
+      expect(await payload(await request(endpoint + '/capabilities',actor))).toMatchObject({enabled:false,canRead:true,canRequest:false,canApprove:false,canExecute:false,canVerify:false});
+      expect(Array.isArray((await payload<PaginatedResponse<unknown>>(await request(endpoint+'?page=0&size=20',actor))).items)).toBe(true);
+      const revoked = await payload<StaffPermissions>(await override(owner.id,code,admin,'INHERIT',grant.version,'F08 remove read grant'));
+      expect(revoked.permissions.find(row=>row.code===code)).toMatchObject({allowed:false});
+      expect(await payload(await request(endpoint + '/capabilities',actor))).toMatchObject({canRead:false});
+      expect((await request(endpoint,actor)).status).toBe(403);
+    }, 20_000);
+
     it('inherits multiple role grants, applies DENY in an existing session, restores inheritance, and records before/after', async () => {
       const staff = await createStaff(admin, ['ADMIN', 'STAFF']);
       const staffSession = await login(staff.email);

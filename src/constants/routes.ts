@@ -90,6 +90,11 @@ export const routes = {
     detail: (id: EntityKey) => `/payments/${id}`,
   },
 
+  refundCases: {
+    list: '/refund-cases',
+    detail: (id: EntityKey) => `/refund-cases/${id}`,
+  },
+
   shipments: {
     list: '/shipments',
     create: '/shipments/new',
