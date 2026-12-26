@@ -8,9 +8,129 @@ permissions:
   contents: read
 
 jobs:
-  commerce-integration:
-    uses: NguyenVanLoc2002/ecommerce-customer-web/.github/workflows/cross-repo-integration.yml@4175859414b9e165e48820c09c20c528d7ba9107
-    with:
-      customer_sha: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
-      backend_sha: 2890e80e616f67914e4a2df636db9e3b03981755
-      admin_sha: 4aa6ced935bfd0fa8ab73e398172a6e2278aa8ef
+  integration:
+    name: Admin auth and live Mock purchase
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      INTEGRATION_INITIATOR: ${{ github.repository }}
+    steps:
+      - name: Validate exact post-merge pins
+        id: candidate
+        env:
+          CUSTOMER_INPUT: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+          BACKEND_INPUT: 2890e80e616f67914e4a2df636db9e3b03981755
+          ADMIN_INPUT: 4aa6ced935bfd0fa8ab73e398172a6e2278aa8ef
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_EVENT_NAME == push && $GITHUB_REPOSITORY == NguyenVanLoc2002/ecommerce-admin-web ]]
+          [[ $GITHUB_REF == refs/heads/qa/f08-postmerge-exact-20261226 ]]
+          [[ $CUSTOMER_INPUT =~ ^[0-9a-f]{40}$ && $BACKEND_INPUT =~ ^[0-9a-f]{40}$ && $ADMIN_INPUT =~ ^[0-9a-f]{40}$ ]]
+          printf 'customer_sha=%s\nhead=%s\n' "$CUSTOMER_INPUT" "$ADMIN_INPUT" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Customer candidate
+        uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ steps.candidate.outputs.customer_sha }}
+          path: customer
+          persist-credentials: false
+
+      - name: Resolve Backend and Admin pins
+        id: pins
+        env:
+          BACKEND_INPUT: 2890e80e616f67914e4a2df636db9e3b03981755
+          ADMIN_INPUT: 4aa6ced935bfd0fa8ab73e398172a6e2278aa8ef
+        run: |
+          set -euo pipefail
+          backend_sha=${BACKEND_INPUT:-$(sed -n 's/^BACKEND_SHA=//p' customer/ci/integration/candidates.env)}
+          admin_sha=${ADMIN_INPUT:-$(sed -n 's/^ADMIN_SHA=//p' customer/ci/integration/candidates.env)}
+          [[ $backend_sha =~ ^[0-9a-f]{40}$ && $admin_sha =~ ^[0-9a-f]{40}$ ]]
+          printf 'backend_sha=%s\nadmin_sha=%s\n' "$backend_sha" "$admin_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Backend candidate
+        uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ steps.pins.outputs.backend_sha }}
+          path: backend
+          persist-credentials: false
+
+      - name: Checkout Admin candidate
+        uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ steps.pins.outputs.admin_sha }}
+          path: admin
+          persist-credentials: false
+
+      - name: Verify actual checked-out SHAs
+        run: |
+          set -euo pipefail
+          test "$(git -C customer rev-parse HEAD)" = 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+          test "$(git -C backend rev-parse HEAD)" = 2890e80e616f67914e4a2df636db9e3b03981755
+          test "$(git -C admin rev-parse HEAD)" = 4aa6ced935bfd0fa8ab73e398172a6e2278aa8ef
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+
+      - name: Run integration and missing-fixture proof
+        env:
+          CUSTOMER_SHA: ${{ steps.candidate.outputs.customer_sha }}
+          BACKEND_SHA: ${{ steps.pins.outputs.backend_sha }}
+          ADMIN_SHA: ${{ steps.pins.outputs.admin_sha }}
+        run: |
+          set -euo pipefail
+          test "$(npm --version)" = 11.19.1
+          export E2E_ADMIN_EMAIL=integration-admin@example.test
+          export E2E_CUSTOMER_EMAIL=integration-customer@example.test
+          export E2E_PRODUCT_SLUG=integration-shirt
+          E2E_ADMIN_PASSWORD="Aa1$(openssl rand -hex 20)"
+          E2E_CUSTOMER_PASSWORD="Aa1$(openssl rand -hex 20)"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_CUSTOMER_PASSWORD"
+          export E2E_ADMIN_PASSWORD E2E_CUSTOMER_PASSWORD
+          report="$RUNNER_TEMP/integration-evidence"
+          positive=0
+          timeout --signal=TERM --kill-after=90s 35m bash customer/ci/integration/run.sh \
+            customer backend admin "$report/positive" || positive=$?
+          negative=0
+          env -u E2E_PRODUCT_SLUG timeout --kill-after=5s 30s bash customer/ci/integration/run.sh \
+            customer backend admin "$report/missing-fixture" || negative=$?
+          {
+            printf '## Cross-repository integration\n\n'
+            printf 'Positive exit code: %s. Missing-fixture exit code: %s (expected 2).\n' "$positive" "$negative"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ $negative == 2 ]]
+          cmp "$report/positive/manifest.json" "$report/missing-fixture/manifest.json"
+          grep -q $'^preflight\tFAIL\t2\t' "$report/missing-fixture/steps.tsv"
+          ! grep -q $'^provision\t' "$report/missing-fixture/steps.tsv"
+          exit "$positive"
+
+      - name: Upload candidate evidence
+        if: ${{ always() && steps.candidate.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-${{ steps.candidate.outputs.head }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/integration-evidence/*/manifest.json
+            ${{ runner.temp }}/integration-evidence/*/steps.tsv
+            ${{ runner.temp }}/integration-evidence/*/backend.json
+            ${{ runner.temp }}/integration-evidence/*/admin.json
+            ${{ runner.temp }}/integration-evidence/*/customer.json
+          if-no-files-found: error
+          retention-days: 5
