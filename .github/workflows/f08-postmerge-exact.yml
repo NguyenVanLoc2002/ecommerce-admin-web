@@ -1,0 +1,16 @@
+name: F08 post-merge exact trio
+
+on:
+  push:
+    branches: ['qa/f08-postmerge-exact-20261226']
+
+permissions:
+  contents: read
+
+jobs:
+  commerce-integration:
+    uses: NguyenVanLoc2002/ecommerce-customer-web/.github/workflows/cross-repo-integration.yml@4175859414b9e165e48820c09c20c528d7ba9107
+    with:
+      customer_sha: 0ebb1e56dd8dc5ca0a64e1e2e43ade5efaa30df8
+      backend_sha: 2890e80e616f67914e4a2df636db9e3b03981755
+      admin_sha: 4aa6ced935bfd0fa8ab73e398172a6e2278aa8ef
