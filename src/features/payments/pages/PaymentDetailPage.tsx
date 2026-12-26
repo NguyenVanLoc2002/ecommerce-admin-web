@@ -15,6 +15,7 @@ import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { RefundCasesPanel } from '@/features/refund-cases/RefundCasesPage';
 import { PaymentDetail } from '../components/PaymentDetail';
 import { PaymentAuditPanel } from '../components/PaymentAuditPanel';
 import { canCollectCod } from '../utils/paymentPresentation';
@@ -131,6 +132,7 @@ function PaymentDetailContent({ paymentId }: { paymentId: string }) {
                         <Button type="button" size="sm" variant="secondary" isLoading={busy} onClick={() => void recheck()}>Kiểm tra trạng thái</Button>
                       </div>}
                     />
+                    <RefundCasesPanel key={`${permissions.data?.userId}:${payment.id}:refund-cases`} paymentId={payment.id} paymentMethod={payment.method} />
                   </>}
       </div>
     </AdminLayout>
