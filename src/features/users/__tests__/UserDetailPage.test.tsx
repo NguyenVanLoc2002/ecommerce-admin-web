@@ -216,6 +216,33 @@ describe('Staff detail routes', () => {
     else expect(control).toBeNull();
   });
 
+  it.each([
+    ['ADMIN', 'STAFF', false],
+    ['SUPER_ADMIN', 'STAFF', false],
+    ['SUPER_ADMIN', 'ADMIN', true],
+  ] as const)('F09 GLOBAL per-account override boundary (%s → %s)', async (actorRole, targetRole, allowed) => {
+    const view: StaffPermissions = {
+      ...permissionView,
+      roles: [targetRole],
+      permissions: [
+        permissionView.permissions[0],
+        { code: 'shipment.exceptions.read', allowed: false, source: 'DEFAULT_DENY', inheritedFrom: [], override: null, reviewRequired: false },
+      ],
+    };
+    get.mockImplementation((path: string) => {
+      if (path === `${accountApi}/permissions`) return Promise.resolve(view);
+      if (path === '/admin/permissions/me') return Promise.resolve({
+        ...permissionView, roles: [actorRole], permissions: [{ code: 'staff.accounts.write', allowed: true }],
+      });
+      return Promise.resolve({ ...account, roles: [targetRole], status: 'ACTIVE' });
+    });
+    await render(`${detailUrl}?tab=permissions`, actorRole);
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Ghi đè quyền shipment.exceptions.read"]');
+    if (allowed) expect(control).toBeEnabled();
+    else expect(control).toBeNull();
+  });
+
   it('reviews server decisions before saving the override with the reviewed version and reason', async () => {
     simulatePermissionReads();
     const before = permissionView.permissions[0];
@@ -303,7 +330,7 @@ describe('Staff detail routes', () => {
     async (role) => {
       await render(detailUrl, role);
       await onceLoaded();
-      expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toEqual([[accountApi]]);
+      expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me' && path !== '/admin/shipment-exceptions/capabilities')).toEqual([[accountApi]]);
       const [profile, detail] = container.querySelectorAll('dl');
       expect(profile).toHaveTextContent(account.email);
       for (const label of ['Đã khóa', account.id]) {
@@ -372,7 +399,7 @@ describe('Staff detail routes', () => {
   it('shows not found for an invalid UUID without issuing a request', async () => {
     await render(routes.users.detail('invalid'));
     expect(container).toHaveTextContent('Không tìm thấy tài khoản nhân viên');
-    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(0);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me' && path !== '/admin/shipment-exceptions/capabilities')).toHaveLength(0);
   });
 
   it('labels soft-delete separately, supports cancellation and disables self-delete', async () => {
@@ -476,7 +503,7 @@ describe('Staff detail routes', () => {
     await vi.waitFor(() => expect(container).toHaveTextContent('Không tải được hồ sơ nhân viên.'));
     await actUi(() => button('Thử lại').click());
     await onceLoaded();
-    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(2);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me' && path !== '/admin/shipment-exceptions/capabilities')).toHaveLength(2);
   });
 
   it('sends only edited profile fields and reloads detail after save', async () => {
@@ -498,7 +525,7 @@ describe('Staff detail routes', () => {
     await actUi(() => button('Lưu thay đổi').click());
     await vi.waitFor(() => expect(container.querySelector('h1')).toHaveTextContent('Mai Nguyen'));
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { firstName: 'Mai' });
-    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(2);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me' && path !== '/admin/shipment-exceptions/capabilities')).toHaveLength(2);
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -515,6 +542,6 @@ describe('Staff detail routes', () => {
       ),
     );
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { phoneNumber: '0987654321' });
-    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me')).toHaveLength(1);
+    expect(get.mock.calls.filter(([path]) => path !== '/admin/permissions/me' && path !== '/admin/shipment-exceptions/capabilities')).toHaveLength(1);
   });
 });

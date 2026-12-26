@@ -6,6 +6,7 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { Role } from '@/shared/types/auth.types';
 import { useReservationAccess } from '@/features/inventory/hooks/useReservationAccess';
+import { useExceptionAccess } from '@/features/shipping-exceptions/useExceptionAccess';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { useMarketingNavigation } from '@/features/marketing/useMarketingPermission';
 import { Drawer } from '@/shared/components/ui/Drawer';
@@ -54,6 +55,8 @@ export function Sidebar({
   const policyPermissions = useStaffSessionPermissions({ refetchOnWindowFocus: true, refetchInterval: 15000 });
   const canReadShippingPolicy = policyPermissions.isSuccess && policyPermissions.data.active && Array.isArray(policyPermissions.data.permissions) &&
     policyPermissions.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed);
+  const exceptionAccess = useExceptionAccess();
+  const canReadExceptions = exceptionAccess.canRead;
   const visibleGroups = useMemo(
     () => sidebarNavGroups
       .map((group) => ({
@@ -62,11 +65,12 @@ export function Sidebar({
           (item) => (!item.adminOnly || isAdmin)
             && (!item.requiresReservationAccess || canReadReservations)
             && (!item.shippingPolicyRead || canReadShippingPolicy)
+            && (!item.exceptionRead || canReadExceptions)
             && (!item.marketingRead || (item.marketingRead === 'promotion' ? canReadPromotions : canReadVouchers)),
         ),
       }))
       .filter((group) => group.items.length > 0),
-    [isAdmin, canReadReservations, canReadPromotions, canReadVouchers, canReadShippingPolicy],
+    [isAdmin, canReadReservations, canReadPromotions, canReadVouchers, canReadShippingPolicy, canReadExceptions],
   );
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     sales: true,

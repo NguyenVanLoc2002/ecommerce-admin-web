@@ -18,6 +18,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   'shipping-providers': 'Đối tác vận chuyển',
   'payment-providers': 'Đối tác thanh toán',
   shipments: 'Vận đơn',
+  'shipping-exceptions': 'Ngoại lệ vận đơn',
+  sla: 'Cấu hình SLA',
   invoices: 'Hóa đơn',
   promotions: 'Khuyến mãi',
   vouchers: 'Voucher',
