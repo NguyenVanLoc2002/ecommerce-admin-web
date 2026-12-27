@@ -1,31 +1,36 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Gift, ReceiptText, Truck } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { EmptyState, NotFoundState } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Badge, Button } from '@/shared/components/ui';
-import { useAuthStore } from '@/shared/stores/authStore';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { LoyaltyReadState } from '../components/LoyaltyReadState';
 import { RedemptionActionModal } from '../components/RedemptionActionModal';
 import { RedemptionLedger } from '../components/RedemptionLedger';
-import { useRedemption } from '../hooks/useLoyalty';
-import { allowedActions, eventLabel, idPattern, pointText, redemptionLabel } from '../lib/loyaltyModel';
+import { useLoyaltyCapabilities, useRedemption } from '../hooks/useLoyalty';
+import { allowedActions, canPerformAction, eventLabel, forbidden, hasLoyaltyPermission, idPattern, pointText, redemptionLabel } from '../lib/loyaltyModel';
 import { actionLabels, type RedemptionAction } from '../types/loyalty.types';
 
 export function LoyaltyRedemptionPage() {
   const { redemptionId } = useParams();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const role = useAuthStore((store) => store.role);
   const id = redemptionId && idPattern.test(redemptionId) ? redemptionId : undefined;
   const query = useRedemption(id);
+  const capabilities = useLoyaltyCapabilities();
+  const permissions = capabilities.isFetchedAfterMount && !capabilities.isError ? capabilities.data : undefined;
   const [selection, setSelection] = useState<{ id: string; action: RedemptionAction }>();
+  useEffect(() => {
+    if (selection && !canPerformAction(permissions, selection.action)) setSelection(undefined);
+  }, [permissions, selection]);
   if (!id) return <NotFoundState />;
+  if (forbidden(capabilities.error)) return <LoyaltyReadState error={capabilities.error} />;
   if (query.isError || !query.data) return <LoyaltyReadState error={query.error} retry={() => void query.refetch()} />;
   const redemption = query.data;
-  const ledger = params.get('tab') === 'ledger';
+  const canHistory = hasLoyaltyPermission(permissions, 'HISTORY');
+  const ledger = canHistory && params.get('tab') === 'ledger';
   const candidate: unknown = (location.state as { back?: unknown } | null)?.back;
   const back = typeof candidate === 'string' && (candidate === routes.loyalty.redemptions || candidate.startsWith(routes.loyalty.redemptions + '?'))
     ? candidate : routes.loyalty.redemptions;
@@ -35,7 +40,7 @@ export function LoyaltyRedemptionPage() {
     else updated.delete('tab');
     return updated;
   });
-  const actions = allowedActions(redemption, role);
+  const actions = allowedActions(redemption, permissions);
   const close = () => setSelection(undefined);
   const refresh = () => void query.refetch();
   return <div className="min-w-0 space-y-5">
@@ -57,7 +62,7 @@ export function LoyaltyRedemptionPage() {
 
     <nav aria-label="Nội dung lượt đổi" className="flex flex-wrap gap-2 border-b border-line pb-2">
       <Button size="sm" variant={ledger ? 'ghost' : 'secondary'} aria-pressed={!ledger} onClick={() => setTab(false)}>Chi tiết</Button>
-      <Button size="sm" variant={ledger ? 'secondary' : 'ghost'} aria-pressed={ledger} onClick={() => setTab(true)}>Sổ điểm</Button>
+      {canHistory && <Button size="sm" variant={ledger ? 'secondary' : 'ghost'} aria-pressed={ledger} onClick={() => setTab(true)}>Sổ điểm</Button>}
     </nav>
     {ledger ? <RedemptionLedger key={redemption.redemptionId} redemption={redemption} /> : <>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -77,7 +82,7 @@ export function LoyaltyRedemptionPage() {
             {actions.length > 0 && <div className="flex flex-wrap gap-2 border-t border-line pt-3">
               {actions.map((action) => <Button key={action} variant="secondary" size="sm" onClick={() => setSelection({ id, action })}>{actionLabels[action]}</Button>)}
             </div>}
-            {!actions.length && role === 'STAFF' && <p className="text-sm text-muted">Phiên này chỉ hiển thị thao tác đọc đã được máy chủ cho phép.</p>}
+            {!hasLoyaltyPermission(permissions, 'READ') && <p className="text-sm text-muted">Chưa xác minh quyền thao tác. <button className="text-primary-700 underline" onClick={() => void capabilities.refetch()}>Kiểm tra lại quyền</button></p>}
           </Card>
           <Card title="Lịch sử xử lý" icon={<ReceiptText className="size-4" />}>
             {redemption.events.length === 0 ? <EmptyState title="Chưa có sự kiện xử lý" /> : (
@@ -115,12 +120,12 @@ export function LoyaltyRedemptionPage() {
                 : redemption.events.some((entry) => entry.action === 'CONFIRM_RESTOCK') ? 'Đã có sự kiện xác nhận nhập lại'
                 : 'Không ghi nhận đang chờ; xem chứng từ để đối chiếu'
             }</Fact>
-            <Button size="sm" variant="secondary" onClick={() => setTab(true)}>Xem sổ điểm liên kết</Button>
+            {canHistory && <Button size="sm" variant="secondary" onClick={() => setTab(true)}>Xem sổ điểm liên kết</Button>}
           </Card>
         </div>
       </div>
     </>}
-    {selection?.id === id && <RedemptionActionModal key={selection.action} redemption={redemption} action={selection.action} close={close} refresh={refresh} />}
+    {selection?.id === id && canPerformAction(permissions, selection.action) && <RedemptionActionModal key={selection.action} redemption={redemption} action={selection.action} close={close} refresh={refresh} />}
   </div>;
 }
 

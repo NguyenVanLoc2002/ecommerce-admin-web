@@ -1,3 +1,6 @@
+export type LoyaltyPermission = 'READ' | 'HISTORY' | 'CATALOG' | 'PUBLISH' | 'HANDOVER'
+  | 'CANCEL' | 'RESOLVE' | 'APPROVE' | 'ADJUST';
+
 export interface Program {
   id: string;
   name: string;

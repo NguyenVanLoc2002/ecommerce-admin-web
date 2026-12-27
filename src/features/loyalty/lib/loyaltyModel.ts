@@ -1,7 +1,6 @@
 import { isAxiosError } from 'axios';
 import { AppError } from '@/shared/types/api.types';
-import type { Role } from '@/shared/types/auth.types';
-import type { Program, Redemption, RedemptionAction, RedemptionStatus } from '../types/loyalty.types';
+import type { LoyaltyPermission, Program, Redemption, RedemptionAction, RedemptionStatus } from '../types/loyalty.types';
 import { actionLabels, redemptionStatuses } from '../types/loyalty.types';
 
 export const idPattern = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
@@ -55,13 +54,26 @@ const matrix: Record<RedemptionStatus, readonly RedemptionAction[]> = {
   REFUNDED: [],
 };
 
-export function allowedActions(redemption: Redemption, role: Role | null): RedemptionAction[] {
-  // The staff-group configuration is not part of the session API. READ success
-  // says nothing about that staff member's right to change this record.
-  if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') return [];
+const actionPermissions: Record<RedemptionAction, LoyaltyPermission> = {
+  BEGIN_HANDOVER: 'HANDOVER', FULFILL: 'HANDOVER', FULFILL_REPLACEMENT: 'HANDOVER', CONFIRM_RESTOCK: 'HANDOVER',
+  CANCEL: 'CANCEL', SHOP_UNABLE: 'RESOLVE', REFUND: 'RESOLVE', REPLACE: 'RESOLVE',
+  REJECT_CLAIM: 'RESOLVE', REPLACEMENT_UNABLE: 'RESOLVE', EXCEPTIONAL_REFUND: 'APPROVE',
+};
+
+export function hasLoyaltyPermission(permissions: unknown, permission: LoyaltyPermission): boolean {
+  return Array.isArray(permissions) && permissions.includes('READ') && permissions.includes(permission);
+}
+
+export function canPerformAction(permissions: unknown, action: RedemptionAction): boolean {
+  return hasLoyaltyPermission(permissions, actionPermissions[action]);
+}
+
+export function allowedActions(redemption: Redemption, permissions: unknown): RedemptionAction[] {
+  // READ alone is not a mutation grant. Commands recheck current authorization server-side.
   const transitions = Object.prototype.hasOwnProperty.call(matrix, redemption.status) ? matrix[redemption.status] : [];
-  const options = transitions.filter((action) => action !== 'EXCEPTIONAL_REFUND' || role === 'SUPER_ADMIN');
-  if (redemption.restockPending === true && (redemption.status === 'CANCELLED' || redemption.status === 'REFUNDED')) {
+  const options = transitions.filter((action) => canPerformAction(permissions, action));
+  if (redemption.restockPending === true && (redemption.status === 'CANCELLED' || redemption.status === 'REFUNDED')
+      && canPerformAction(permissions, 'CONFIRM_RESTOCK')) {
     options.push('CONFIRM_RESTOCK');
   }
   return options;
