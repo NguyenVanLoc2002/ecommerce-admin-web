@@ -1,7 +1,7 @@
 import { apiClient } from '@/shared/lib/axios';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type {
-  ActionInput, LedgerRow, PageInput, Program, ProgramInput, Publication, Redemption, RedemptionListInput, Reward, RewardInput,
+  ActionInput, LedgerRow, LoyaltyPermission, PageInput, Program, ProgramInput, Publication, Redemption, RedemptionListInput, Reward, RewardInput,
 } from '../types/loyalty.types';
 
 const base = '/admin/loyalty';
@@ -9,6 +9,7 @@ const idPath = (id: string) => encodeURIComponent(id);
 const keyHeader = (key: string) => ({ headers: { 'Idempotency-Key': key } });
 
 export const loyaltyService = {
+  capabilities: (signal?: AbortSignal) => apiClient.get<LoyaltyPermission[]>(`${base}/capabilities`, { signal }),
   programs: (params: PageInput, signal?: AbortSignal) => apiClient.get<PaginatedResponse<Program>>(`${base}/programs`, { params, signal }),
   program: (id: string, signal?: AbortSignal) => apiClient.get<Program>(`${base}/programs/${idPath(id)}`, { signal }),
   saveProgram: (id: string | undefined, body: ProgramInput, key: string) => id

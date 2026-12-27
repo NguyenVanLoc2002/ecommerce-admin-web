@@ -11,6 +11,20 @@ export function useLoyaltyActor() {
 
 const retryRead = (attempt: number, error: unknown) => attempt < 1 && !forbidden(error) && !recordMissing(error);
 
+export function useLoyaltyCapabilities() {
+  const actor = useLoyaltyActor();
+  return useQuery({
+    queryKey: ['loyalty', actor, 'capabilities'],
+    queryFn: ({ signal }) => loyaltyService.capabilities(signal),
+    enabled: actor !== null,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
 export function usePrograms(params: PageInput) {
   const actor = useLoyaltyActor();
   return useQuery({
@@ -93,6 +107,9 @@ export function useLoyaltyMutation<Input, Output>(operation: string, request: (i
       return request(input, key);
     }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['loyalty', actor] }),
+    onError: (error) => {
+      if (forbidden(error)) void queryClient.invalidateQueries({ queryKey: ['loyalty', actor, 'capabilities'] });
+    },
     retry: false,
   });
 }

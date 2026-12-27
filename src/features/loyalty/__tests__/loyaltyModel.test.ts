@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { programSchema, rewardSchema, safeImageUrl } from '../lib/loyaltyForms';
-import { allowedActions, asVietnamInput, fromVietnamInput, publicationState, redemptionLabel } from '../lib/loyaltyModel';
+import { allowedActions, asVietnamInput, canPerformAction, fromVietnamInput, hasLoyaltyPermission, publicationState, redemptionLabel } from '../lib/loyaltyModel';
 import type { Program, Redemption } from '../types/loyalty.types';
 
 const program: Program = {
@@ -14,6 +14,11 @@ const redemption: Redemption = {
   reviewRequired: false, events: [], restockPending: false,
 };
 
+const admin = ['READ', 'HISTORY', 'CATALOG', 'PUBLISH', 'HANDOVER', 'CANCEL', 'RESOLVE', 'ADJUST'];
+const superAdmin = [...admin, 'APPROVE'];
+const support = ['READ', 'HISTORY', 'CANCEL'];
+const warehouse = ['READ', 'HANDOVER'];
+
 describe('Loyalty runtime contract', () => {
   it('separates publication from current effectiveness with the same half-open time window as the server', () => {
     expect(publicationState(program, Date.parse(program.startsAt) - 1)).toBe('Chưa đến kỳ');
@@ -24,16 +29,35 @@ describe('Loyalty runtime contract', () => {
 
   it('keeps accepted distinct from received and exposes only valid UI commands', () => {
     expect(redemptionLabel('ACCEPTED')).toBe('Đã tiếp nhận');
-    expect(allowedActions(redemption, 'ADMIN')).toEqual(['BEGIN_HANDOVER', 'FULFILL', 'CANCEL', 'SHOP_UNABLE']);
-    expect(allowedActions(redemption, 'STAFF')).toEqual([]);
-    expect(allowedActions({ ...redemption, status: 'FULFILLED' }, 'ADMIN')).toEqual([]);
-    expect(allowedActions({ ...redemption, status: 'FULFILLED' }, 'SUPER_ADMIN')).toEqual(['EXCEPTIONAL_REFUND']);
+    expect(allowedActions(redemption, admin)).toEqual(['BEGIN_HANDOVER', 'FULFILL', 'CANCEL', 'SHOP_UNABLE']);
+    expect(allowedActions(redemption, ['READ'])).toEqual([]);
+    expect(allowedActions({ ...redemption, status: 'FULFILLED' }, admin)).toEqual([]);
+    expect(allowedActions({ ...redemption, status: 'FULFILLED' }, superAdmin)).toEqual(['EXCEPTIONAL_REFUND']);
   });
 
   it('keeps refund and restock independent and shows no second restock command after confirmation', () => {
-    expect(allowedActions({ ...redemption, status: 'REFUNDED', restockPending: true }, 'ADMIN')).toEqual(['CONFIRM_RESTOCK']);
-    expect(allowedActions({ ...redemption, status: 'REFUNDED', restockPending: false }, 'ADMIN')).toEqual([]);
-    expect(allowedActions({ ...redemption, status: 'CANCELLED', restockPending: true }, 'STAFF')).toEqual([]);
+    expect(allowedActions({ ...redemption, status: 'REFUNDED', restockPending: true }, admin)).toEqual(['CONFIRM_RESTOCK']);
+    expect(allowedActions({ ...redemption, status: 'REFUNDED', restockPending: false }, admin)).toEqual([]);
+    expect(allowedActions({ ...redemption, status: 'CANCELLED', restockPending: true }, ['READ'])).toEqual([]);
+  });
+
+  it('uses only authoritative staff-group grants, also for history and restock', () => {
+    expect(allowedActions(redemption, support)).toEqual(['CANCEL']);
+    expect(allowedActions(redemption, warehouse)).toEqual(['BEGIN_HANDOVER', 'FULFILL']);
+    expect(allowedActions({ ...redemption, status: 'REPLACEMENT_PENDING' }, warehouse)).toEqual(['FULFILL_REPLACEMENT']);
+    expect(allowedActions({ ...redemption, status: 'REFUNDED', restockPending: true }, warehouse)).toEqual(['CONFIRM_RESTOCK']);
+    expect(hasLoyaltyPermission(support, 'HISTORY')).toBe(true);
+    expect(hasLoyaltyPermission(warehouse, 'HISTORY')).toBe(false);
+    expect(canPerformAction(warehouse, 'CANCEL')).toBe(false);
+    expect(canPerformAction(support, 'FULFILL')).toBe(false);
+  });
+
+  it('fails closed for missing, revoked or malformed permissions instead of inferring from roles', () => {
+    for (const permissions of [undefined, null, [], 'ADMIN', { permissions: admin }, ['CANCEL'], ['HISTORY']]) {
+      expect(allowedActions(redemption, permissions)).toEqual([]);
+      expect(hasLoyaltyPermission(permissions, 'HISTORY')).toBe(false);
+      expect(canPerformAction(permissions, 'CANCEL')).toBe(false);
+    }
   });
 
   it('converts Vietnam datetime predictably and rejects an impossible day', () => {
