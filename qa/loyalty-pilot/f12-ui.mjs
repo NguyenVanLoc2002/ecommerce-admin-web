@@ -71,7 +71,7 @@ function snapshot(f){
  return {
   redemption:sqlRows('SELECT id,program_id,reward_id,status,points,accepted_at,target_at,received_at,restock_pending FROM loyalty_redemptions WHERE id IN '+ids+' ORDER BY id'),
   operations:sqlRows('SELECT redemption_id,revision,cycle_id,assignee_id,assignment_known,preparation FROM loyalty_redemption_operations WHERE redemption_id IN '+ids+' ORDER BY redemption_id'),
-  history:sqlRows('SELECT id,redemption_id,revision,action,actor_id,occurred_at,reason,before_cycle_id,before_assignee_id,before_assignment_known,before_preparation,after_cycle_id,after_assignee_id,after_assignment_known,after_preparation FROM loyalty_operations_history WHERE redemption_id IN '+ids+' ORDER BY id'),
+  history:sqlRows('SELECT id,redemption_id,revision,action,actor_id,occurred_at,scope,reason,before_cycle_id,before_assignee_id,before_assignment_known,before_preparation,after_cycle_id,after_assignee_id,after_assignment_known,after_preparation FROM loyalty_operations_history WHERE redemption_id IN '+ids+' ORDER BY id'),
   events:sqlRows('SELECT id,redemption_id,action,occurred_at,available_before,available_after,operations_cycle_id,operations_assignee_id,operations_assignment_known FROM loyalty_redemption_events WHERE redemption_id IN '+ids+' ORDER BY id'),
   ledger:sqlRows('SELECT id,redemption_id,source_type,available_before,available_delta,available_after,qualifying_delta,recovery_delta,original_debit_id,tier_before,tier_after FROM customer_membership_ledger WHERE redemption_id IN '+ids+' ORDER BY id'),
   reward:sqlRows("SELECT id,available_stock,customer_limit,version FROM loyalty_rewards WHERE id='"+idSafe(f.rewardId)+"'"),
@@ -94,13 +94,17 @@ function compareReport(report,f,db){
  const known=db.events.filter(r=>r.operations_assignment_known==='1').length;
  assert.equal(s.workloadAssignmentKnownCount,known);assert.equal(s.workloadAssignmentUnknownCount,db.events.length-known);
  assert.equal(s.backlogCount,1);assert.equal(s.backlogByStatus.HANDOVER_PENDING,1);
+ const assigned=db.operations.find(x=>x.redemption_id===f.first).assignee_id;
+ assert.ok(assigned);assert.equal(s.backlogByAssignee[assigned],1);
+ assert.equal(s.backlogByStatusAndAssignee.HANDOVER_PENDING[assigned],1);
+ assert.equal(Object.values(s.backlogByAssignee).reduce((a,b)=>a+b,0),1);
  assert.equal(Object.values(s.backlogByStatus).reduce((a,b)=>a+b,0),1);
  const d=db.ledger.filter(r=>r.source_type==='REDEMPTION_DEBIT').reduce((a,b)=>a+Number(b.available_delta),0);
  const r=db.ledger.filter(r=>r.source_type==='REDEMPTION_REVERSAL').reduce((a,b)=>a+Number(b.available_delta),0);
- assert.equal(d,-160);assert.equal(r,80);assert.equal(s.debitPoints,d);assert.equal(s.reversalPoints,r);assert.equal(s.netPoints,d+r);
+ assert.equal(d,-160);assert.equal(r,80);assert.equal(s.debitPoints,d);assert.equal(s.reversalPoints,r);assert.equal(s.netPoints,d+r);assert.equal(s.ledgerEntryCount,db.ledger.length);
  assert.ok(db.ledger.every(r=>r.qualifying_delta==='0'&&r.recovery_delta==='0'&&r.tier_before===r.tier_after));
  assert.equal(db.customer[0].loyalty_points,'420');assert.equal(db.customer[0].qualifying_points,'600');assert.equal(db.customer[0].membership_recovery_points,'0');assert.equal(db.orders[0].order_count,'0');
- return {status:'PASS',accepted:db.redemption.length,workload:db.events.length,backlog:1,debitPoints:d,reversalPoints:r,netPoints:d+r,assignmentKnown:known,assignmentUnknown:db.events.length-known};
+ return {status:'PASS',accepted:db.redemption.length,workload:db.events.length,backlog:1,debitPoints:d,reversalPoints:r,netPoints:d+r,ledgerEntryCount:db.ledger.length,backlogAssignee:assigned,assignmentKnown:known,assignmentUnknown:db.events.length-known};
 }
 function assertMinimal(value){
  if(!value||typeof value!=='object')return;
@@ -147,7 +151,7 @@ async function readMeta(page,expected){
  const wanted={prep:prepLabels[expected.preparation],assignee:expected.assigneeId??'Chưa phân công',revision:String(expected.revision)};
  await page.waitForFunction(w=>{
   const text=id=>document.querySelector('[data-testid="'+id+'"]')?.textContent??'';
-  return text('loy-preparation').includes(w.prep)&&text('loy-assignee').includes(w.assignee)&&text('loy-operations-revision').includes(w.revision);
+  return text('loy-preparation').includes(w.prep)&&text('loy-assignee').includes(w.assignee)&&text('loy-operations-revision').trim()===w.revision;
  },wanted,{timeout:30000});
 }
 async function operation(page,id,action,options={}){
@@ -179,8 +183,11 @@ async function operation(page,id,action,options={}){
  await page.route(pattern,handler);
  await confirm();
  await Promise.race([done,new Promise((_,reject)=>setTimeout(()=>reject(Error('actual F12 lost response timeout')),30000))]);
- await visible(page.getByTestId('loy-recover'));
+ await visible(dialog.getByRole('button',{name:'Kiểm tra lại đúng yêu cầu',exact:true}));
  await page.unroute(pattern,handler);
+ // Close the retained uncertain dialog to exercise durable recovery UI.
+ await dialog.getByRole('button',{name:'Đóng',exact:true}).click();await dialog.waitFor({state:'hidden'});
+ await visible(page.getByTestId('loy-recover'));
  await page.getByTestId('loy-recover').click();
  await visible(dialog);
  // Recovery must use the exact original reason, payload and key.
@@ -232,26 +239,30 @@ async function reportCreate(page,f){
  const first=await initial;assert.ok(first.token===result.token,'rows use exact created snapshot token');
  return {result,firstRows:first.data};
 }
-async function renderedReportRows(page,data,expectedCount){
+async function renderedReportRows(page,data,expectedCount,section){
  assert.ok(Array.isArray(data.items));assert.equal(data.items.length,expectedCount);assert.equal(data.totalItems,expectedCount);assertMinimal(data);
  const list=page.getByTestId('loy-report-rows');await visible(list);
  await page.waitForFunction(n=>document.querySelector('[data-testid="loy-report-rows"]')?.querySelectorAll('li').length===n,expectedCount);
+ const marker={ACCEPTED:'Tiếp nhận',WORKLOAD:'Người phụ trách lúc ghi nhận',BACKLOG:'Người phụ trách tại snapshot',LEDGER:'Không áp dụng quy gán người phụ trách.'}[section];
+ if(marker)await visible(list.getByText(marker,{exact:true}).first());
  for(const item of data.items)assert.ok((await list.innerText()).includes(item.redemptionId));
+ if(section==='LEDGER')for(const item of data.items){const delta=item.pointsDelta>0?'+'+item.pointsDelta:item.pointsDelta<0?'−'+(-item.pointsDelta):'0';assert.ok((await list.innerText()).includes(delta));}
 }
 async function inspectReport(page,report,initial,f,db){
  const summary=compareReport(report,f,db);
  for(const [field,value] of [['accepted',summary.accepted],['workload',summary.workload],['backlog',summary.backlog],['net',summary.netPoints]]){
   const displayed=page.getByTestId('loy-summary-'+field);await visible(displayed);
-  assert.ok((await displayed.innerText()).includes(String(value)),field+' rendered total');
+  assert.ok((await displayed.innerText()).replaceAll('−','-').includes(String(value)),field+' rendered total');
  }
- await renderedReportRows(page,initial,db.redemption.length);
+ await visible(page.getByText('Số bút toán ghi nhận: '+db.ledger.length+'.',{exact:true}));
+ await renderedReportRows(page,initial,db.redemption.length,'ACCEPTED');
  const sections={ACCEPTED:initial};
  for(const [section,count] of [['WORKLOAD',db.events.length],['BACKLOG',1],['LEDGER',db.ledger.length]]){
   const wait=waitRows(page,section,report.token);
   const btn=page.getByTestId('loy-report-section-'+section);
   if(section==='WORKLOAD'){await btn.focus();await page.keyboard.press('Enter');}else await btn.click();
   const rows=await wait;assert.ok(rows.token===report.token,'drilldown uses exact snapshot token');sections[section]=rows.data;
-  await renderedReportRows(page,sections[section],count);
+  await renderedReportRows(page,sections[section],count,section);
  }
  for(const r of sections.ACCEPTED.items)assert.ok(db.redemption.some(x=>x.id===r.redemptionId));
  assert.equal(sections.BACKLOG.items[0].redemptionId,f.first);
@@ -400,7 +411,8 @@ async function main(){
    assert.ok(commands.every(x=>x.reason?.startsWith(reason)));
    for(const row of evidence.operationsHistory){
     const canonical=history.find(x=>Number(x.revision)===row.revision&&x.action===row.action);assert.ok(canonical);
-    assert.equal(row.actorId,canonical.actor_id);assert.equal(row.reason,canonical.reason);
+    assert.equal(row.actorId,canonical.actor_id);assert.equal(row.reason,canonical.reason);assert.equal(row.scope,canonical.scope);
+    assert.equal(row.scope,row.action==='CREATE_CYCLE'?'LIFECYCLE':'GLOBAL');
     if(row.action!=='CREATE_CYCLE'){
      for(const [read,prefix] of [[row.before,'before_'],[row.after,'after_']]){
       assert.equal(read.cycleId,canonical[prefix+'cycle_id']);assert.equal(read.assigneeId,canonical[prefix+'assignee_id']);
@@ -430,7 +442,7 @@ async function main(){
    const zoomReport=await managerContext.newPage();
    const secondSnapshot=await reportCreate(zoomReport,f);assert.ok(secondSnapshot.result.token!==report.token,'second independent snapshot');
    compareReport(secondSnapshot.result,f,db);
-   await renderedReportRows(zoomReport,secondSnapshot.firstRows,db.redemption.length);
+   await renderedReportRows(zoomReport,secondSnapshot.firstRows,db.redemption.length,'ACCEPTED');
    await zoomReport.waitForFunction(()=>innerWidth===1152&&innerHeight===720,undefined,{timeout:15000});
    await fit(zoomReport,'F12-report-native-125');
    evidence.nativeZoom={setting:1.25,layoutViewport:[1152,720],physicalViewport:[1440,900]};

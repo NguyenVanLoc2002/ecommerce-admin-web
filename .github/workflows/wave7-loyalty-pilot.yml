@@ -6,9 +6,9 @@ on:
 permissions:
   contents: read
 env:
-  BACKEND_SHA: UNSET_F12_BACKEND_SHA
-  ADMIN_SHA: UNSET_F12_ADMIN_SHA
-  BACKEND_TEST_BLOB: UNSET_F12_BACKEND_TEST_BLOB
+  BACKEND_SHA: 00ceea9e7a574a6fc6f72d7dba35f3b435bcefa1
+  ADMIN_SHA: 8a54cc18180b423d941deeb16a8b2f5c11a1453b
+  BACKEND_TEST_BLOB: 51637e98cfacd3961bdf62705e3e8a8edb5eeb84
   CUSTOMER_SHA: 85826e75a93f9a1d75b10f9f38c5d447bc33aeaf
 jobs:
   paired:
@@ -89,6 +89,7 @@ jobs:
           testfile=src/test/java/com/locnguyen/ecommerce/integration/LoyaltyRedemptionIntegrationTest.java
           [[ "$BACKEND_TEST_BLOB" =~ ^[0-9a-f]{40}$ ]]
           [[ $(git rev-parse "HEAD:$testfile") == "$BACKEND_TEST_BLOB" ]]
+          [[ $(git rev-parse HEAD:src/test/java/com/locnguyen/ecommerce/integration/LoyaltyOperationsIntegrationTest.java) == "2f654e2d3c4de7aecab315f4964bc2e9d817ae97" ]]
           mkdir -p "$RUNNER_TEMP/targeted"
           python3 - "$testfile" ../qa-launcher/qa/loyalty-pilot/supplement.javafrag "$RUNNER_TEMP/targeted/manifest.json" <<'PY'
           from pathlib import Path
@@ -117,6 +118,7 @@ jobs:
           p.write_bytes(source.replace(marker,addition+newline+marker))
           manifest={'backend_application':os.environ['BACKEND_SHA'],'admin':os.environ['ADMIN_SHA'],'customer':os.environ['CUSTOMER_SHA'],
                     'runner':os.environ['GITHUB_SHA'],'candidate_test_git_blob':os.environ['BACKEND_TEST_BLOB'],
+                    'f12_separate_test_git_blob':'2f654e2d3c4de7aecab315f4964bc2e9d817ae97',
                     'fixture_fix_already_merged':True,'capability_assertions_already_merged':True,
                     'base_test_sha256':hashlib.sha256(source).hexdigest(),'supplement_fragment_sha256':hashlib.sha256(fragment).hexdigest(),
                     'only_changed_test':sys.argv[1],'verified_merged_controls':controls}
