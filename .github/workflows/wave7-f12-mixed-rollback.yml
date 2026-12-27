@@ -1,0 +1,54 @@
+name: F12 isolated mixed-version rollback QA
+on:
+  push:
+    branches: [qa/wave7-f12-mixed-rollback]
+permissions:
+  contents: read
+env:
+  OLD_BACKEND_SHA: 0eeb00d2503405422830b8af0b8ac04b4cf74d82
+  NEW_BACKEND_SHA: 00ceea9e7a574a6fc6f72d7dba35f3b435bcefa1
+  CUSTOMER_SHA: 85826e75a93f9a1d75b10f9f38c5d447bc33aeaf
+jobs:
+  mixed-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.OLD_BACKEND_SHA }}
+          path: backend-old
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.NEW_BACKEND_SHA }}
+          path: backend-new
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend-old/pom.xml
+            backend-new/pom.xml
+      - name: Exact V87 migration + old JAR rollback + V88 restart proof
+        run: python3 qa/f12-rollback/rehearse.py
+      - name: Upload safe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f12-mixed-rollback-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f12-mixed-rollback
+          if-no-files-found: error
+          retention-days: 5
