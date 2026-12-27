@@ -1,16 +1,285 @@
-name: Wave7 F12 exact actual UI retry
+name: Wave7 F12 final merged-dev acceptance
 on:
   push:
     branches:
-      - qa/wave7-f12-actual-ui-retry
+      - qa/wave7-f12-postmerge
 permissions:
   contents: read
 env:
-  BACKEND_SHA: 00ceea9e7a574a6fc6f72d7dba35f3b435bcefa1
-  ADMIN_SHA: 8a54cc18180b423d941deeb16a8b2f5c11a1453b
+  BACKEND_SHA: 678e4d3d14d6fb882807424513ea180b199b9387
+  ADMIN_SHA: UNSET_F12_MERGED_ADMIN_SHA
   BACKEND_TEST_BLOB: 51637e98cfacd3961bdf62705e3e8a8edb5eeb84
   CUSTOMER_SHA: 85826e75a93f9a1d75b10f9f38c5d447bc33aeaf
 jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+      - name: Run paired actual UI pilot
+        run: bash qa/loyalty-pilot/run.sh
+      - name: Upload filtered evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-pilot-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/loyalty-pilot
+          if-no-files-found: error
+          retention-days: 5
+  targeted-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa-launcher
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Verify both merged Backend test changes; apply supplemental test-only overlay
+        run: |
+          set -euo pipefail
+          cd backend
+          [[ $(git rev-parse HEAD) == "$BACKEND_SHA" ]]
+          [[ -z $(git status --porcelain) ]]
+          testfile=src/test/java/com/locnguyen/ecommerce/integration/LoyaltyRedemptionIntegrationTest.java
+          [[ "$BACKEND_TEST_BLOB" =~ ^[0-9a-f]{40}$ ]]
+          [[ $(git rev-parse "HEAD:$testfile") == "$BACKEND_TEST_BLOB" ]]
+          [[ $(git rev-parse HEAD:src/test/java/com/locnguyen/ecommerce/integration/LoyaltyOperationsIntegrationTest.java) == "2f654e2d3c4de7aecab315f4964bc2e9d817ae97" ]]
+          mkdir -p "$RUNNER_TEMP/targeted"
+          python3 - "$testfile" ../qa-launcher/qa/loyalty-pilot/supplement.javafrag "$RUNNER_TEMP/targeted/manifest.json" <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,sys
+          p=Path(sys.argv[1]); source=p.read_bytes(); t=source.decode('utf-8')
+          # Both already-merged #163 and #196 assertions must survive unchanged.
+          controls=['Instant receivedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);',
+                    'race(() -> action(admin, id, "FULFILL", receivedAt, false),',
+                    '() -> action(admin, id, "FULFILL", receivedAt, false));',
+                    'void invalidReceiptTimesDoNotChangeAcceptedRedemption()',
+                    'action(admin, id, "FULFILL", Instant.now().minus(1, ChronoUnit.DAYS), false)',
+                    'action(admin, id, "FULFILL", Instant.now().plus(1, ChronoUnit.DAYS), false)',
+                    'HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR"',
+                    'assertThat(capabilities(support)).containsExactlyInAnyOrder("READ", "HISTORY", "CANCEL")',
+                    'assertThat(capabilities(warehouse)).containsExactlyInAnyOrder("READ", "HANDOVER")',
+                    'assertThat(capabilities(admin)).containsExactlyInAnyOrder(',
+                    'assertThat(capabilities(superAdmin)).containsExactlyInAnyOrder(',
+                    'expect(call(HttpMethod.GET, capabilities, actor(RoleName.STAFF), null, null)',
+                    'assertThat(call(HttpMethod.GET, capabilities, support, null, null).getStatusCode().is4xxClientError())']
+          missing=[x for x in controls if x not in t]; assert not missing, missing
+          marker=b'    private long selectCount() {'
+          assert source.count(marker)==1
+          newline=b'\r\n' if b'\r\n' in source else b'\n'
+          fragment=Path(sys.argv[2]).read_bytes()
+          addition=fragment.decode().replace('\n',newline.decode()).encode()
+          p.write_bytes(source.replace(marker,addition+newline+marker))
+          manifest={'backend_application':os.environ['BACKEND_SHA'],'admin':os.environ['ADMIN_SHA'],'customer':os.environ['CUSTOMER_SHA'],
+                    'runner':os.environ['GITHUB_SHA'],'candidate_test_git_blob':os.environ['BACKEND_TEST_BLOB'],
+                    'f12_separate_test_git_blob':'2f654e2d3c4de7aecab315f4964bc2e9d817ae97',
+                    'fixture_fix_already_merged':True,'capability_assertions_already_merged':True,
+                    'base_test_sha256':hashlib.sha256(source).hexdigest(),'supplement_fragment_sha256':hashlib.sha256(fragment).hexdigest(),
+                    'only_changed_test':sys.argv[1],'verified_merged_controls':controls}
+          Path(sys.argv[3]).write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+          [[ $(git diff HEAD --name-only) == "$testfile" ]]
+          [[ -z $(git diff HEAD -- src/main pom.xml) ]]
+          git diff HEAD -- "$testfile" > "$RUNNER_TEMP/targeted/fixture-overlay.diff"
+      - name: Actual MariaDB and Redis HTTP integration
+        run: |
+          set -euo pipefail
+          cd backend
+          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest='LoyaltyRedemptionIntegrationTest,LoyaltyTimeTest' test > "$RUNNER_TEMP/loyalty-test-private.log" 2>&1 || rc=$?
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, pathlib, os
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
+          for p in pathlib.Path('target/surefire-reports').glob('TEST-*Loyalty*Test.xml'):
+              r=E.parse(p).getroot()
+              for child in list(r):
+                  if child.tag != 'testcase': r.remove(child)
+                  else:
+                      for item in list(child):
+                          if item.tag in ('failure','error','skipped'):
+                              message=item.attrib.get("message","")
+                              item.attrib.clear(); item.text='See private runner logs'
+                              if message and not any(x in message.lower() for x in ("password","token","authorization","cookie")): item.set("message",message[:500])
+                          else: child.remove(item)
+              E.ElementTree(r).write(out/p.name,encoding='utf-8',xml_declaration=True)
+          PY
+          coverage=0
+          if [[ ${rc:-0} == 0 ]]; then
+          python3 - <<'PY' || coverage=$?
+          import xml.etree.ElementTree as E, pathlib, os,json
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
+          baseline={
+            'LoyaltyRedemptionIntegrationTest.xml':[
+              'domainFailureReplaysAndDatabaseFailureRollsBackAllSideEffects',
+              'staffGroupsEnforceDistinctPermissionsAndAdjustmentNeedsSeparateApprover',
+              'replacementAndRefundRaceDoesNotCreateFurtherDebits',
+              'rejectsOutsidePilotAndCanFulfillAcceptedRedemptionAfterProgramEnds',
+              'pilotExceptionalRefundAuthorityIsSeparateFromOrdinaryAdmin',
+              'invalidReceiptTimesDoNotChangeAcceptedRedemption',
+              'v67HistoryRetainsOriginalOrderAndUnknownBalancesAfterUpgrade',
+              'pilotReviewAndClaimWindowBracketsUseRealClock',
+              'anOrderReversalAndRedemptionShareTheAccountLock',
+              'authorizedHandoverRefundAndRecoveryKeepUsedQuota',
+              'customerReplayCancelAndLedgerPreserveTierAndOrders',
+              'v67PreservesLegacyBalancesWithoutAwardingForPreviouslyCompletedOrders',
+              'pilotConcurrentAccrualAndRedemptionPreserveAvailableAndQualifying',
+              'concurrentRequestsSerializeStockBalanceAndDuplicateClaims',
+              'pilotWrongItemReplacementReceiptSecondClaimAndRefundRemainSingleLedgerDebit',
+              'stockVersionProtectsAdminWritesAndHistoryQueryCountDoesNotGrowWithPageSize',
+              'cancellationAndHandoverCannotBothWin'],
+            'LoyaltyTimeTest.xml':['claimDeadlineUsesTheVerifiedReceiptTime','targetCountsVietnamBusinessDaysAndPreservesLocalTime']}
+          proof={}
+          for suffix,required in baseline.items():
+              files=[f for f in p.glob('TEST-*.xml') if f.name.endswith(suffix)]; assert len(files)==1
+              r=E.parse(files[0]).getroot(); names=[x.attrib['name'] for x in r.findall('testcase')]
+              missing=set(required)-set(names); assert not missing, sorted(missing)
+              assert int(r.attrib['tests'])==len(names)==len(set(names))
+              assert all(int(r.attrib[k])==0 for k in ('errors','failures','skipped'))
+              proof[suffix]={'baseline_required':len(required),'executed':len(names),'baseline_names':required,'additional_names':sorted(set(names)-set(required)),'status':'PASS'}
+          (p/'baseline-test-coverage.json').write_text(json.dumps(proof,indent=2)+'\n')
+          PY
+          fi
+          (cd "$RUNNER_TEMP/targeted"; sha256sum * >SHA256SUMS)
+          [[ ${rc:-0} == 0 ]] || exit "$rc"
+          exit "$coverage"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-backend-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/targeted
+          if-no-files-found: error
+          retention-days: 5
+  exact-trio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+      - name: Exact trio existing regression + negative preflight
+        run: |
+          set -euo pipefail
+          for spec in "backend:$BACKEND_SHA" "admin:$ADMIN_SHA" "customer:$CUSTOMER_SHA"; do
+            [[ $(git -C "${spec%%:*}" rev-parse HEAD) == "${spec#*:}" ]]
+          done
+          export E2E_ADMIN_EMAIL=integration-admin@example.test
+          export E2E_CUSTOMER_EMAIL=integration-customer@example.test
+          export E2E_PRODUCT_SLUG=integration-shirt
+          E2E_ADMIN_PASSWORD="Aa1$(openssl rand -hex 20)"
+          E2E_CUSTOMER_PASSWORD="Aa1$(openssl rand -hex 20)"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_CUSTOMER_PASSWORD"
+          export E2E_ADMIN_PASSWORD E2E_CUSTOMER_PASSWORD
+          report="$RUNNER_TEMP/integration-evidence"
+          positive=0
+          timeout --signal=TERM --kill-after=90s 35m bash customer/ci/integration/run.sh customer backend admin "$report/positive" || positive=$?
+          negative=0
+          env -u E2E_PRODUCT_SLUG timeout --kill-after=5s 30s bash customer/ci/integration/run.sh customer backend admin "$report/missing-fixture" || negative=$?
+          [[ $negative == 2 ]]
+          cmp "$report/positive/manifest.json" "$report/missing-fixture/manifest.json"
+          grep -q $'^preflight\tFAIL\t2\t' "$report/missing-fixture/steps.tsv"
+          ! grep -q $'^provision\t' "$report/missing-fixture/steps.tsv"
+          # Preserve the inherited checkout manifest unmodified; explicitly identify the QA runner and real URL.
+          python3 - "$report" "$positive" "$negative" <<'PY'
+          import json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          proof={'runner':os.environ['GITHUB_SHA'],'runner_repository':os.environ['GITHUB_REPOSITORY'],
+                 'run_url':os.environ['GITHUB_SERVER_URL']+'/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID'],
+                 'backend':os.environ['BACKEND_SHA'],'admin':os.environ['ADMIN_SHA'],'customer':os.environ['CUSTOMER_SHA'],
+                 'positive_exit':int(sys.argv[2]),'negative_exit':int(sys.argv[3]),
+                 'note':'Inherited Customer ci/integration/run.sh manifests are untouched; runner repository/run URL above is authoritative.'}
+          (p/'runner-provenance.json').write_text(json.dumps(proof,indent=2)+'\n')
+          PY
+          (cd "$report"; find . -type f \( -name manifest.json -o -name steps.tsv -o -name backend.json -o -name admin.json -o -name customer.json -o -name runner-provenance.json \) -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
+          exit "$positive"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-trio-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/integration-evidence/*/manifest.json
+            ${{ runner.temp }}/integration-evidence/*/steps.tsv
+            ${{ runner.temp }}/integration-evidence/*/backend.json
+            ${{ runner.temp }}/integration-evidence/*/admin.json
+            ${{ runner.temp }}/integration-evidence/*/customer.json
+            ${{ runner.temp }}/integration-evidence/runner-provenance.json
+            ${{ runner.temp }}/integration-evidence/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 5
+
   f12-actual:
     runs-on: ubuntu-latest
     timeout-minutes: 35
