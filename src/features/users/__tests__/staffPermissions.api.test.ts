@@ -2,6 +2,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ApiResponse, PaginatedResponse } from '@/shared/types/api.types';
+import type { Detail, Summary } from '@/features/finance/financeTypes';
 import type { AuditLogDetails } from '@/features/audit-log';
 import { GLOBAL_SCOPE } from '../types/staffPermission.types';
 import type {
@@ -102,6 +103,34 @@ describe.runIf(process.env.ADMIN_STAFF_PERMISSIONS_FIXTURE === '1')(
         login(SUPER_ADMIN_EMAIL),
       ]);
     }, 20_000);
+
+    it('F07 reads the real Backend report snapshot only with explicit current finance permission', async () => {
+      const reader = await createStaff(admin, ['ADMIN']);
+      const other = await createStaff(admin, ['ADMIN']);
+      const [token, otherToken] = await Promise.all([login(reader.email),login(other.email)]);
+      const code = 'finance.read', endpoint = '/admin/finance/summary';
+      const initial = await readPermissions(reader.id,admin);
+      expect(initial.permissions.find(row=>row.code===code)).toMatchObject({allowed:false});
+      expect((await request(endpoint,token)).status).toBe(403);
+      expect((await request(endpoint,admin)).status).toBe(403);
+      const granted=await payload<StaffPermissions>(await override(reader.id,code,admin,'ALLOW',initial.version,'F07 synthetic report read'));
+      expect(granted.permissions.find(row=>row.code===code)).toMatchObject({allowed:true,source:'ALLOW'});
+      const report=await payload<Summary>(await request(endpoint,token));
+      expect(report).toMatchObject({zone:'Asia/Ho_Chi_Minh',currency:'VND',basis:'RECORDED',scope:'GLOBAL',method:'ALL'});
+      expect(typeof report.reportToken).toBe('string');
+      expect(report.metrics.COD_RECONCILIATION).toMatchObject({coverage:'NOT_AVAILABLE',value:null});
+      const detailPath='/admin/finance/transactions?'+new URLSearchParams({reportToken:report.reportToken,metricKey:'NET_RECORDED',page:'0',size:'25'}).toString();
+      const detail=await payload<Detail>(await request(detailPath,token));
+      expect(detail.asOf).toBe(report.asOf);
+      expect(detail.metric).toEqual(report.metrics.NET_RECORDED);
+      expect(detail.rows.length).toBeLessThanOrEqual(25);
+      const otherPerm=await readPermissions(other.id,admin);
+      await payload(await override(other.id,code,admin,'ALLOW',otherPerm.version,'F07 cross actor negative control'));
+      expect((await request(detailPath,otherToken)).status).toBe(403);
+      const current=await readPermissions(reader.id,admin);
+      await payload(await override(reader.id,code,admin,'DENY',current.version,'F07 revoke same session'));
+      expect((await request(detailPath,token)).status).toBe(403);
+    }, 30000);
 
     it('F11 grants shipping-policy read to one STAFF account and revokes it on the same session', async () => {
       const staff = await createStaff(admin, ['STAFF']);

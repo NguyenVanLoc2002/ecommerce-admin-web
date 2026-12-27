@@ -37,6 +37,7 @@ import { UserListPage } from '@/features/users';
 import { CustomerDetailPage, CustomerListPage } from '@/features/customers';
 import { AuditLogPage } from '@/features/audit-log';
 import { RefundCasesGuard, RefundCasesPage } from '@/features/refund-cases/RefundCasesPage';
+import { FinanceGuard, FinanceOverview, FinanceTransactions } from '@/features/finance/FinancePages';
 import { ExceptionGuard, ExceptionPage } from '@/features/shipping-exceptions/ExceptionPage';
 import { ShippingPolicyPage } from '@/features/shipping-policy/ShippingPolicyPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
@@ -209,6 +210,10 @@ export function Router() {
             element={<PaymentProviderDetailPage />}
           />
           <Route path={routes.payments.detail(':id')} element={<PaymentDetailPage />} />
+          <Route element={<FinanceGuard />}>
+            <Route path={routes.finance.summary} element={<FinanceOverview />} />
+            <Route path={routes.finance.transactions} element={<FinanceTransactions />} />
+          </Route>
           <Route element={<RefundCasesGuard />}>
             <Route path={routes.refundCases.list} element={<RefundCasesPage />} />
             <Route path={routes.refundCases.detail(':id')} element={<RefundCasesPage />} />

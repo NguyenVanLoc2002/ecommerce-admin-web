@@ -56,6 +56,9 @@ export function Sidebar({
   const policyPermissions = useStaffSessionPermissions({ refetchOnWindowFocus: true, refetchInterval: 15000 });
   const canReadShippingPolicy = policyPermissions.isSuccess && policyPermissions.data.active && Array.isArray(policyPermissions.data.permissions) &&
     policyPermissions.data.permissions.some(({ code, allowed }) => code === 'shipping.policy.read' && allowed);
+  const canReadFinance = isAdmin && policyPermissions.isSuccess && policyPermissions.data.active &&
+    policyPermissions.data.scope?.type === 'GLOBAL' && policyPermissions.data.scope.key === '' &&
+    Array.isArray(policyPermissions.data.permissions) && policyPermissions.data.permissions.some(({ code, allowed }) => code === 'finance.read' && allowed);
   const exceptionAccess = useExceptionAccess();
   const canReadExceptions = exceptionAccess.canRead;
   const canReadRefundCases = useRefundCaseAccess().canRead;
@@ -69,11 +72,12 @@ export function Sidebar({
             && (!item.shippingPolicyRead || canReadShippingPolicy)
             && (!item.exceptionRead || canReadExceptions)
             && (!item.refundCaseRead || canReadRefundCases)
+            && (!item.financeRead || canReadFinance)
             && (!item.marketingRead || (item.marketingRead === 'promotion' ? canReadPromotions : canReadVouchers)),
         ),
       }))
       .filter((group) => group.items.length > 0),
-    [isAdmin, canReadReservations, canReadPromotions, canReadVouchers, canReadShippingPolicy, canReadExceptions, canReadRefundCases],
+    [isAdmin, canReadReservations, canReadPromotions, canReadVouchers, canReadShippingPolicy, canReadExceptions, canReadRefundCases, canReadFinance],
   );
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     sales: true,
