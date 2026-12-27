@@ -63,10 +63,11 @@ async function run(){
   await c.getByText('Tôi xác nhận một quà vật lý với giá điểm trên.',{exact:true}).click();
   let r;
   if(lost){
-   let observed,originalKey;
+   let observed,originalKey,dropResolve;
+   const dropDone=new Promise(resolve=>{dropResolve=resolve;});
    const pattern='**/api/v1/loyalty/redemptions';
-   const handler=async route=>{if(route.request().method()!=='POST')return route.fallback(); const real=await route.fetch(); originalKey=route.request().headers()['idempotency-key']; assert.equal(real.status(),201); observed=(await real.json()).data; log('lost-response','POST','/loyalty/redemptions',real.status()); await route.abort('failed');};
-   await c.route(pattern,handler);await c.getByTestId('loyalty-confirm').click(); await waitVisible(c.getByTestId('loyalty-retry')); await c.unroute(pattern,handler);
+   const handler=async route=>{if(route.request().method()!=='POST')return route.fallback(); const real=await route.fetch(); originalKey=route.request().headers()['idempotency-key']; assert.equal(real.status(),201); observed=(await real.json()).data; log('lost-response','POST','/loyalty/redemptions',real.status()); await route.abort('failed'); dropResolve();};
+   await c.route(pattern,handler);await c.getByTestId('loyalty-confirm').click(); await Promise.race([dropDone,new Promise((_,reject)=>setTimeout(()=>reject(new Error('actual dropped HTTP response timeout')),30000))]); await waitVisible(c.getByTestId('loyalty-retry')); await c.unroute(pattern,handler);
    const retry=c.waitForRequest(q=>q.url().endsWith('/api/v1/loyalty/redemptions')&&q.method()==='POST');
    r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-retry').click()); assert.equal(r.redemptionId,observed.redemptionId);assert.ok(originalKey);assert.equal((await retry).headers()['idempotency-key'],originalKey);
   }else r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-confirm').click());
