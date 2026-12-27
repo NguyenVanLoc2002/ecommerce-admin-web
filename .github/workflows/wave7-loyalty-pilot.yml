@@ -277,3 +277,89 @@ jobs:
             ${{ runner.temp }}/integration-evidence/SHA256SUMS
           if-no-files-found: error
           retention-days: 5
+
+  f12-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: F12 design and visual tests with synthetic mocked fixtures (not actual HTTP)
+        working-directory: admin
+        run: |
+          set -euo pipefail
+          [[ $(git rev-parse HEAD) == "$ADMIN_SHA" ]]
+          [[ -z $(git status --porcelain) ]]
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          VITE_ENABLE_LOYALTY_PILOT=true VITE_API_BASE_URL=/api/v1 VITE_APP_TITLE='LOCEN Studio Admin' npm run build
+          npx playwright test --config playwright.f12.config.ts
+      - name: Record visual QA provenance and checksums
+        if: always()
+        run: |
+          set -euo pipefail
+          out=admin/test-results/f12-playwright
+          mkdir -p "$out"
+          printf '{"admin":"%s","runner":"%s","purpose":"synthetic mocked F12 design/UI visual tests; not actual HTTP"}\n' "$ADMIN_SHA" "$GITHUB_SHA" > "$out/qa-manifest.json"
+          (cd "$out"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f12-visual-attempt-${{ github.run_attempt }}
+          path: admin/test-results/f12-playwright
+          if-no-files-found: error
+          retention-days: 5
+  f12-actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: F12 targeted actual Admin UI, MariaDB/Redis and independent DB reconciliation
+        run: bash qa/loyalty-pilot/f12-run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f12-actual-ui-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f12-actual-ui
+          if-no-files-found: error
+          retention-days: 5
