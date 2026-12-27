@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowUpRight, Banknote, CalendarDays, ChevronLeft, ChevronRight, CreditCard, Filter, Receipt, RefreshCw, Truck, Wallet } from 'lucide-react';
 import { Link, Navigate, Outlet, useSearchParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -9,7 +9,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { financeService, financeError, validDetail, validSummary, metricKeys, type Detail, type DetailMethod, type FinanceFilter, type Metric, type MetricKey, type Method, type Summary } from './financeService';
-import { dateLabel, filterError, filterKey, formatFinanceMoney, methodCopy, metricCopy, metricEvidence, metricValue, minorUnits, paramsFor, primaryMetrics, readFilter, secondaryMetrics, timeLabel } from './financePresentation';
+import { dateLabel, filterError, filterKey, formatFinanceMoney, methodCopy, metricCopy, metricEvidence, metricValue, minorUnits, paramsFor, parseFinanceDay, primaryMetrics, readFilter, secondaryMetrics, timeLabel } from './financePresentation';
 import './finance.css';
 
 interface FinanceSession {
@@ -127,12 +127,27 @@ function ReportNote({summary}:{summary:Summary}) {
     <span>Theo thời điểm ghi nhận thu và hoàn · Giờ Việt Nam</span>
   </div>;
 }
+function DateControl({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}) {
+  const calendar=useRef<HTMLInputElement>(null);
+  return <div className="finance-field">
+    <label htmlFor={label==='Từ ngày'?'finance-from':'finance-to'}>{label}</label>
+    <div className="finance-date-control">
+      <input id={label==='Từ ngày'?'finance-from':'finance-to'} type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10}
+        value={value} onChange={e=>onChange(e.target.value)}/>
+      <input ref={calendar} type="date" aria-hidden="true" tabIndex={-1} className="finance-calendar-native"
+        value={parseFinanceDay(value)} onChange={e=>onChange(dateLabel(e.target.value))}/>
+      <button type="button" aria-label={`Mở lịch: ${label}`} onClick={()=>calendar.current?.showPicker?.()} className="finance-calendar-button">
+        <CalendarDays size={15} aria-hidden/>
+      </button>
+    </div>
+  </div>;
+}
 function MetricCard({metric,k,filter}: {metric:Metric;k:MetricKey;filter:FinanceFilter}) {
   const icons={RECORDED_COLLECTED:Wallet,RECORDED_REFUNDED:ArrowUpRight,NET_RECORDED:Banknote,ORDER_GROSS:Receipt,
     CANCELLED_VALUE:Receipt,OUTSTANDING:CreditCard,COD_AWAITING_COLLECTION:Truck,COD_RECONCILIATION:CalendarDays};
   const Icon=icons[k];
   return <Link to={routes.finance.transactions+'?'+paramsFor(filter,{metric:k}).toString()}
-      className={`min-w-0 rounded-xl border p-4 transition-colors hover:border-primary-300 ${linkStyle} ${k==='NET_RECORDED'?'border-primary-200 bg-primary-50/50':'border-line bg-surface'}`}>
+      className={`min-w-0 rounded-xl border px-4 py-3.5 transition-colors hover:border-primary-300 ${linkStyle} ${k==='NET_RECORDED'?'border-primary-200 bg-primary-50/50':'border-line bg-surface'}`}>
     <div className="flex items-center justify-between">
       <span className="grid size-8 place-items-center rounded-lg bg-primary-50 text-primary-700"><Icon size={17} aria-hidden/></span>
       <ArrowUpRight size={15} className="text-muted" aria-hidden/>
@@ -197,19 +212,19 @@ function FinanceChart({summary,filter}:{summary:Summary;filter:FinanceFilter}) {
 }
 export function FinanceOverview() {
   const {filter,key,setQuery}=useFilter();
-  const [draft,setDraft]=useState(filter);
-  useEffect(()=>setDraft(filter),[filter]);
+  const toDraft=useCallback((f:FinanceFilter)=>({...f,fromDate:dateLabel(f.fromDate),toDate:dateLabel(f.toDate)}),[]);
+  const [draft,setDraft]=useState(()=>toDraft(filter));
+  useEffect(()=>setDraft(toDraft(filter)),[filter,toDraft]);
   const result=useSummary(filter,key);
-  const issue=filterError(draft);
+  const parsed={...draft,fromDate:parseFinanceDay(draft.fromDate),toDate:parseFinanceDay(draft.toDate)};
+  const issue=filterError(parsed);
   const summary=result.summary;
   return <AdminLayout>
     <div className="finance-page" data-frame="FIN-101">
       <PageHeader title="Tổng quan tài chính" description="Theo dõi tiền đã thu, tiền đã hoàn và các khoản chờ xử lý."/>
-      <form className="finance-filters rounded-xl border border-line bg-surface p-4" onSubmit={e=>{e.preventDefault();if(!issue)setQuery(paramsFor(draft));}}>
-        <label className="finance-field"><span>Từ ngày</span><input type="date" aria-label="Từ ngày" value={draft.fromDate}
-          onChange={e=>setDraft({...draft,fromDate:e.target.value})}/></label>
-        <label className="finance-field"><span>Đến ngày</span><input type="date" aria-label="Đến ngày" value={draft.toDate}
-          onChange={e=>setDraft({...draft,toDate:e.target.value})}/></label>
+      <form className="finance-filters rounded-xl border border-line bg-surface px-4 py-3" onSubmit={e=>{e.preventDefault();if(!issue)setQuery(paramsFor(parsed));}}>
+        <DateControl label="Từ ngày" value={draft.fromDate} onChange={fromDate=>setDraft({...draft,fromDate})}/>
+        <DateControl label="Đến ngày" value={draft.toDate} onChange={toDate=>setDraft({...draft,toDate})}/>
         <label className="finance-field"><span>Phương thức</span><select aria-label="Phương thức" value={draft.method}
           onChange={e=>setDraft({...draft,method:e.target.value as Method})}><option value="ALL">Tất cả</option><option value="COD">COD</option><option value="ONLINE">Trực tuyến</option></select></label>
         <Button type="submit" disabled={!!issue} leftIcon={<Filter size={15} aria-hidden/>}>Áp dụng</Button>

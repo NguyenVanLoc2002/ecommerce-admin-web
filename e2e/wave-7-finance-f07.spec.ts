@@ -96,6 +96,8 @@ async function enterNet(page:Page) {
 test('F07 summary, signed negative chart, same snapshot pagination, back and stale recovery',async({page})=>{
   const f=await setup(page);await open(page);
   await expect(page.getByTestId('finance-value-RECORDED_COLLECTED')).toHaveText('10.000.000 ₫');
+  await expect(page.getByLabel('Từ ngày',{exact:true})).toHaveValue('03/03/2025');
+  await expect(page.getByLabel('Đến ngày',{exact:true})).toHaveValue('05/03/2025');
   await expect(page.getByTestId('finance-value-NET_RECORDED')).toHaveText('8.500.000 ₫');
   await expect(page.getByTestId('finance-value-COD_RECONCILIATION')).toHaveText('—');
   const negative=page.getByRole('link',{name:'05/03/2025, Thu ròng: −700.000 ₫'});

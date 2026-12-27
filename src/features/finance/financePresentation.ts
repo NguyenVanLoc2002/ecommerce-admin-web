@@ -49,6 +49,7 @@ export function defaultFilter(now = new Date()): FinanceFilter {
   return { toDate, fromDate:new Date(calendarDate(toDate)-29*86400000).toISOString().slice(0,10),method:'ALL' };
 }
 export function filterError(f: FinanceFilter, today=vietnamToday()) {
+  if (!['ALL','COD','ONLINE'].includes(f.method)) return 'Phương thức thanh toán không hợp lệ.';
   const from=calendarDate(f.fromDate),to=calendarDate(f.toDate);
   if (!Number.isFinite(from)||!Number.isFinite(to)||f.toDate>today||from>to) return 'Chọn kỳ ngày hợp lệ (không vượt quá hôm nay).';
   if (to-from>=90*86400000) return 'Chọn kỳ tối đa 90 ngày.';
@@ -58,7 +59,7 @@ export function readFilter(query: URLSearchParams) {
   const defaults=defaultFilter();
   const method=query.get('method') ?? 'ALL';
   return { fromDate:query.get('fromDate') ?? defaults.fromDate, toDate:query.get('toDate') ?? defaults.toDate,
-    method: (['ALL','COD','ONLINE'].includes(method)?method:'ALL') as Method };
+    method: method as Method };
 }
 export function paramsFor(filter: FinanceFilter, extra: Record<string,string|undefined> = {}) {
   const query=new URLSearchParams({fromDate:filter.fromDate,toDate:filter.toDate,method:filter.method});
@@ -66,8 +67,14 @@ export function paramsFor(filter: FinanceFilter, extra: Record<string,string|und
   return query;
 }
 export function filterKey(f: FinanceFilter) { return `${f.fromDate}|${f.toDate}|${f.method}`; }
-export function dateLabel(date: string) { return DATE_RE.test(date) ? date.split('-').reverse().join('/') : '—'; }
+export function dateLabel(date: string) { return DATE_RE.test(date) ? date.split('-').reverse().join('/') : date; }
+export function parseFinanceDay(text: string) {
+  const match=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  if(!match)return '';
+  const iso=match[3]+'-'+match[2]+'-'+match[1];
+  return Number.isFinite(calendarDate(iso)) ? iso : '';
+}
 export function timeLabel(iso: string) {
   if (!Number.isFinite(Date.parse(iso))) return '—';
-  return new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(iso));
+  return new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFilter, filterError, formatFinanceMoney, minorUnits, paramsFor, readFilter, vietnamToday, metricValue, metricEvidence } from './financePresentation';
+import { defaultFilter, filterError, formatFinanceMoney, minorUnits, paramsFor, parseFinanceDay, dateLabel, readFilter, vietnamToday, metricValue, metricEvidence } from './financePresentation';
 import type { Metric } from './financeTypes';
 
 describe('finance exact recorded presentation',()=>{
@@ -16,6 +16,10 @@ describe('finance exact recorded presentation',()=>{
     expect(defaultFilter(new Date('2026-12-25T17:00:00Z'))).toEqual({fromDate:'2026-11-27',toDate:'2026-12-26',method:'ALL'});
     expect(filterError({fromDate:'2025-01-01',toDate:'2025-04-01',method:'COD'},'2025-12-01')).toContain('90');
     expect(filterError({fromDate:'2025-02-30',toDate:'2025-03-01',method:'ALL'},'2025-12-01')).toBeTruthy();
+    expect(dateLabel('2025-03-05')).toBe('05/03/2025');
+    expect(parseFinanceDay('05/03/2025')).toBe('2025-03-05');
+    expect(parseFinanceDay('31/02/2025')).toBe('');
+    expect(filterError(readFilter(new URLSearchParams('fromDate=2025-03-01&toDate=2025-03-05&method=INVALID')),'2025-12-01')).toContain('Phương thức');
   });
   it('preserves parent filters without exposing an opaque report token',()=>{
     const filter={fromDate:'2025-03-01',toDate:'2025-03-05',method:'ALL'} as const;
