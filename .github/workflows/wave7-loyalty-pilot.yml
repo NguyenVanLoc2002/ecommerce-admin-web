@@ -1,4 +1,4 @@
-name: Wave7 Loyalty base pilot QA
+name: Wave7 Loyalty merged-dev pilot QA
 on:
   push:
     branches:
@@ -6,11 +6,9 @@ on:
 permissions:
   contents: read
 env:
-  BACKEND_SHA: 2848d9d23422657ecbcdfbd6d624e77057f93e9a
-  ADMIN_SHA: 79628e7e148cc0f3103c227cbb6bcedc4a7c865c
-  CUSTOMER_SHA: 3b2ad4768501928d6d306c4ca7640cb4bdc28994
-  FIXTURE_SHA: c9f3bb6b285055eb9ac04088ea4d47021ec26b9a
-  BASELINE_SHA: 2c91a83dbd88716927fac85738effcf25b59f7e7
+  BACKEND_SHA: 0eeb00d2503405422830b8af0b8ac04b4cf74d82
+  ADMIN_SHA: cecd3fe4dbfd83d29b3a9dd02d2bc935114245d5
+  CUSTOMER_SHA: 85826e75a93f9a1d75b10f9f38c5d447bc33aeaf
 jobs:
   paired:
     runs-on: ubuntu-latest
@@ -66,8 +64,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: qa-launcher
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: NguyenVanLoc2002/ecommerce-backend
           ref: ${{ env.BACKEND_SHA }}
+          path: backend
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@v4
@@ -75,24 +78,55 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Apply exact test-only #163 overlay, preserving application
+          cache-dependency-path: backend/pom.xml
+      - name: Verify both merged Backend test changes; apply supplemental test-only overlay
         run: |
           set -euo pipefail
+          cd backend
           [[ $(git rev-parse HEAD) == "$BACKEND_SHA" ]]
           [[ -z $(git status --porcelain) ]]
-          git fetch --no-tags origin "$FIXTURE_SHA"
           testfile=src/test/java/com/locnguyen/ecommerce/integration/LoyaltyRedemptionIntegrationTest.java
-          [[ $(git diff --name-only "$BASELINE_SHA" "$FIXTURE_SHA") == "$testfile" ]]
-          git diff "$BASELINE_SHA" "$FIXTURE_SHA" -- "$testfile" | git apply -3
+          [[ $(git rev-parse "HEAD:$testfile") == "51637e98cfacd3961bdf62705e3e8a8edb5eeb84" ]]
+          mkdir -p "$RUNNER_TEMP/targeted"
+          python3 - "$testfile" ../qa-launcher/qa/loyalty-pilot/supplement.javafrag "$RUNNER_TEMP/targeted/manifest.json" <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,sys
+          p=Path(sys.argv[1]); source=p.read_bytes(); t=source.decode('utf-8')
+          # Both already-merged #163 and #196 assertions must survive unchanged.
+          controls=['Instant receivedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);',
+                    'race(() -> action(admin, id, "FULFILL", receivedAt, false),',
+                    '() -> action(admin, id, "FULFILL", receivedAt, false));',
+                    'void invalidReceiptTimesDoNotChangeAcceptedRedemption()',
+                    'action(admin, id, "FULFILL", Instant.now().minus(1, ChronoUnit.DAYS), false)',
+                    'action(admin, id, "FULFILL", Instant.now().plus(1, ChronoUnit.DAYS), false)',
+                    'HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR"',
+                    'assertThat(capabilities(support)).containsExactlyInAnyOrder("READ", "HISTORY", "CANCEL")',
+                    'assertThat(capabilities(warehouse)).containsExactlyInAnyOrder("READ", "HANDOVER")',
+                    'assertThat(capabilities(admin)).containsExactlyInAnyOrder(',
+                    'assertThat(capabilities(superAdmin)).containsExactlyInAnyOrder(',
+                    'expect(call(HttpMethod.GET, capabilities, actor(RoleName.STAFF), null, null)',
+                    'assertThat(call(HttpMethod.GET, capabilities, support, null, null).getStatusCode().is4xxClientError())']
+          missing=[x for x in controls if x not in t]; assert not missing, missing
+          marker=b'    private long selectCount() {'
+          assert source.count(marker)==1
+          newline=b'\r\n' if b'\r\n' in source else b'\n'
+          fragment=Path(sys.argv[2]).read_bytes()
+          addition=fragment.decode().replace('\n',newline.decode()).encode()
+          p.write_bytes(source.replace(marker,addition+newline+marker))
+          manifest={'backend_application':os.environ['BACKEND_SHA'],'admin':os.environ['ADMIN_SHA'],'customer':os.environ['CUSTOMER_SHA'],
+                    'runner':os.environ['GITHUB_SHA'],'fixture_fix_already_merged':True,'capability_assertions_already_merged':True,
+                    'base_test_sha256':hashlib.sha256(source).hexdigest(),'supplement_fragment_sha256':hashlib.sha256(fragment).hexdigest(),
+                    'only_changed_test':sys.argv[1],'verified_merged_controls':controls}
+          Path(sys.argv[3]).write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
           [[ $(git diff HEAD --name-only) == "$testfile" ]]
           [[ -z $(git diff HEAD -- src/main pom.xml) ]]
-          mkdir -p "$RUNNER_TEMP/targeted"
-          printf '{"backend_application":"%s","fixture_overlay":"%s","admin":"%s","customer":"%s","only_changed_test":"%s"}\n' "$BACKEND_SHA" "$FIXTURE_SHA" "$ADMIN_SHA" "$CUSTOMER_SHA" "$testfile" > "$RUNNER_TEMP/targeted/manifest.json"
           git diff HEAD -- "$testfile" > "$RUNNER_TEMP/targeted/fixture-overlay.diff"
       - name: Actual MariaDB and Redis HTTP integration
         run: |
           set -euo pipefail
-          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest=LoyaltyRedemptionIntegrationTest,LoyaltyTimeTest test > "$RUNNER_TEMP/loyalty-test-private.log" 2>&1 || rc=$?
+          cd backend
+          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest='LoyaltyRedemptionIntegrationTest,LoyaltyTimeTest' test > "$RUNNER_TEMP/loyalty-test-private.log" 2>&1 || rc=$?
           python3 - <<'PY'
           import xml.etree.ElementTree as E, pathlib, os
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
@@ -103,12 +137,24 @@ jobs:
                   else:
                       for item in list(child):
                           if item.tag in ('failure','error','skipped'):
+                              message=item.attrib.get("message","")
                               item.attrib.clear(); item.text='See private runner logs'
+                              if message and not any(x in message.lower() for x in ("password","token","authorization","cookie")): item.set("message",message[:500])
                           else: child.remove(item)
               E.ElementTree(r).write(out/p.name,encoding='utf-8',xml_declaration=True)
           PY
           (cd "$RUNNER_TEMP/targeted"; sha256sum * >SHA256SUMS)
-          exit ${rc:-0}
+          [[ ${rc:-0} == 0 ]] || exit "$rc"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, pathlib, os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
+          for suffix,count in [('LoyaltyRedemptionIntegrationTest.xml',17),('LoyaltyTimeTest.xml',2)]:
+              files=[f for f in p.glob('TEST-*.xml') if f.name.endswith(suffix)]; assert len(files)==1
+              r=E.parse(files[0]).getroot(); names={x.attrib['name'] for x in r.findall('testcase')}
+              assert int(r.attrib['tests'])==count and len(names)==count
+              assert all(int(r.attrib[k])==0 for k in ('errors','failures','skipped'))
+              if count==17: assert sum(n.startswith('pilot') for n in names)==4
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

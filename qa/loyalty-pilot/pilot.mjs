@@ -29,7 +29,7 @@ async function seed(){
 async function run(){
  const f=JSON.parse(fs.readFileSync(out+'/fixture.json','utf8'));
  const browser=await chromium.launch({headless:true});
- const results=[];
+ const results=[], ledgerEvidence=[], historyEvidence=[];
  let current='init';
  async function step(name,fn){
   current=name; const start=Date.now();
@@ -55,6 +55,49 @@ async function run(){
   const p=page.waitForResponse(r=>r.url().endsWith('/api/v1'+path)&&r.request().method()==='POST');
   await fn();const res=await p;assert.equal(res.status(),status);return (await res.json()).data;
  }
+ const getPage=async(page,path,fn)=>{
+  const promise=page.waitForResponse(r=>{const u=new URL(r.url());return u.origin==='http://127.0.0.1:8080'&&u.pathname==='/api/v1'+path&&r.request().method()==='GET'&&r.status()===200;},{timeout:30000});
+  await fn();const res=await promise;assert.equal(res.status(),200,'actual GET '+path);
+  const data=(await res.json()).data;assert.ok(Array.isArray(data?.items),'paged actual API '+path);return data;
+ };
+ const ledgerRows=(data,id,reversed)=>{
+  const rows=data.items.filter(r=>r.redemptionId===id);
+  assert.equal(rows.length,reversed?2:1,'canonical entries '+id);
+  const debit=rows.find(r=>r.type==='REDEMPTION_DEBIT');
+  assert.ok(debit,'missing debit '+id);
+  const verify=(row,type,delta,before,after)=>{
+   assert.equal(row.type,type);assert.equal(row.redemptionId,id);assert.equal(row.availableDelta,delta);
+   assert.equal(row.availableBefore,before);assert.equal(row.availableAfter,after);
+   assert.equal(row.qualifyingDelta,0);assert.equal(row.recoveryDelta,0);
+   assert.equal(row.tierBefore,'SILVER');assert.equal(row.tierAfter,'SILVER');
+  };
+  verify(debit,'REDEMPTION_DEBIT',-80,500,420);assert.equal(debit.originalDebitId,null);
+  if(reversed){const reversal=rows.find(r=>r.type==='REDEMPTION_REVERSAL');assert.ok(reversal,'missing reversal '+id);verify(reversal,'REDEMPTION_REVERSAL',80,420,500);assert.equal(reversal.originalDebitId,debit.id);}
+  return rows.map(r=>Object.fromEntries(['id','redemptionId','type','availableDelta','availableBefore','availableAfter','qualifyingDelta','recoveryDelta','originalDebitId','tierBefore','tierAfter'].map(k=>[k,r[k]])));
+ };
+ const adminLedger=async(page,id,customerId,label,reversed)=>{
+  // Fresh detail then actual ledger GET; header ID alone is not a loaded ledger.
+  await page.goto(A+'/loyalty/redemptions/'+id);
+  await waitVisible(page.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));
+  await waitVisible(page.getByText(id,{exact:true}).first());
+  const data=await getPage(page,'/admin/customers/'+customerId+'/membership/ledger',()=>page.getByRole('button',{name:'Sổ điểm',exact:true}).click());
+  const rows=ledgerRows(data,id,reversed);
+  const section=page.locator('section[aria-label="Sổ điểm liên kết"]');
+  const assertRow=async(label,before,delta,after)=>{
+   const row=section.getByRole('row').filter({hasText:label});
+   await waitVisible(row);assert.equal(await row.count(),1);
+   const cells=row.getByRole('cell');
+   assert.equal((await cells.nth(2).innerText()).trim(),String(before));
+   assert.equal((await cells.nth(3).innerText()).trim(),delta);
+   assert.equal((await cells.nth(4).innerText()).trim(),String(after));
+  };
+  await assertRow('Trừ điểm đổi quà',500,'-80',420);
+  if(reversed)await assertRow('Hoàn điểm đổi quà',420,'+80',500);
+  else assert.equal(await section.getByRole('row').filter({hasText:'Hoàn điểm đổi quà'}).count(),0);
+  assert.equal(await section.getByRole('row').count(),rows.length+1,'header plus exact loaded ledger rows');
+  await shot(page,label);
+  ledgerEvidence.push({surface:'admin',screenshot:label+'.png',redemptionId:id,rows});
+ };
  const redeem=async(c,label,lost=false)=>{
   await c.goto(C+'/profile/loyalty');
   const choose=c.getByTestId('loyalty-reward-'+f.rewardId);
@@ -108,8 +151,8 @@ async function run(){
    await a.goto(A+'/loyalty/redemptions/'+first);
    await waitVisible(a.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));
    await waitVisible(a.getByText(first,{exact:true}).first());await shot(a,'02-admin-accepted');
-   await a.getByRole('button',{name:'Sổ điểm',exact:true}).click();
-   await waitVisible(a.getByText(first,{exact:true}).first());await shot(a,'03-admin-ledger');
+   const actual=await call(adminToken,'GET','/admin/loyalty/redemptions/'+first,200);
+   await adminLedger(a,first,actual.customerId,'03a-admin-ledger-accepted-debit',false);
   });
   await step('Owner isolation and denied STAFF HTTP',async()=>{
    const res=await fetch(api+'/loyalty/redemptions/'+first,{headers:{Authorization:'Bearer '+otherToken}});log('other','GET','/loyalty/redemptions/'+first,res.status);assert.ok([403,404].includes(res.status));
@@ -122,6 +165,10 @@ async function run(){
    assert.equal(r.status,'CANCELLED'); await c.reload(); await waitVisible(c.getByTestId('loyalty-redemption-id')); await shot(c,'04-customer-cancelled');
    const actual=await call(adminToken,'GET','/admin/loyalty/redemptions/'+first,200);
    assert.equal(actual.status,'CANCELLED');
+  });
+  await step('Admin ledger renders cancellation debit and reversal',async()=>{
+   const actual=await call(adminToken,'GET','/admin/loyalty/redemptions/'+first,200);
+   await adminLedger(a,first,actual.customerId,'03-admin-ledger',true);
   });
   const second=await step('Customer second redemption actual UI',()=>redeem(c,'05-customer-second-accepted'));
   await step('Support capabilities and warehouse action actual UI',async()=>{
@@ -160,7 +207,50 @@ async function run(){
    fs.writeFileSync(out+'/redemption-ids.json',JSON.stringify({cancelled:first,refunded:second},null,2));
    await c.setViewportSize({width:390,height:844});await a.setViewportSize({width:390,height:844});
    await shot(c,'11-customer-mobile-same-redemption');await shot(a,'12-admin-mobile-same-redemption');
-   await c.getByRole('link',{name:'Lịch sử lượt đổi',exact:true}).focus();await c.keyboard.press('Enter');await c.waitForURL('**/profile/loyalty/redemptions');
+  });
+  await step('Admin ledger renders refunded debit and reversal',async()=>{
+   await a.setViewportSize({width:1440,height:900});
+   const actual=await call(adminToken,'GET','/admin/loyalty/redemptions/'+second,200);
+   await adminLedger(a,second,actual.customerId,'13-admin-ledger-refunded',true);
+  });
+  await step('Customer history actual API and both canonical redemptions',async()=>{
+   const nav=c.getByRole('navigation',{name:'Loyalty'});
+   await c.setViewportSize({width:1440,height:900});
+   const data=await getPage(c,'/loyalty/redemptions',async()=>{
+    await nav.getByRole('link',{name:'Lịch sử lượt đổi',exact:true}).focus();
+    await c.keyboard.press('Enter');await c.waitForURL('**/profile/loyalty/redemptions');
+   });
+   assert.equal(data.items.length,2);
+   for(const [id,status,label] of [[first,'CANCELLED','Đã hủy'],[second,'REFUNDED','Đã hoàn điểm']]){
+    const row=data.items.find(r=>r.redemptionId===id);assert.ok(row);assert.equal(row.status,status);assert.equal(row.points,80);
+    const card=c.locator('article').filter({has:c.getByText(id,{exact:true})});
+    await waitVisible(card);assert.equal(await card.count(),1);
+    assert.ok((await card.innerText()).includes(label+' · 80 điểm'));
+    assert.equal(await card.getByRole('link',{name:'Pilot QA gift',exact:true}).getAttribute('href'),'/profile/loyalty/redemptions/'+id);
+    historyEvidence.push({redemptionId:id,status:row.status,points:row.points});
+   }
+   await shot(c,'14-customer-history');
+  });
+  await step('Customer Sổ điểm actual API and both canonical ledger pairs',async()=>{
+   const nav=c.getByRole('navigation',{name:'Loyalty'});
+   const data=await getPage(c,'/loyalty/ledger',()=>nav.getByRole('link',{name:'Sổ điểm',exact:true}).click());
+   assert.equal(data.items.length,4);
+   for(const id of [first,second]){
+    const rows=ledgerRows(data,id,true);
+    const linkName='Lượt đổi '+id;
+    const cards=c.locator('article').filter({has:c.getByRole('link',{name:linkName,exact:true})});
+    const assertCard=async(label,balance)=>{
+     const card=cards.filter({has:c.getByText(new RegExp('^'+label+' ·'))});await waitVisible(card);assert.equal(await card.count(),1);
+     await waitVisible(card.getByText('Biến động khả dụng: '+balance,{exact:true}));
+     await waitVisible(card.getByText('Điểm xét hạng: 0 · Thu hồi: 0',{exact:true}));
+     assert.equal(await card.getByRole('link',{name:linkName,exact:true}).getAttribute('href'),'/profile/loyalty/redemptions/'+id);
+    };
+    await assertCard('Điểm đổi quà','-80 · 500 → 420');
+    await assertCard('Hoàn điểm đổi quà','80 · 420 → 500');
+    assert.equal(await cards.count(),2);
+    ledgerEvidence.push({surface:'customer',screenshot:'15-customer-ledger.png',redemptionId:id,rows});
+   }
+   await shot(c,'15-customer-ledger');
   });
   await step('Current role revoke with existing warehouse token',async()=>{
    const old=await login('WAREHOUSE');
@@ -181,6 +271,7 @@ async function run(){
  }finally{
   await browser.close();
   fs.writeFileSync(out+'/ui-results.json',JSON.stringify(results,null,2));
+  fs.writeFileSync(out+'/ui-ledger-readback.json',JSON.stringify({ledger:ledgerEvidence,history:historyEvidence},null,2));
  }
 }
 async function tiers(){

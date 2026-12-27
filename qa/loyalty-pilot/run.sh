@@ -120,7 +120,7 @@ sql <<'SQL'
 SELECT c.id,c.loyalty_points,c.qualifying_points,c.membership_recovery_points FROM customers c JOIN users u ON c.user_id=u.id WHERE u.email='pilot-customer@example.test';
 SELECT id,available_stock,customer_limit,version FROM loyalty_rewards ORDER BY id;
 SELECT id,reward_id,customer_id,points,status,accepted_at,target_at,received_at,restock_pending FROM loyalty_redemptions ORDER BY accepted_at;
-SELECT redemption_id,source_type,available_delta,qualifying_delta,recovery_delta,original_debit_id,tier_before,tier_after FROM customer_membership_ledger WHERE redemption_id IS NOT NULL ORDER BY id;
+SELECT id,redemption_id,source_type,available_before,available_delta,available_after,qualifying_delta,recovery_delta,original_debit_id,tier_before,tier_after FROM customer_membership_ledger WHERE redemption_id IS NOT NULL ORDER BY id;
 SELECT redemption_id,action,actor_id,document_ref,occurred_at,available_before,available_after FROM loyalty_redemption_events ORDER BY id;
 SELECT customer_id,reward_id,program_id,SUM(status<>'CANCELLED') AS quota_used FROM loyalty_redemptions GROUP BY customer_id,reward_id,program_id;
 SELECT COUNT(*) AS order_count FROM orders;
@@ -142,6 +142,38 @@ if ((rc==0)); then
  sql -N -e "SELECT IF(COUNT(*)=0,1,0) FROM orders;" | grep -qx 1
  sql -N -e "SELECT IF(c.loyalty_points=500 AND c.qualifying_points=600 AND c.membership_recovery_points=0,1,0) FROM customers c JOIN users u ON u.id=c.user_id WHERE u.email='pilot-customer@example.test';" | grep -qx 1
  sql -N -e "SELECT IF(COUNT(*)=1,1,0) FROM loyalty_redemptions WHERE status<>'CANCELLED';" | grep -qx 1
+ # Independently compare browser API readbacks to committed ledger columns, without exporting PII.
+ sql -e "SELECT id,redemption_id,source_type,available_before,available_delta,available_after,qualifying_delta,recovery_delta,original_debit_id,tier_before,tier_after FROM customer_membership_ledger WHERE redemption_id IS NOT NULL ORDER BY id;" > "$out/ledger-canonical.tsv"
+ python3 - "$out" <<'PY'
+import csv,json,pathlib,sys
+p=pathlib.Path(sys.argv[1])
+observed=json.loads((p/'ui-ledger-readback.json').read_text())
+ids=json.loads((p/'redemption-ids.json').read_text())
+keys={'id':'id','redemptionId':'redemption_id','type':'source_type','availableBefore':'available_before','availableDelta':'available_delta','availableAfter':'available_after','qualifyingDelta':'qualifying_delta','recoveryDelta':'recovery_delta','originalDebitId':'original_debit_id','tierBefore':'tier_before','tierAfter':'tier_after'}
+numeric={'id','availableBefore','availableDelta','availableAfter','qualifyingDelta','recoveryDelta','originalDebitId'}
+def cast(k,v): return None if v=='NULL' else int(v) if k in numeric else v
+with (p/'ledger-canonical.tsv').open() as f:
+    db=[{k:cast(k,r[v]) for k,v in keys.items()} for r in csv.DictReader(f,delimiter='\t')]
+assert len(db)==4 and len({row['id'] for row in db})==4
+canonical={r['id']:r for r in db}
+ledger=observed['ledger']
+assert len(ledger)==5
+assert sum(len(item['rows']) for item in ledger)==9
+for item in ledger:
+    for row in item['rows']:
+        assert canonical[row['id']]==row, (item['surface'],item['redemptionId'],row['id'])
+for surface in ('admin','customer'):
+    for id in ids.values():
+        assert any(r['surface']==surface and r['redemptionId']==id and len(r['rows'])==2 for r in ledger)
+assert {r['redemptionId']:r['status'] for r in observed['history']}=={ids['cancelled']:'CANCELLED',ids['refunded']:'REFUNDED'}
+assert all(r['points']==80 for r in observed['history'])
+for row in ledger:
+    assert (p/row['screenshot']).stat().st_size>0
+assert (p/'14-customer-history.png').stat().st_size>0
+proof={'status':'PASS','canonical_rows':len(db),'browser_api_readbacks':len(ledger),'row_comparisons':sum(len(item['rows']) for item in ledger),'same_redemption_ids_in_history':list(ids.values()),'assertions':'Actual rendered rows before screenshots; API and committed canonical DB match all recorded row fields.'}
+(p/'ledger-comparison.json').write_text(json.dumps(proof,indent=2)+'\n')
+PY
+ echo "UI actual ledger/API/canonical DB match PASS" >> "$out/steps.txt"
  echo "canonical database invariants PASS" >> "$out/steps.txt"
  (cd customer; node .loyalty-pilot.mjs tiers)
  sql -e "SELECT l.redemption_id,l.source_type,l.available_delta,l.qualifying_delta,l.recovery_delta,l.tier_before,l.tier_after FROM customer_membership_ledger l JOIN customers c ON c.id=l.customer_id JOIN users u ON u.id=c.user_id WHERE u.email IN ('pilot-bronze@example.test','pilot-silver@example.test','pilot-gold@example.test','pilot-diamond@example.test') ORDER BY l.id;" > "$out/tier-ledger.tsv"
