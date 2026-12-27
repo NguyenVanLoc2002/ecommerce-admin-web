@@ -31,9 +31,12 @@ describe('redemption capability UI gates', () => {
   let container: HTMLDivElement;
   let root: Root;
   const render = async (tab = '') => {
-    await act(() => root.render(<MemoryRouter initialEntries={['/redemption/' + id + tab]}>
-      <Routes><Route path="/redemption/:redemptionId" element={<LoyaltyRedemptionPage />} /></Routes>
-    </MemoryRouter>));
+    await act(() => {
+      root.render(<MemoryRouter initialEntries={['/redemption/' + id + tab]}>
+        <Routes><Route path="/redemption/:redemptionId" element={<LoyaltyRedemptionPage />} /></Routes>
+      </MemoryRouter>);
+      return Promise.resolve();
+    });
   };
   const buttons = () => Array.from(container.querySelectorAll('button')).map((button) => button.textContent);
 
@@ -47,7 +50,10 @@ describe('redemption capability UI gates', () => {
     root = createRoot(container);
   });
   afterEach(async () => {
-    await act(() => root.unmount());
+    await act(() => {
+      root.unmount();
+      return Promise.resolve();
+    });
     container.remove();
   });
 
