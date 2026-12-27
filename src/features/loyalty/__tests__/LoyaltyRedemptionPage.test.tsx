@@ -2,6 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Breadcrumb } from '@/shared/components/layout/Breadcrumb';
+import { BreadcrumbProvider } from '@/shared/components/layout/BreadcrumbProvider';
 import { LoyaltyRedemptionPage } from '../pages/LoyaltyRedemptionPage';
 import type { Redemption } from '../types/loyalty.types';
 
@@ -32,8 +34,11 @@ describe('redemption capability UI gates', () => {
   let root: Root;
   const render = async (tab = '') => {
     await act(() => {
-      root.render(<MemoryRouter initialEntries={['/redemption/' + id + tab]}>
-        <Routes><Route path="/redemption/:redemptionId" element={<LoyaltyRedemptionPage />} /></Routes>
+      root.render(<MemoryRouter initialEntries={['/loyalty/redemptions/' + id + tab]}>
+        <BreadcrumbProvider>
+          <Breadcrumb />
+          <Routes><Route path="/loyalty/redemptions/:redemptionId" element={<LoyaltyRedemptionPage />} /></Routes>
+        </BreadcrumbProvider>
       </MemoryRouter>);
       return Promise.resolve();
     });
@@ -55,6 +60,20 @@ describe('redemption capability UI gates', () => {
       return Promise.resolve();
     });
     container.remove();
+  });
+
+  it.each([
+    { name: 'detail', tab: '' },
+    { name: 'ledger deep link', tab: '?tab=ledger' },
+  ])('renders a stable generic breadcrumb on $name', async ({ tab }) => {
+    capability.data = ['READ', 'HISTORY', 'CANCEL'];
+    await render(tab);
+    const breadcrumb = container.querySelector('nav[aria-label="Đường dẫn"]');
+    expect(breadcrumb?.querySelector('[aria-current="page"]')?.textContent).toBe('Chi tiết lượt đổi quà');
+    expect(breadcrumb?.textContent).not.toContain('Đang tải…');
+    expect(breadcrumb?.textContent).not.toContain(id);
+    expect(breadcrumb?.textContent).not.toContain(fixture.rewardName);
+    if (tab) expect(container.textContent).toContain('Ledger request marker');
   });
 
   it('support receives cancel and history, not handover or exceptional resolution', async () => {

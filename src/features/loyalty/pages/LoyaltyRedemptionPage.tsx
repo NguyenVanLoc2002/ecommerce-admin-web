@@ -4,6 +4,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { routes } from '@/constants/routes';
 import { EmptyState, NotFoundState } from '@/shared/components/feedback';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { useBreadcrumbLabel } from '@/shared/components/layout/useBreadcrumbLabel';
 import { Badge, Button } from '@/shared/components/ui';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { LoyaltyReadState } from '../components/LoyaltyReadState';
@@ -18,6 +19,7 @@ export function LoyaltyRedemptionPage() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const id = redemptionId && idPattern.test(redemptionId) ? redemptionId : undefined;
+  useBreadcrumbLabel(id ? location.pathname : undefined, id ? 'Chi tiết lượt đổi quà' : undefined);
   const query = useRedemption(id);
   const capabilities = useLoyaltyCapabilities();
   const permissions = capabilities.isFetchedAfterMount && !capabilities.isError ? capabilities.data : undefined;
