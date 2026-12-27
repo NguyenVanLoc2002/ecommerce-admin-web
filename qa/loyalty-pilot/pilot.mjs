@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 const out=process.env.PILOT_OUT;
 const api='http://127.0.0.1:8080/api/v1', A='http://127.0.0.1:4174', C='http://127.0.0.1:4173';
 const log=(name,method,path,status)=>fs.appendFileSync(out+'/http.tsv', [name,method,path,status].join('\t')+'\n');
@@ -67,7 +68,7 @@ async function run(){
    const dropDone=new Promise(resolve=>{dropResolve=resolve;});
    const pattern='**/api/v1/loyalty/redemptions';
    const handler=async route=>{if(route.request().method()!=='POST')return route.fallback(); const real=await route.fetch(); originalKey=route.request().headers()['idempotency-key']; assert.equal(real.status(),201); observed=(await real.json()).data; log('lost-response','POST','/loyalty/redemptions',real.status()); await route.abort('failed'); dropResolve();};
-   await c.route(pattern,handler);await c.getByTestId('loyalty-confirm').click(); await Promise.race([dropDone,new Promise((_,reject)=>setTimeout(()=>reject(new Error('actual dropped HTTP response timeout')),30000))]); await waitVisible(c.getByTestId('loyalty-retry')); await c.unroute(pattern,handler);
+   await c.route(pattern,handler);await c.getByTestId('loyalty-confirm').click(); await Promise.race([dropDone,new Promise((_,reject)=>setTimeout(()=>reject(new Error('actual dropped HTTP response timeout')),30000))]); await waitVisible(c.getByTestId('loyalty-retry')); await c.unroute(pattern,handler); await c.reload(); await waitVisible(c.getByTestId('loyalty-retry'));
    const retry=c.waitForRequest(q=>q.url().endsWith('/api/v1/loyalty/redemptions')&&q.method()==='POST');
    r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-retry').click()); assert.equal(r.redemptionId,observed.redemptionId);assert.ok(originalKey);assert.equal((await retry).headers()['idempotency-key'],originalKey);
   }else r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-confirm').click());
@@ -157,6 +158,18 @@ async function run(){
    await waitVisible(c.getByTestId('loyalty-redemption-id'));await shot(c,'10-customer-refunded');
    const read=await call(token,'GET','/loyalty/redemptions/'+second,200);assert.equal(read.status,'REFUNDED');
    fs.writeFileSync(out+'/redemption-ids.json',JSON.stringify({cancelled:first,refunded:second},null,2));
+   await c.setViewportSize({width:390,height:844});await a.setViewportSize({width:390,height:844});
+   await shot(c,'11-customer-mobile-same-redemption');await shot(a,'12-admin-mobile-same-redemption');
+   await c.getByRole('link',{name:'Lịch sử lượt đổi',exact:true}).focus();await c.keyboard.press('Enter');await c.waitForURL('**/profile/loyalty/redemptions');
+  });
+  await step('Current role revoke with existing warehouse token',async()=>{
+   const old=await login('WAREHOUSE');
+   await call(old,'GET','/admin/loyalty/capabilities',200);
+   const statement="DELETE ur FROM user_roles ur JOIN users u ON u.id=ur.user_id JOIN roles r ON r.id=ur.role_id WHERE u.email='pilot-warehouse@example.test' AND r.name='STAFF'";
+   execFileSync('docker',['compose','-p',process.env.PILOT_PROJECT,'-f',process.env.PILOT_COMPOSE,'exec','-T','db','sh','-c','MYSQL_PWD=\"$MARIADB_PASSWORD\" exec mariadb --user=\"$MARIADB_USER\" \"$MARIADB_DATABASE\" -e \"$1\"','sh',statement],{stdio:'ignore'});
+   for(const path of ['/admin/loyalty/capabilities','/admin/loyalty/redemptions/'+second]){
+    const res=await fetch(api+path,{headers:{Authorization:'Bearer '+old}});log('revoked-warehouse','GET',path,res.status);assert.ok([401,403].includes(res.status),'old token retained authority');
+   }
   });
  }catch(e){
   // Avoid raw errors that may contain typed credential values.

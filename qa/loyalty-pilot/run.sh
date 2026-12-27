@@ -6,6 +6,7 @@ out="$RUNNER_TEMP/loyalty-pilot"
 priv=$(mktemp -d)
 mkdir -p "$out"
 project="loyalty-pilot-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+export PILOT_PROJECT="$project" PILOT_COMPOSE="$root/customer/ci/integration/compose.yml"
 compose=(docker compose -p "$project" -f "$root/customer/ci/integration/compose.yml")
 api= adm= cust=
 cleanup() {
