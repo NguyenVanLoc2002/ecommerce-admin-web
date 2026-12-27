@@ -22,6 +22,7 @@ vi.mock('../hooks/useLoyalty', () => ({
   useLoyaltyCapabilities: () => capability,
   useRedemption: () => ({ data: fixture, isError: false, refetch: vi.fn() }),
 }));
+vi.mock('../components/RedemptionOperationsPanel', () => ({ RedemptionOperationsPanel: () => <div>Operations request marker</div> }));
 vi.mock('../components/RedemptionLedger', () => ({
   RedemptionLedger: () => <div>Ledger request marker</div>,
 }));
@@ -79,6 +80,7 @@ describe('redemption capability UI gates', () => {
   it('support receives cancel and history, not handover or exceptional resolution', async () => {
     capability.data = ['READ', 'HISTORY', 'CANCEL'];
     await render();
+    expect(container.textContent).toContain('Operations request marker');
     expect(buttons()).toContain('Hủy lượt đổi');
     expect(buttons()).toContain('Sổ điểm');
     expect(buttons()).not.toContain('Bắt đầu bàn giao');
@@ -102,6 +104,7 @@ describe('redemption capability UI gates', () => {
     await render('?tab=ledger');
     expect(buttons()).not.toContain('Hủy lượt đổi');
     expect(buttons()).not.toContain('Sổ điểm');
+    expect(container.textContent).not.toContain('Operations request marker');
     expect(container.textContent).not.toContain('Ledger request marker');
   });
 });

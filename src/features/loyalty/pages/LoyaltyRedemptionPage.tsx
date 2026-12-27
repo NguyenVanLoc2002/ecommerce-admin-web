@@ -10,6 +10,7 @@ import { formatDateTime } from '@/shared/utils/formatDate';
 import { LoyaltyReadState } from '../components/LoyaltyReadState';
 import { RedemptionActionModal } from '../components/RedemptionActionModal';
 import { RedemptionLedger } from '../components/RedemptionLedger';
+import { RedemptionOperationsPanel } from '../components/RedemptionOperationsPanel';
 import { useLoyaltyCapabilities, useRedemption } from '../hooks/useLoyalty';
 import { allowedActions, canPerformAction, eventLabel, forbidden, hasLoyaltyPermission, idPattern, pointText, redemptionLabel } from '../lib/loyaltyModel';
 import { actionLabels, type RedemptionAction } from '../types/loyalty.types';
@@ -69,6 +70,7 @@ export function LoyaltyRedemptionPage() {
     {ledger ? <RedemptionLedger key={redemption.redemptionId} redemption={redemption} /> : <>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-4">
+          {hasLoyaltyPermission(permissions, 'READ') && <RedemptionOperationsPanel key={id} id={id} />}
           <Card title="Bàn giao" icon={<Truck className="size-4" />}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Fact label="Mốc bàn giao">{formatDateTime(redemption.targetAt)}</Fact>

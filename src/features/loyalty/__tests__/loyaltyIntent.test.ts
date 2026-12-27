@@ -2,7 +2,7 @@ import { webcrypto } from 'node:crypto';
 import { AxiosError } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/shared/types/api.types';
-import { sendLoyaltyIntent } from '../lib/loyaltyIntent';
+import { readLoyaltyPendingRecovery, sendLoyaltyIntent } from '../lib/loyaltyIntent';
 
 const payload = { action: 'REFUND', reason: 'private reason', documentRef: 'private ref' };
 const send = (request: (key: string) => Promise<string>, input = payload, actor = 'fixture actor') =>
@@ -64,6 +64,22 @@ describe('Loyalty write reconciliation', () => {
     expect(window.localStorage.length).toBe(0);
     await expect(send(request, { ...payload, reason: 'new intent' })).resolves.toBe('ok');
     expect(request.mock.calls[1]).not.toEqual(request.mock.calls[0]);
+  });
+
+  it('keeps safe original coordinates across reload for F12 and replays same key only with original content', async () => {
+    const original = { kind: 'assignment', body: { revision: 4, assigneeId: null, reason: 'private reason' } };
+    const safe = { kind: 'assignment', revision: 4, assigneeId: null };
+    const op = 'redemption:r1:operations';
+    const request = vi.fn().mockRejectedValueOnce(new AxiosError('timeout')).mockResolvedValueOnce('receipt');
+    await expect(sendLoyaltyIntent('actor', op, original, request, safe)).rejects.toThrow('timeout');
+    expect(await readLoyaltyPendingRecovery('actor', op)).toEqual(safe);
+    const stored = window.localStorage.getItem(window.localStorage.key(0) ?? '');
+    expect(stored).not.toContain('private reason');
+    expect(await readLoyaltyPendingRecovery('different actor', op)).toBeUndefined();
+    await expect(sendLoyaltyIntent('actor', op, { ...original, body: { ...original.body, revision: 5 } }, request, safe)).rejects.toThrow('chưa rõ kết quả');
+    await expect(sendLoyaltyIntent('actor', op, original, request, safe)).resolves.toBe('receipt');
+    expect(request.mock.calls[1]).toEqual(request.mock.calls[0]);
+    expect(await readLoyaltyPendingRecovery('actor', op)).toBeUndefined();
   });
 
   it('does not write when secure browser locks are unavailable', async () => {
