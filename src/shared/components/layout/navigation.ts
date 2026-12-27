@@ -34,6 +34,7 @@ export interface SidebarNavItem {
   shippingPolicyRead?: boolean;
   exceptionRead?: boolean;
   refundCaseRead?: boolean;
+  financeRead?: boolean;
   marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
@@ -109,6 +110,14 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         to: routes.payments.list,
         icon: CreditCard,
         matchPrefixes: [routes.payments.list],
+      },
+      {
+        label: 'Tài chính',
+        to: routes.finance.summary,
+        icon: Landmark,
+        adminOnly: true,
+        financeRead: true,
+        matchPrefixes: [routes.finance.summary],
       },
       {
         label: 'Hoàn ngoài đổi trả',

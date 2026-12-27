@@ -255,6 +255,7 @@ describe('Staff detail routes', () => {
       permissions: [
         permissionView.permissions[0],
         { code: 'payment.refund.cases.read', allowed: false, source: 'DEFAULT_DENY', inheritedFrom: [], override: null, reviewRequired: false },
+        { code: 'finance.read', allowed: false, source: 'DEFAULT_DENY', inheritedFrom: [], override: null, reviewRequired: false },
       ],
     };
     get.mockImplementation((path: string) => {
@@ -267,8 +268,9 @@ describe('Staff detail routes', () => {
     await render(`${detailUrl}?tab=permissions`, actorRole);
     await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
     const control = container.querySelector('select[aria-label="Ghi đè quyền payment.refund.cases.read"]');
-    if (allowed) expect(control).toBeEnabled();
-    else expect(control).toBeNull();
+    const finance = container.querySelector('select[aria-label="Ghi đè quyền finance.read"]');
+    if (allowed) { expect(control).toBeEnabled(); expect(finance).toBeEnabled(); }
+    else { expect(control).toBeNull(); expect(finance).toBeNull(); }
   });
 
   it('reviews server decisions before saving the override with the reviewed version and reason', async () => {

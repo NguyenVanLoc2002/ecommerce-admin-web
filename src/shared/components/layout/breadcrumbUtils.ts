@@ -14,6 +14,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   reservations: 'Giữ tồn',
   orders: 'Đơn hàng',
   payments: 'Thanh toán',
+  finance: 'Tài chính',
+  transactions: 'Giao dịch theo chỉ số',
   'refund-cases': 'Hoàn ngoài đổi trả',
   integrations: 'Tích hợp',
   'shipping-providers': 'Đối tác vận chuyển',
