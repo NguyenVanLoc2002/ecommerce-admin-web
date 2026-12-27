@@ -302,10 +302,19 @@ async function main(){
   const m=await execute('Manager Admin authenticates in actual Chromium',()=>loginUi(managerContext,'ADMIN'));
   const sp=await execute('Operational Support authenticates',async()=>loginUi(await regular.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Ho_Chi_Minh'}),'SUPPORT'));
   const wh=await execute('Warehouse authenticates',async()=>loginUi(await regular.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Ho_Chi_Minh'}),'WAREHOUSE'));
+  await execute('Operational STAFF cannot open report route',async()=>{
+   await sp.goto(A+'/loyalty/reports');await visible(sp.getByText(/không có quyền|không được phép|truy cập bị từ chối/i).first());
+   assert.equal(await sp.getByTestId('loy-report-create').count(),0);await fit(sp,'F12-staff-report-denied');
+  });
   await execute('Initial metadata renders; assignment dialog keyboard Escape restores focus',async()=>{
    await openDetail(m,f.first);await readMeta(m,initial);
    const action=m.getByTestId('loy-action-ASSIGN');await action.focus();await m.keyboard.press('Enter');
-   const dialog=m.getByRole('dialog');await visible(dialog);await m.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+   const dialog=m.getByRole('dialog');await visible(dialog);
+   const select=dialog.locator('#loy-assignee-select');await visible(select);
+   await m.waitForFunction(id=>Array.from(document.querySelectorAll('#loy-assignee-select option')).some(o=>o.value===id),support);
+   const candidates=await select.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value).filter(Boolean));
+   assert.ok(candidates.includes(support)&&candidates.includes(warehouse));assert.ok(!candidates.includes(manager));
+   await m.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
    await m.waitForFunction(()=>document.activeElement?.getAttribute('data-testid')==='loy-action-ASSIGN');
    await fit(m,'F12-detail-initial');
   });
@@ -352,6 +361,12 @@ async function main(){
    assert.equal(a.cycleId,initial.cycleId);await readMeta(m,a);await fit(m,'F12-assigned-warehouse');
    await responsive(m,'F12-detail');
    return a;
+  });
+  await execute('Actual queue renders assigned warehouse and preparation',async()=>{
+   await m.goto(A+'/loyalty/redemptions');
+   const row=m.getByTestId('loy-queue-operations-'+f.first);await visible(row);
+   await m.waitForFunction(v=>{const e=document.querySelector('[data-testid="'+v.testId+'"]');return e?.textContent?.includes(v.assignee)&&e?.textContent?.includes('Đang chuẩn bị');},{testId:'loy-queue-operations-'+f.first,assignee:warehouse});
+   await fit(m,'F12-queue-operations');
   });
   await execute('Warehouse actual handover succeeds despite preparation not READY; metadata freezes',async()=>{
    await handover(wh,f.first);
@@ -422,8 +437,10 @@ async function main(){
    await zoomDetail.close();await zoomReport.close();await settings.close();
   });
   await execute('SUPER_ADMIN revokes report; current snapshot read and reopened UI reject without stale rows',async()=>{
+   const path=OPS+'/report-snapshots/'+encodeURIComponent(report.token)+'/rows?section=ACCEPTED&page=0&size=20';
+   await call(managerToken,'GET',path,200);
    await grant(superToken,manager,permission.report,'INHERIT');
-   await call(managerToken,'GET',OPS+'/report-snapshots/'+encodeURIComponent(report.token)+'/rows?section=ACCEPTED&page=0&size=20',403);
+   await call(managerToken,'GET',path,403);
    await m.reload();await visible(m.getByText(/không có quyền|không được phép|truy cập bị từ chối/i).first());
    assert.equal(await m.getByTestId('loy-report-rows').count(),0);assert.equal(await m.getByTestId('loy-report-create').count(),0);
    await fit(m,'F12-report-revoked');
