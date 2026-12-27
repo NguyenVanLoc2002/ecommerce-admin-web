@@ -71,7 +71,7 @@ function snapshot(f){
  return {
   redemption:sqlRows('SELECT id,program_id,reward_id,status,points,accepted_at,target_at,received_at,restock_pending FROM loyalty_redemptions WHERE id IN '+ids+' ORDER BY id'),
   operations:sqlRows('SELECT redemption_id,revision,cycle_id,assignee_id,assignment_known,preparation FROM loyalty_redemption_operations WHERE redemption_id IN '+ids+' ORDER BY redemption_id'),
-  history:sqlRows('SELECT id,redemption_id,revision,action,actor_id,occurred_at,scope,reason,before_cycle_id,before_assignee_id,before_assignment_known,before_preparation,after_cycle_id,after_assignee_id,after_assignment_known,after_preparation FROM loyalty_operations_history WHERE redemption_id IN '+ids+' ORDER BY id'),
+  history:sqlRows('SELECT id,redemption_id,revision,action,actor_id,occurred_at,permission_scope,reason,before_cycle_id,before_assignee_id,before_assignment_known,before_preparation,after_cycle_id,after_assignee_id,after_assignment_known,after_preparation FROM loyalty_operations_history WHERE redemption_id IN '+ids+' ORDER BY id'),
   events:sqlRows('SELECT id,redemption_id,action,occurred_at,available_before,available_after,operations_cycle_id,operations_assignee_id,operations_assignment_known FROM loyalty_redemption_events WHERE redemption_id IN '+ids+' ORDER BY id'),
   ledger:sqlRows('SELECT id,redemption_id,source_type,available_before,available_delta,available_after,qualifying_delta,recovery_delta,original_debit_id,tier_before,tier_after FROM customer_membership_ledger WHERE redemption_id IN '+ids+' ORDER BY id'),
   reward:sqlRows("SELECT id,available_stock,customer_limit,version FROM loyalty_rewards WHERE id='"+idSafe(f.rewardId)+"'"),
@@ -411,7 +411,7 @@ async function main(){
    assert.ok(commands.every(x=>x.reason?.startsWith(reason)));
    for(const row of evidence.operationsHistory){
     const canonical=history.find(x=>Number(x.revision)===row.revision&&x.action===row.action);assert.ok(canonical);
-    assert.equal(row.actorId,canonical.actor_id);assert.equal(row.reason,canonical.reason);assert.equal(row.scope,canonical.scope);
+    assert.equal(row.actorId,canonical.actor_id);assert.equal(row.reason,canonical.reason);assert.equal(row.scope,canonical.permission_scope);
     assert.equal(row.scope,row.action==='CREATE_CYCLE'?'LIFECYCLE':'GLOBAL');
     if(row.action!=='CREATE_CYCLE'){
      for(const [read,prefix] of [[row.before,'before_'],[row.after,'after_']]){
