@@ -149,6 +149,7 @@ export const routes = {
     rewardCreate: '/loyalty/rewards/new',
     rewardEdit: (id: EntityKey) => `/loyalty/rewards/${id}/edit`,
     redemptions: '/loyalty/redemptions',
+    reports: '/loyalty/reports',
     redemptionDetail: (id: EntityKey) => `/loyalty/redemptions/${id}`,
   },
 

@@ -2,14 +2,18 @@ import { NavLink } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { useAuthStore } from '@/shared/stores/authStore';
 import { cn } from '@/shared/utils/cn';
+import { useOperationsCapabilities } from '../hooks/useLoyaltyOperations';
 
 export function LoyaltyTabs() {
   const role = useAuthStore((store) => store.role);
+  const capabilities = useOperationsCapabilities();
+  const reportRead = capabilities.isFetchedAfterMount && !capabilities.isError && capabilities.data?.reportRead === true;
   if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') return null;
   const tabs = [
     { to: routes.loyalty.redemptions, label: 'Lượt đổi' },
     { to: routes.loyalty.programs, label: 'Chương trình' },
     { to: routes.loyalty.rewards, label: 'Quà đổi điểm' },
+    ...(reportRead ? [{ to: routes.loyalty.reports, label: 'Báo cáo' }] : []),
   ];
   return <nav aria-label="Danh mục Loyalty" className="flex flex-wrap gap-4 border-b border-line">
     {tabs.map(({ to, label }) => (

@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { backendCode, LoyaltyIntentError } from './loyaltyModel';
 
-type Journal = { hash: string; key: string; completedAt?: number };
+type Journal = { hash: string; key: string; completedAt?: number; recovery?: unknown };
 
 const retryable = (error: unknown) => {
   const code = backendCode(error);
@@ -29,6 +29,7 @@ function readRecord(storageKey: string): Journal | undefined {
       hash: record.hash,
       key: record.key,
       completedAt: 'completedAt' in record && typeof record.completedAt === 'number' ? record.completedAt : undefined,
+      recovery: 'recovery' in record ? record.recovery : undefined,
     };
   }
   throw new LoyaltyIntentError('Không đọc được mã yêu cầu đang đối chiếu. Chưa gửi thao tác mới.');
@@ -38,6 +39,7 @@ function readRecord(storageKey: string): Journal | undefined {
 // request body and Idempotency-Key for a retry, including after a reload.
 export async function sendLoyaltyIntent<T>(
   session: string, operation: string, payload: unknown, request: (key: string) => Promise<T>,
+  safeRecovery?: unknown,
 ): Promise<T> {
   if (!session || !navigator.locks?.request || !globalThis.crypto?.subtle || !globalThis.crypto.randomUUID) {
     throw new LoyaltyIntentError('Không thể giữ mã chống ghi trùng trong phiên này. Hãy mở trang HTTPS và đăng nhập lại.');
@@ -57,7 +59,7 @@ export async function sendLoyaltyIntent<T>(
         throw new LoyaltyIntentError('Yêu cầu này vừa được xác nhận. Tải lại để xem kết quả.');
       }
       key = previous && !previous.completedAt ? previous.key : crypto.randomUUID();
-      window.localStorage.setItem(storageKey, JSON.stringify({ hash, key }));
+      window.localStorage.setItem(storageKey, JSON.stringify({ hash, key, recovery: safeRecovery }));
     } catch (error) {
       if (error instanceof LoyaltyIntentError) throw error;
       throw new LoyaltyIntentError('Bộ nhớ trình duyệt không giữ được mã chống ghi trùng. Chưa gửi yêu cầu.');
@@ -76,4 +78,12 @@ export async function sendLoyaltyIntent<T>(
     } catch { /* a confirmed receipt must still be shown; old key can only replay */ }
     return result;
   });
+}
+
+/** Read only opaque command coordinates, never reason, credentials or evidence. */
+export async function readLoyaltyPendingRecovery(actor: string, operation: string): Promise<unknown> {
+  if (!actor || !globalThis.crypto?.subtle) return undefined;
+  const storageKey = 'locen.loyalty.intent.' + await digest(JSON.stringify([actor, operation]));
+  const record = readRecord(storageKey);
+  return record && !record.completedAt ? record.recovery : undefined;
 }

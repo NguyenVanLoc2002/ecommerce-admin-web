@@ -209,7 +209,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         matchPrefixes: [routes.reviews.list],
       },
       ...(isLoyaltyPilotEnabled() ? [
-        { label: 'Lượt đổi quà', to: routes.loyalty.redemptions, icon: Gift, matchPrefixes: [routes.loyalty.redemptions] },
+        { label: 'Lượt đổi quà', to: routes.loyalty.redemptions, icon: Gift, matchPrefixes: [routes.loyalty.redemptions, routes.loyalty.reports] },
         { label: 'Chương trình Loyalty', to: routes.loyalty.programs, icon: Gift, adminOnly: true },
         { label: 'Quà đổi điểm', to: routes.loyalty.rewards, icon: Gift, adminOnly: true, matchPrefixes: [routes.loyalty.rewards] },
       ] : []),

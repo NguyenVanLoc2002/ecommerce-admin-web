@@ -56,6 +56,7 @@ const shippingConfigLoading = <p className="p-4" role="status">Đang tải cấu
 const LoyaltyProgramsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyProgramsPage: page }) => ({ default: page })));
 const LoyaltyRewardsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRewardsPage: page }) => ({ default: page })));
 const LoyaltyRewardFormPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRewardFormPage: page }) => ({ default: page })));
+const LoyaltyOperationsReportPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyOperationsReportPage: page }) => ({ default: page })));
 const LoyaltyRedemptionsPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRedemptionsPage: page }) => ({ default: page })));
 const LoyaltyRedemptionPage = lazy(() => import('@/features/loyalty').then(({ LoyaltyRedemptionPage: page }) => ({ default: page })));
 
@@ -286,6 +287,7 @@ export function Router() {
               <Route path={routes.loyalty.redemptionDetail(':redemptionId')} element={<LoyaltyRedemptionPage />} />
             </Route>
             <Route element={<RoleGuard required={['ADMIN', 'SUPER_ADMIN']} />}>
+              <Route path={routes.loyalty.reports} element={<LoyaltyOperationsReportPage />} />
               <Route path={routes.loyalty.programs} element={<LoyaltyProgramsPage />} />
               <Route path={routes.loyalty.rewards} element={<LoyaltyRewardsPage />} />
               <Route path={routes.loyalty.rewardCreate} element={<LoyaltyRewardFormPage />} />
