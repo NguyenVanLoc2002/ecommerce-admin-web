@@ -3,10 +3,18 @@
  * These tests call the real backend at localhost:8080 - the server must be running.
  */
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { ApiError, ApiResponse } from '@/shared/types/api.types';
 
 const BASE = 'http://localhost:8080/api/v1';
+const adminEmail = process.env.E2E_ADMIN_EMAIL;
+const adminPassword = process.env.E2E_ADMIN_PASSWORD;
+
+beforeAll(() => {
+  if (!adminEmail?.trim() || !adminPassword?.trim()) {
+    throw new Error('Seed an isolated Admin account and set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.');
+  }
+});
 
 type TokenResponseBody = {
   accessToken?: string;
@@ -49,8 +57,8 @@ async function post(
 
 async function loginAndGetRefreshCookie(): Promise<string> {
   const { status, cookie } = await post('/auth/login', {
-    email: 'hayzolady@gmail.com',
-    password: 'Ln123456',
+    email: adminEmail,
+    password: adminPassword,
   });
 
   expect(status).toBe(200);
@@ -69,8 +77,8 @@ describe('POST /auth/login', () => {
   describe('success', () => {
     it('returns 200 with nested access-token metadata and no refresh token in JSON', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
-        password: 'Ln123456',
+        email: adminEmail,
+        password: adminPassword,
       });
       const successBody = body as ApiResponse<LoginResponseBody>;
 
@@ -88,7 +96,7 @@ describe('POST /auth/login', () => {
   describe('invalid credentials', () => {
     it('returns 401 INVALID_CREDENTIALS on wrong password', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
+        email: adminEmail,
         password: 'wrongpassword',
       });
       const errorBody = body as ApiError;
@@ -100,8 +108,8 @@ describe('POST /auth/login', () => {
 
     it('returns 401 INVALID_CREDENTIALS on unknown email', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'nobody@nowhere.com',
-        password: 'Ln123456',
+        email: 'missing-admin@example.test',
+        password: adminPassword,
       });
       const errorBody = body as ApiError;
 
@@ -128,7 +136,7 @@ describe('POST /auth/login', () => {
     it('returns 422 with email field error on invalid email format', async () => {
       const { status, body } = await post('/auth/login', {
         email: 'notanemail',
-        password: 'Ln123456',
+        password: adminPassword,
       });
       const errorBody = body as ApiError;
 
@@ -140,7 +148,7 @@ describe('POST /auth/login', () => {
 
     it('returns 422 with password field error on missing password', async () => {
       const { status, body } = await post('/auth/login', {
-        email: 'hayzolady@gmail.com',
+        email: adminEmail,
       });
       const errorBody = body as ApiError;
 

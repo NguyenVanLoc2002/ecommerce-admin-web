@@ -7,8 +7,10 @@ export function useDeleteVoucher() {
 
   return useMutation({
     mutationFn: (id: string) => voucherService.remove(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.lists() });
+    retry: false,
+    onSuccess: (_, id) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.detail(id) });
+      return queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.lists() });
     },
   });
 }

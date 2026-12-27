@@ -7,7 +7,8 @@ export function useVoucherUsages(id?: string, params?: PaginationParams) {
   return useQuery({
     queryKey: queryKeys.vouchers.usages(id ?? '', params ?? { page: 0, size: 20 }),
     queryFn: () => voucherService.getUsages(id ?? '', params ?? { page: 0, size: 20 }),
-    staleTime: 30_000,
+    retry: false,
+    staleTime: 0,
     enabled: Boolean(id),
   });
 }

@@ -13,14 +13,14 @@ import type { InventoryStockParams, Warehouse } from '../types/inventory.types';
 import { useInventoryProductOptions } from '../hooks/useInventoryProductOptions';
 
 const VARIANT_STATUS_OPTIONS = [
-  { value: '', label: 'Any status' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 const BOOLEAN_FILTER_OPTIONS = [
-  { value: '', label: 'Any' },
-  { value: 'true', label: 'Yes' },
+  { value: '', label: 'Tất cả' },
+  { value: 'true', label: 'Có' },
 ];
 
 interface InventoryFiltersDrawerProps {
@@ -106,7 +106,7 @@ export function InventoryFiltersDrawer({
 
   const warehouseOptions = useMemo<SelectOption[]>(
     () => [
-      { value: '', label: 'Any warehouse' },
+      { value: '', label: 'Tất cả kho' },
       ...warehouses.map((warehouse) => ({
         value: String(warehouse.id),
         label: warehouse.name,
@@ -116,20 +116,20 @@ export function InventoryFiltersDrawer({
   );
 
   const productHelpText = productsError
-    ? 'Could not load products. Try another search term.'
+    ? 'Không thể tải sản phẩm. Hãy thử từ khóa khác.'
     : debouncedProductSearch && !productsLoading && productOptions.length === 0
-      ? 'No products match this search.'
-      : 'Search products first, then narrow down to a variant if needed.';
+      ? 'Không có sản phẩm khớp từ khóa.'
+      : 'Tìm sản phẩm trước, sau đó chọn biến thể nếu cần.';
 
   const variantHelpText = !localProductId
-    ? 'Select a product before choosing a variant.'
+    ? 'Chọn sản phẩm trước khi chọn biến thể.'
     : variantsError
-      ? 'Could not load variants for the selected product.'
+      ? 'Không thể tải biến thể của sản phẩm đã chọn.'
       : variantsLoading
-        ? 'Loading variants...'
+        ? 'Đang tải biến thể…'
         : variantOptions.length === 0
-          ? 'This product has no variants available.'
-          : 'Optional, use this to narrow results to one variant.';
+          ? 'Sản phẩm này chưa có biến thể.'
+          : 'Không bắt buộc. Chọn để lọc theo một biến thể.';
 
   const handleProductChange = (nextProductId: string) => {
     setLocalProductId(nextProductId);
@@ -172,15 +172,15 @@ export function InventoryFiltersDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Filter Inventory"
+      title="Bộ lọc tồn kho"
       size="sm"
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
+            Đặt lại
           </Button>
           <Button size="sm" onClick={handleApply}>
-            Apply filters
+            Áp dụng
           </Button>
         </>
       }
@@ -194,13 +194,13 @@ export function InventoryFiltersDrawer({
             id="inventory-filter-sku"
             value={localSku}
             onChange={(event) => setLocalSku(event.target.value)}
-            placeholder="Search exact or partial SKU..."
+            placeholder="Nhập toàn bộ hoặc một phần SKU…"
           />
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="inventory-filter-warehouse" className="text-sm font-medium text-gray-700">
-            Warehouse
+            Kho
           </label>
           <Select
             id="inventory-filter-warehouse"
@@ -212,15 +212,15 @@ export function InventoryFiltersDrawer({
 
         <div className="space-y-1.5">
           <label htmlFor="inventory-filter-product-search" className="text-sm font-medium text-gray-700">
-            Find product
+            Tìm sản phẩm
           </label>
           <Input
             id="inventory-filter-product-search"
             value={productSearch}
             onChange={(event) => setProductSearch(event.target.value)}
-            placeholder="Search products by name..."
+            placeholder="Tìm theo tên sản phẩm…"
             leftIcon={<Search className="h-4 w-4" />}
-            rightIcon={productsLoading ? <Spinner size="sm" label="Loading products..." /> : undefined}
+            rightIcon={productsLoading ? <Spinner size="sm" label="Đang tải sản phẩm…" /> : undefined}
           />
           <p className={`text-xs ${productsError ? 'text-danger-600' : 'text-gray-500'}`}>
             {productHelpText}
@@ -229,14 +229,14 @@ export function InventoryFiltersDrawer({
 
         <div className="space-y-1.5">
           <label htmlFor="inventory-filter-product" className="text-sm font-medium text-gray-700">
-            Product
+            Sản phẩm
           </label>
           <Select
             id="inventory-filter-product"
             value={localProductId}
             onChange={(event) => handleProductChange(event.target.value)}
             options={[
-              { value: '', label: 'Any product' },
+              { value: '', label: 'Tất cả sản phẩm' },
               ...productOptions,
             ]}
           />
@@ -244,7 +244,7 @@ export function InventoryFiltersDrawer({
 
         <div className="space-y-1.5">
           <label htmlFor="inventory-filter-variant" className="text-sm font-medium text-gray-700">
-            Variant
+            Biến thể
           </label>
           <Select
             id="inventory-filter-variant"
@@ -255,14 +255,14 @@ export function InventoryFiltersDrawer({
               {
                 value: '',
                 label: !localProductId
-                  ? 'Select a product first'
+                  ? 'Chọn sản phẩm trước'
                   : variantsLoading
-                    ? 'Loading variants...'
+                    ? 'Đang tải biến thể…'
                     : variantsError
-                      ? 'Could not load variants'
+                      ? 'Không thể tải biến thể'
                       : variantOptions.length === 0
-                        ? 'No variants available'
-                        : 'Any variant',
+                        ? 'Không có biến thể'
+                        : 'Tất cả biến thể',
               },
               ...variantOptions,
             ]}
@@ -275,7 +275,7 @@ export function InventoryFiltersDrawer({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="inventory-filter-variant-status" className="text-sm font-medium text-gray-700">
-              Variant status
+              Trạng thái biến thể
             </label>
             <Select
               id="inventory-filter-variant-status"
@@ -287,7 +287,7 @@ export function InventoryFiltersDrawer({
 
           <div className="space-y-1.5">
             <label htmlFor="inventory-filter-threshold" className="text-sm font-medium text-gray-700">
-              Low stock threshold
+              Ngưỡng tồn thấp
             </label>
             <Input
               id="inventory-filter-threshold"
@@ -295,7 +295,7 @@ export function InventoryFiltersDrawer({
               min="0"
               value={localLowStockThreshold}
               onChange={(event) => setLocalLowStockThreshold(event.target.value)}
-              placeholder="e.g. 5"
+              placeholder="Ví dụ 5"
             />
           </div>
         </div>
@@ -303,7 +303,7 @@ export function InventoryFiltersDrawer({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="inventory-filter-out-of-stock" className="text-sm font-medium text-gray-700">
-              Out of stock
+              Hết hàng
             </label>
             <Select
               id="inventory-filter-out-of-stock"
@@ -315,7 +315,7 @@ export function InventoryFiltersDrawer({
 
           <div className="space-y-1.5">
             <label htmlFor="inventory-filter-low-stock" className="text-sm font-medium text-gray-700">
-              Low stock
+              Tồn thấp
             </label>
             <Select
               id="inventory-filter-low-stock"

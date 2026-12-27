@@ -1,6 +1,6 @@
 import { Badge } from '@/shared/components/ui/Badge';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import type { CustomerGender, CustomerStatus } from '../types/customer.types';
+import { customerGenderLabels, customerStatusLabels } from './customerDisplay';
 
 const statusVariantMap: Record<CustomerStatus, 'success' | 'warning' | 'danger'> = {
   ACTIVE: 'success',
@@ -8,19 +8,12 @@ const statusVariantMap: Record<CustomerStatus, 'success' | 'warning' | 'danger'>
   LOCKED: 'danger',
 };
 
-const genderVariantMap: Record<CustomerGender, 'info' | 'primary' | 'default'> = {
-  MALE: 'info',
-  FEMALE: 'primary',
-  OTHER: 'default',
-};
-
 export function CustomerStatusBadge({ status }: { status: CustomerStatus }) {
-  return <Badge variant={statusVariantMap[status]}>{formatEnumLabel(status)}</Badge>;
+  return <Badge variant={statusVariantMap[status]} className="whitespace-nowrap">
+    <span aria-hidden className="size-1.5 rounded-full bg-current" />{customerStatusLabels[status]}
+  </Badge>;
 }
 
 export function CustomerGenderBadge({ gender }: { gender: CustomerGender | null }) {
-  if (!gender) {
-    return <span className="text-sm text-gray-400">—</span>;
-  }
-  return <Badge variant={genderVariantMap[gender]}>{formatEnumLabel(gender)}</Badge>;
+  return <span className="text-sm text-gray-700">{gender ? customerGenderLabels[gender] : '—'}</span>;
 }

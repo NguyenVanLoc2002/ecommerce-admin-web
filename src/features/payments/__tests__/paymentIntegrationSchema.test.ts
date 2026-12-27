@@ -138,8 +138,8 @@ describe('payment integration form helpers', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       const messages = result.error.issues.map((issue) => issue.message);
-      expect(messages).toContain('Must be a valid URL');
-      expect(messages).toContain('Connect timeout must be greater than 0');
+      expect(messages).toContain('Nhập URL hợp lệ');
+      expect(messages).toContain('Thời gian chờ kết nối phải lớn hơn 0');
     }
   });
 });

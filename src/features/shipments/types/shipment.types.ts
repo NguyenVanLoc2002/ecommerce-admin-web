@@ -1,5 +1,33 @@
+import type { AdminOrderFulfillment } from '@/shared/utils/orderShipmentEligibility';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
-import type { CarrierProviderType, ShipmentStatus } from '@/shared/types/enums';
+import type {
+  CarrierProviderType,
+  OrderPaymentStatus,
+  OrderStatus,
+  PaymentMethod,
+  ShipmentStatus,
+} from '@/shared/types/enums';
+
+export type BookingAttemptStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED_FINAL' | 'UNKNOWN' | 'INTERNAL_ONLY';
+export type CarrierOverrideReason =
+  | 'CHECKOUT_CARRIER_UNAVAILABLE'
+  | 'CUSTOMER_REQUEST'
+  | 'SERVICE_ISSUE'
+  | 'COST_CHANGE'
+  | 'OTHER';
+
+export interface CancellationOperation {
+  id: EntityId;
+  orderId: EntityId;
+  orderCode: string;
+  shipmentId: EntityId | null;
+  idempotencyKey: string;
+  status: 'PENDING' | 'UNKNOWN' | 'CONFIRMED' | 'REJECTED';
+  orderStatus: string;
+  lastErrorCode: string | null;
+  requestedAt: string | null;
+  completedAt: string | null;
+}
 
 export interface ShipmentAddress {
   fullName: string;
@@ -17,8 +45,12 @@ export interface ShipmentCustomer {
 }
 
 export interface ShipmentOrderReference {
+  adminFulfillment?: AdminOrderFulfillment | null;
   id: EntityId;
   orderCode: string;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: OrderPaymentStatus | null;
   carrierId: EntityId | null;
   carrierCode: string | null;
   carrierName: string | null;
@@ -46,6 +78,16 @@ export interface ShipmentSummary {
   shippedAt: string | null;
   deliveredAt: string | null;
   shippingFee: number | null;
+  carrierCost: number | null;
+  estimatedCarrierCost: number | null;
+  bookingStatus: BookingAttemptStatus | null;
+  bookingAttemptKey: string | null;
+  overrideReasonCode: CarrierOverrideReason | null;
+  overrideNote: string | null;
+  overrideFromCarrierId: EntityId | null;
+  overrideToCarrierId: EntityId | null;
+  overrideActor: string | null;
+  overrideAt: string | null;
   note: string | null;
   createdAt: string;
   updatedAt: string;
@@ -71,6 +113,16 @@ export interface Shipment {
   shippedAt: string | null;
   deliveredAt: string | null;
   shippingFee: number | null;
+  carrierCost: number | null;
+  estimatedCarrierCost: number | null;
+  bookingStatus: BookingAttemptStatus | null;
+  bookingAttemptKey: string | null;
+  overrideReasonCode: CarrierOverrideReason | null;
+  overrideNote: string | null;
+  overrideFromCarrierId: EntityId | null;
+  overrideToCarrierId: EntityId | null;
+  overrideActor: string | null;
+  overrideAt: string | null;
   note: string | null;
   events: ShipmentEvent[];
   createdAt: string;
@@ -83,6 +135,7 @@ export interface ShipmentEvent {
   note: string | null;
   createdAt: string;
   createdBy: string | null;
+  location?: string | null;
 }
 
 export interface ShipmentListParams extends PaginationParams {
@@ -97,11 +150,15 @@ export interface ShipmentListParams extends PaginationParams {
 
 export interface CreateShipmentRequest {
   orderId: EntityId;
+  useManualCarrier?: boolean;
   carrierId?: EntityId | null;
   carrier?: string | null;
   trackingNumber: string | null;
   estimatedDeliveryDate: string | null;
   shippingFee?: number | null;
+  estimatedCarrierCost?: number | null;
+  overrideReasonCode?: CarrierOverrideReason | null;
+  overrideNote?: string | null;
   note: string | null;
 }
 
@@ -111,6 +168,8 @@ export interface UpdateShipmentRequest {
   trackingNumber?: string | null;
   estimatedDeliveryDate?: string | null;
   shippingFee?: number | null;
+  carrierCost?: number | null;
+  estimatedCarrierCost?: number | null;
   note?: string | null;
 }
 

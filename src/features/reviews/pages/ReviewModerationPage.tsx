@@ -1,18 +1,34 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { queryKeys } from '@/constants/queryKeys';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
+import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
+import { SkeletonTable } from '@/shared/components/feedback/Skeleton';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
-import { useTableFilters } from '@/shared/hooks/useTableFilters';
-import { toast } from '@/shared/stores/uiStore';
-import { SoftDeleteState } from '@/shared/types/api.types';
 import type { RowSelectionState } from '@/shared/components/table/types';
-import { useApproveReview } from '../hooks/useApproveReview';
-import { useReview } from '../hooks/useReview';
-import { usePendingReviews } from '../hooks/usePendingReviews';
-import { ReviewTable } from '../components/ReviewTable';
-import { ReviewDetail } from '../components/ReviewDetail';
-import { RejectModal } from '../components/RejectModal';
+import { useTableFilters } from '@/shared/hooks/useTableFilters';
+import { useAuthStore } from '@/shared/stores/authStore';
+import { toast, useUiStore } from '@/shared/stores/uiStore';
+import { AppError, SoftDeleteState } from '@/shared/types/api.types';
+import { resolveSoftDeleteState } from '@/shared/utils/softDelete';
 import { BulkApproveBar } from '../components/BulkApproveBar';
-import type { Review, ReviewListParams } from '../types/review.types';
+import { ReviewDrawer } from '../components/ReviewDrawer';
+import { ReviewTable } from '../components/ReviewTable';
+import {
+  approveReviewBatch,
+  isReviewConflict,
+  isReviewForbidden,
+  retryableApprovals,
+  type ApprovalResult,
+  type ApprovalTarget,
+} from '../hooks/reviewModerationOutcome';
+import { useModerateReview } from '../hooks/useModerateReview';
+import { usePendingReviews } from '../hooks/usePendingReviews';
+import { getReviewActorKey, useReviewActorKey } from '../hooks/useReviewActorKey';
+import { useReviewModerationPermission } from '../hooks/useReviewModerationPermission';
+import { reviewService } from '../services/reviewService';
+import type { Review, ReviewListParams, UpdateReviewStatusRequest } from '../types/review.types';
 
 const DEFAULT_FILTERS: ReviewListParams = {
   page: 0,
@@ -26,166 +42,229 @@ const DEFAULT_FILTERS: ReviewListParams = {
   deletedState: SoftDeleteState.ACTIVE,
 };
 
-interface BulkProgress {
-  done: number;
-  total: number;
+export function ReviewModerationPage() {
+  const actorId = useReviewActorKey();
+  return <ReviewModerationWorkspace key={actorId} actorId={actorId} />;
 }
 
-export function ReviewModerationPage() {
+function ReviewModerationWorkspace({ actorId }: { actorId?: string }) {
   const [filters, setFilters] = useTableFilters<ReviewListParams>(DEFAULT_FILTERS, {
     numberKeys: ['minRating', 'maxRating'],
   });
-  const [selectedId, setSelectedId] = useState<string | undefined>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigationState: unknown = useLocation().state;
+  const navigate = useNavigate();
+  const reviewId = searchParams.get('reviewId') || undefined;
+  const [rejectId, setRejectId] = useState<string>();
+  const [conflictId, setConflictId] = useState<string>();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [rejectTarget, setRejectTarget] = useState<Review | null>(null);
-  const [bulkProgress, setBulkProgress] = useState<BulkProgress | null>(null);
-  const detailPanelRef = useRef<HTMLDivElement | null>(null);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const [bulkResults, setBulkResults] = useState<ApprovalResult[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const lastReviewId = useRef<string>();
+  const actionInFlight = useRef(false);
+  const activeWrite = useRef(false);
+  const moderationPermission = useReviewModerationPermission();
+  const readGranted = moderationPermission.isSuccess && moderationPermission.data.read;
+  const list = usePendingReviews(filters, readGranted);
+  const listForbidden = isReviewForbidden(list.error);
+  const canRead = readGranted && !listForbidden;
+  const canWrite = canRead && moderationPermission.data?.write === true;
+  const setSidebarOpen = useUiStore((store) => store.setSidebarOpen);
+  const queryClient = useQueryClient();
+  const moderation = useModerateReview();
+  const isModerating = isSubmitting || bulkProgress !== null;
+  const selected = list.isSuccess && canWrite
+    ? list.data.items.filter((item) =>
+        rowSelection[item.id] && item.status === 'PENDING'
+        && resolveSoftDeleteState(item, filters.deletedState) === false,
+      ).map(({ id, productName, customerName }) => ({ id, productName, customerName }))
+    : [];
 
-  const { data, isLoading, isError, refetch } = usePendingReviews(filters);
-
-  const {
-    data: selectedReview,
-    isLoading: detailLoading,
-    isError: detailError,
-    refetch: refetchDetail,
-  } = useReview(selectedId);
-
-  const approveReview = useApproveReview();
-
-  const selectedIds = Object.entries(rowSelection)
-    .filter(([, value]) => value)
-    .map(([id]) => id);
+  useLayoutEffect(() => {
+    activeWrite.current = canWrite;
+    return () => { activeWrite.current = false; };
+  }, [canWrite]);
 
   useEffect(() => {
-    const items = data?.items ?? [];
+    if (!canWrite) setRowSelection({});
+    if (!canRead) {
+      setBulkResults([]);
+      setRejectId(undefined);
+      setConflictId(undefined);
+    }
+  }, [canRead, canWrite]);
 
-    if (items.length === 0) {
-      if (selectedId) {
-        setSelectedId(undefined);
-      }
+  useEffect(() => {
+    if (reviewId) {
+      lastReviewId.current = reviewId;
+      if (window.matchMedia('(max-width: 1023px)').matches) setSidebarOpen(false);
       return;
     }
-
-    const hasSelectedReview = selectedId
-      ? items.some((review) => review.id === selectedId)
-      : false;
-
-    if (!hasSelectedReview) {
-      setSelectedId(items[0].id);
-    }
-  }, [data?.items, selectedId]);
-
-  const handleRowClick = (review: Review) => {
-    setSelectedId(review.id);
-    requestAnimationFrame(() => {
-      detailPanelRef.current?.focus();
+    const closedId = lastReviewId.current;
+    if (!closedId) return;
+    lastReviewId.current = undefined;
+    setRejectId(undefined);
+    setConflictId(undefined);
+    const frame = requestAnimationFrame(() => {
+      const trigger = document.getElementById(`review-row-${closedId}`);
+      // Existing drawer/menu focus restoration owns a still-connected trigger.
+      if (!listRef.current?.contains(document.activeElement)) {
+        (trigger ?? listRef.current)?.focus({ preventScroll: true });
+      }
     });
-  };
+    return () => cancelAnimationFrame(frame);
+  }, [reviewId, setSidebarOpen]);
 
-  const handleReject = (review: Review) => {
-    setRejectTarget(review);
-  };
+  function selectReview(id?: string) {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set('reviewId', id);
+    else next.delete('reviewId');
+    setSearchParams(next, { replace: !id, state: id ? 'review-list' : null });
+  }
 
-  const handleKeyboardApprove = () => {
-    if (!selectedReview || selectedReview.status !== 'PENDING') {
+  function openReview(review: Review, reject = false) {
+    if (!canRead || actionInFlight.current) return;
+    setConflictId(undefined);
+    setRejectId(reject ? review.id : undefined);
+    // Preserve the row menu as opener when actions are invoked from it.
+    if (!listRef.current?.contains(document.activeElement)) {
+      document.getElementById(`review-row-${review.id}`)?.focus({ preventScroll: true });
+    }
+    selectReview(review.id);
+  }
+
+  function closeReview() {
+    setRejectId(undefined);
+    setConflictId(undefined);
+    if (navigationState === 'review-list') navigate(-1);
+    else selectReview();
+  }
+
+  function refreshReviews() {
+    return queryClient.invalidateQueries({ queryKey: queryKeys.reviews.all });
+  }
+
+  function stillAuthorized() {
+    return activeWrite.current && getReviewActorKey(useAuthStore.getState().user) === actorId;
+  }
+
+  async function moderateReview(review: Review, request: UpdateReviewStatusRequest) {
+    if (!canWrite || review.status !== 'PENDING' || review.isDeleted || actionInFlight.current)
       return;
+    actionInFlight.current = true;
+    setIsSubmitting(true);
+    try {
+      await moderation.mutateAsync({ id: review.id, ...request });
+      if (request.status === 'REJECTED') setRejectId(undefined);
+      toast.success(request.status === 'APPROVED' ? 'Đã duyệt đánh giá.' : 'Đã từ chối đánh giá.');
+      await refreshReviews();
+    } catch (error) {
+      if (isReviewConflict(error)) {
+        setRejectId(undefined);
+        setConflictId(review.id);
+        if (reviewId !== review.id) selectReview(review.id);
+        await refreshReviews();
+      } else if (isReviewForbidden(error)) {
+        toast.warning('Bạn không có quyền kiểm duyệt đánh giá này.');
+        await refreshReviews();
+      } else {
+        toast.error('Chưa xác nhận được kết quả kiểm duyệt. Hãy xem lại trạng thái trước khi thử lại.');
+        await refreshReviews();
+      }
+    } finally {
+      actionInFlight.current = false;
+      setIsSubmitting(false);
     }
+  }
 
-    approveReview.mutate(
-      { id: selectedReview.id },
-      { onSuccess: () => toast.success('Review approved.') },
-    );
-  };
+  async function approveSelected(targets: ApprovalTarget[], retry = false) {
+    if (!canWrite || targets.length === 0 || actionInFlight.current) return;
+    actionInFlight.current = true;
+    const total = targets.length;
+    const focusFallback = document.activeElement instanceof HTMLElement
+      && listRef.current?.contains(document.activeElement);
 
-  const handleDetailPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!selectedReview) {
-      return;
-    }
-
-    if (event.key === 'a' || event.key === 'A') {
-      event.preventDefault();
-      handleKeyboardApprove();
-    }
-
-    if ((event.key === 'r' || event.key === 'R') && !rejectTarget) {
-      if (selectedReview.status === 'PENDING') {
-        event.preventDefault();
-        setRejectTarget(selectedReview);
+    setBulkProgress({ done: 0, total });
+    try {
+      const results = await approveReviewBatch({
+        targets,
+        checkCurrent: retry ? (id) => reviewService.getById(id) : undefined,
+        approve: (id) => moderation.mutateAsync({ id, status: 'APPROVED' }),
+        shouldContinue: stillAuthorized,
+        onProgress: (done) => setBulkProgress({ done, total }),
+      });
+      const byId = new Map(results.map((result) => [result.id, result]));
+      if (getReviewActorKey(useAuthStore.getState().user) === actorId) {
+        setBulkResults((previous) => retry
+          ? previous.map((result) => byId.get(result.id) ?? result)
+          : results);
+      }
+      await refreshReviews();
+    } finally {
+      setRowSelection({});
+      setBulkProgress(null);
+      actionInFlight.current = false;
+      if (focusFallback && document.activeElement === document.body) {
+        listRef.current?.focus({ preventScroll: true });
       }
     }
-  };
-
-  const handleBulkApprove = async () => {
-    const ids = [...selectedIds];
-    setBulkProgress({ done: 0, total: ids.length });
-
-    let successCount = 0;
-    for (let i = 0; i < ids.length; i++) {
-      try {
-        await approveReview.mutateAsync({ id: ids[i] });
-        successCount++;
-      } catch {
-        // Keep processing the remaining items. Hook-level toast handles failures.
-      }
-      setBulkProgress({ done: i + 1, total: ids.length });
-    }
-
-    setBulkProgress(null);
-    setRowSelection({});
-    if (successCount > 0) {
-      toast.success(`${successCount} review${successCount > 1 ? 's' : ''} approved.`);
-    }
-  };
+  }
 
   return (
     <AdminLayout>
-      <div className="flex h-full flex-col space-y-4 p-6">
-        <PageHeader
-          title="Review Moderation"
-          description="Approve or reject customer reviews before they appear on the storefront."
-        />
-
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <ReviewTable
-            data={data}
-            isLoading={isLoading}
-            isError={isError}
-            onRetry={() => void refetch()}
-            filters={filters}
-            onFiltersChange={setFilters}
-            rowSelection={rowSelection}
-            onRowSelectionChange={setRowSelection}
-            activeRowId={selectedId}
-            onRowClick={handleRowClick}
-            onReject={handleReject}
+      <div ref={listRef} role="region" aria-label="Kiểm duyệt đánh giá" tabIndex={-1}
+        className="min-w-0 space-y-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+        <PageHeader title="Đánh giá" description="Xem nội dung, kiểm duyệt phản hồi và tệp từ khách hàng." />
+        {moderationPermission.isPending ? (
+          <SkeletonTable rows={8} />
+        ) : !canRead ? (
+          <ErrorCard
+            className="rounded-md border border-line bg-surface"
+            message={moderationPermission.isError
+              ? 'Không thể kiểm tra quyền xem đánh giá.'
+              : 'Bạn không có quyền xem đánh giá.'}
+            onRetry={moderationPermission.isError || listForbidden ? () => void refreshReviews() : undefined}
           />
-
-          <div
-            ref={detailPanelRef}
-            tabIndex={selectedReview ? 0 : -1}
-            onKeyDown={handleDetailPanelKeyDown}
-            className="sticky top-6 min-h-[300px] rounded-lg border border-gray-200 bg-white p-5 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <ReviewDetail
-              review={selectedReview}
-              isLoading={detailLoading}
-              isError={detailError}
-              onRetry={() => void refetchDetail()}
-              onReject={handleReject}
-              recordStatus={selectedReview?.isDeleted}
-            />
-          </div>
-        </div>
+        ) : (
+          <ReviewTable
+            data={list.data} isLoading={list.isLoading} isError={list.isError} onRetry={() => void list.refetch()}
+            filters={filters}
+            onFiltersChange={(updates) => {
+              if (actionInFlight.current) return;
+              setRowSelection({});
+              setFilters(updates);
+            }}
+            rowSelection={rowSelection} onRowSelectionChange={setRowSelection} activeRowId={reviewId}
+            onOpen={openReview} onApprove={(review) => void moderateReview(review, { status: 'APPROVED' })}
+            onReject={(review) => openReview(review, true)}
+            canWrite={canWrite} isModerating={isModerating}
+            batchControls={!reviewId && (
+              <BulkApproveBar selectedCount={selected.length} progress={bulkProgress} results={bulkResults}
+                canRetry={canWrite} onApproveAll={() => void approveSelected(selected)}
+                onClearSelection={() => setRowSelection({})}
+                onRetry={() => void approveSelected(retryableApprovals(bulkResults), true)}
+                onDismiss={() => setBulkResults([])}
+              />
+            )}
+          />
+        )}
       </div>
 
-      <RejectModal review={rejectTarget} onClose={() => setRejectTarget(null)} />
-
-      <BulkApproveBar
-        selectedCount={selectedIds.length}
-        progress={bulkProgress}
-        onApproveAll={() => void handleBulkApprove()}
-        onClearSelection={() => setRowSelection({})}
-      />
+      {reviewId && canRead && (
+        <ReviewDrawer key={reviewId} id={reviewId} onClose={closeReview}
+          canWrite={canWrite} isModerating={isModerating} hasConflict={conflictId === reviewId}
+          isRejecting={rejectId === reviewId}
+          rejectionError={rejectId === reviewId && moderation.variables?.id === reviewId && moderation.error instanceof AppError
+            && moderation.error.fieldErrors?.some(({ field }) => field === 'adminNote')
+            ? 'Lý do từ chối phải từ 10 đến 500 ký tự.'
+            : undefined}
+          onStartReject={() => { moderation.reset(); setRejectId(reviewId); }}
+          onCancelReject={() => setRejectId(undefined)}
+          onModerate={(review, request) => void moderateReview(review, request)}
+        />
+      )}
     </AdminLayout>
   );
 }

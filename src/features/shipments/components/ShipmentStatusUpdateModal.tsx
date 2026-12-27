@@ -11,28 +11,13 @@ import {
   type UpdateStatusFormValues,
 } from '../schemas/updateStatusSchema';
 
-const ALLOWED_TRANSITIONS: Partial<Record<ShipmentStatus, ShipmentStatus[]>> = {
-  PENDING: ['PICKING', 'FAILED'],
-  PICKING: ['IN_TRANSIT', 'FAILED'],
-  IN_TRANSIT: ['OUT_FOR_DELIVERY', 'FAILED', 'RETURNED'],
-  OUT_FOR_DELIVERY: ['DELIVERED', 'FAILED', 'RETURNED'],
-  FAILED: ['IN_TRANSIT', 'RETURNED'],
-};
-
-const STATUS_LABELS: Record<ShipmentStatus, string> = {
-  PENDING: 'Pending',
-  PICKING: 'Picking',
-  IN_TRANSIT: 'In Transit',
-  OUT_FOR_DELIVERY: 'Out for Delivery',
-  DELIVERED: 'Delivered',
-  FAILED: 'Failed',
-  RETURNED: 'Returned',
-};
+import { allowedShipmentTransitions, shipmentStatusLabels } from '../utils/shipmentDisplay';
 
 interface ShipmentStatusUpdateModalProps {
   open: boolean;
   onClose: () => void;
   currentStatus: ShipmentStatus;
+  shipmentCode: string;
   isSubmitting: boolean;
   onSubmit: (values: UpdateStatusFormValues) => void;
 }
@@ -41,18 +26,19 @@ export function ShipmentStatusUpdateModal({
   open,
   onClose,
   currentStatus,
+  shipmentCode,
   isSubmitting,
   onSubmit,
 }: ShipmentStatusUpdateModalProps) {
   const allowedStatuses = useMemo(
-    () => ALLOWED_TRANSITIONS[currentStatus] ?? [],
+    () => allowedShipmentTransitions(currentStatus),
     [currentStatus],
   );
   const statusOptions = useMemo(
     () =>
       allowedStatuses.map((status) => ({
         value: status,
-        label: STATUS_LABELS[status],
+        label: shipmentStatusLabels[status],
       })),
     [allowedStatuses],
   );
@@ -85,52 +71,55 @@ export function ShipmentStatusUpdateModal({
       return;
     }
 
-    void form.handleSubmit(onSubmit)();
+    void form.handleSubmit((values) => {
+      if (allowedStatuses.includes(values.status)) onSubmit(values);
+    })();
   };
 
   return (
     <Modal
       open={open}
       onClose={handleClose}
-      title="Update Shipment Status"
-      description={`Current: ${STATUS_LABELS[currentStatus]}`}
+      title="Cập nhật trạng thái vận đơn"
+      description={`${shipmentCode} · Hiện tại: ${shipmentStatusLabels[currentStatus]}`}
       size="sm"
       closeOnBackdropClick={!isSubmitting}
+      closeDisabled={isSubmitting}
       footer={
         allowedStatuses.length > 0 ? (
           <>
             <Button variant="secondary" size="sm" onClick={handleClose} disabled={isSubmitting}>
-              Cancel
+              Quay lại
             </Button>
             <Button size="sm" isLoading={isSubmitting} onClick={handleSubmit}>
-              Update Status
+              Xác nhận cập nhật
             </Button>
           </>
         ) : (
           <Button variant="secondary" size="sm" onClick={handleClose}>
-            Close
+            Đóng
           </Button>
         )
       }
     >
       {allowedStatuses.length === 0 ? (
         <p className="text-sm text-gray-500">
-          No further transitions are available for this shipment.
+          Vận đơn này không còn trạng thái tiếp theo.
         </p>
       ) : (
         <FormProvider {...form}>
           <div className="space-y-4">
             <FormSelect
               name="status"
-              label="New Status"
+              label="Trạng thái mới"
               required
               options={statusOptions}
               disabled={isSubmitting}
             />
             <FormField
               name="note"
-              label="Note"
-              placeholder="Optional note about this status change..."
+              label="Ghi chú trạng thái"
+              placeholder="Ghi chú về thay đổi (không bắt buộc)"
               multiline
               rows={3}
               disabled={isSubmitting}

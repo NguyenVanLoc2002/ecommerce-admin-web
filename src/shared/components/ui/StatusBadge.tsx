@@ -43,9 +43,11 @@ const paymentStatusMap: Record<PaymentStatus, { label: string; variant: BadgeVar
 };
 
 const orderPaymentStatusMap: Record<OrderPaymentStatus, { label: string; variant: BadgeVariant }> = {
+  NOT_REQUIRED: { label: 'Không cần thanh toán', variant: 'default' },
   PENDING: { label: 'Pending', variant: 'warning' },
   PAID: { label: 'Paid', variant: 'success' },
   FAILED: { label: 'Failed', variant: 'danger' },
+  PARTIALLY_REFUNDED: paymentStatusMap.PARTIALLY_REFUNDED,
   REFUNDED: { label: 'Refunded', variant: 'default' },
   CANCELLED: { label: 'Cancelled', variant: 'danger' },
 };
@@ -63,6 +65,8 @@ const shipmentStatusMap: Record<ShipmentStatus, { label: string; variant: BadgeV
 const invoiceStatusMap: Record<InvoiceStatus, { label: string; variant: BadgeVariant }> = {
   ISSUED: { label: 'Issued', variant: 'info' },
   PAID: { label: 'Paid', variant: 'success' },
+  PARTIALLY_REFUNDED: { label: 'Partially refunded', variant: 'warning' },
+  REFUNDED: { label: 'Refunded', variant: 'danger' },
   VOIDED: { label: 'Voided', variant: 'danger' },
 };
 
@@ -75,7 +79,7 @@ const reviewStatusMap: Record<ReviewStatus, { label: string; variant: BadgeVaria
 const productStatusMap: Record<ProductStatus, { label: string; variant: BadgeVariant }> = {
   DRAFT: { label: 'Draft', variant: 'default' },
   PUBLISHED: { label: 'Published', variant: 'success' },
-  INACTIVE: { label: 'Inactive', variant: 'warning' },
+  ARCHIVED: { label: 'Lưu trữ', variant: 'warning' },
 };
 
 const variantStatusMap: Record<VariantStatus, { label: string; variant: BadgeVariant }> = {
@@ -137,17 +141,17 @@ const auditActionVariantMap: Record<AuditAction, BadgeVariant> = {
 };
 
 type StatusBadgeProps =
-  | { type: 'audit-action'; status: AuditAction | string | null | undefined }
-  | { type: 'order'; status: OrderStatus | string | null | undefined }
-  | { type: 'order-payment'; status: OrderPaymentStatus | string | null | undefined }
-  | { type: 'payment'; status: PaymentStatus | string | null | undefined }
-  | { type: 'shipment'; status: ShipmentStatus | string | null | undefined }
-  | { type: 'invoice'; status: InvoiceStatus | string | null | undefined }
-  | { type: 'review'; status: ReviewStatus | string | null | undefined }
-  | { type: 'product'; status: ProductStatus | string | null | undefined }
-  | { type: 'variant'; status: VariantStatus | string | null | undefined }
-  | { type: 'entity'; status: EntityStatus | string | null | undefined }
-  | { type: 'soft-delete'; status: boolean | 'ACTIVE' | 'DELETED' | string | null | undefined };
+  | { type: 'audit-action'; status: string | null | undefined }
+  | { type: 'order'; status: string | null | undefined }
+  | { type: 'order-payment'; status: string | null | undefined }
+  | { type: 'payment'; status: string | null | undefined }
+  | { type: 'shipment'; status: string | null | undefined }
+  | { type: 'invoice'; status: string | null | undefined }
+  | { type: 'review'; status: string | null | undefined }
+  | { type: 'product'; status: string | null | undefined }
+  | { type: 'variant'; status: string | null | undefined }
+  | { type: 'entity'; status: string | null | undefined }
+  | { type: 'soft-delete'; status: boolean | string | null | undefined };
 
 function fallbackStatus(status: string | null | undefined) {
   return {
@@ -160,7 +164,7 @@ function isAuditAction(status: string): status is AuditAction {
   return Object.prototype.hasOwnProperty.call(auditActionVariantMap, status);
 }
 
-export function StatusBadge(props: StatusBadgeProps) {
+export function StatusBadge(props: StatusBadgeProps & { label?: string }) {
   let resolved: { label: string; variant: BadgeVariant };
 
   switch (props.type) {
@@ -225,5 +229,5 @@ export function StatusBadge(props: StatusBadgeProps) {
     }
   }
 
-  return <Badge variant={resolved.variant} dot>{resolved.label}</Badge>;
+  return <Badge variant={resolved.variant} dot>{props.label ?? resolved.label}</Badge>;
 }

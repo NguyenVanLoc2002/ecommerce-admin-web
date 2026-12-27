@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { inventoryService } from '../services/inventoryService';
 
-const { getMock } = vi.hoisted(() => ({
+const { getMock, postMock } = vi.hoisted(() => ({
   getMock: vi.fn(),
+  postMock: vi.fn(),
 }));
 
 vi.mock('@/shared/lib/axios', () => ({
   apiClient: {
     get: getMock,
+    post: postMock,
   },
 }));
 
@@ -194,5 +196,18 @@ describe('inventoryService.getStock', () => {
         sort: 'updatedAt,desc',
       },
     });
+  });
+});
+
+describe('inventoryService.adjustStock', () => {
+  it('requires a matching movement receipt before treating a keyed write as confirmed', async () => {
+    const body = { variantId: 'variant-1', warehouseId: 'warehouse-1', movementType: 'ADJUST' as const, quantity: 1, expectedVersion: 3 };
+    postMock.mockResolvedValueOnce('<html>not the API</html>');
+    await expect(inventoryService.adjustStock(body, 'same-key')).rejects.toMatchObject({ code: 'STOCK_RESULT_UNCONFIRMED' });
+    postMock.mockResolvedValueOnce({ id: 'movement-1', variantId: body.variantId, warehouseId: 'other-warehouse', movementType: body.movementType });
+    await expect(inventoryService.adjustStock(body, 'same-key')).rejects.toMatchObject({ code: 'STOCK_RESULT_UNCONFIRMED' });
+    postMock.mockResolvedValueOnce({ id: 'movement-1', variantId: body.variantId, warehouseId: body.warehouseId, movementType: body.movementType });
+    await expect(inventoryService.adjustStock(body, 'same-key')).resolves.toMatchObject({ id: 'movement-1' });
+    expect(postMock).toHaveBeenLastCalledWith('/admin/inventories/adjust', body, { headers: { 'Idempotency-Key': 'same-key' } });
   });
 });

@@ -18,13 +18,13 @@ export interface Carrier {
   providerType: CarrierProviderType;
   status: EntityStatus;
   logoUrl: string | null;
+  logoStorageKey?: string | null;
   description: string | null;
-  configEnabled: boolean;
+  configEnabled: boolean | null;
   baseUrl: string | null;
   hasApiKey: boolean;
   hasSecretKey: boolean;
   hasWebhookSecret: boolean;
-  configJson: string | null;
   connectionStatus: string | null;
   lastHealthCheckAt: string | null;
   lastHealthCheckError: string | null;
@@ -45,6 +45,7 @@ export interface CreateCarrierRequest {
   providerType: CarrierProviderType;
   status?: EntityStatus;
   logoUrl?: string | null;
+  logoStorageKey?: string | null;
   description?: string | null;
 }
 
@@ -56,7 +57,6 @@ export interface UpdateCarrierConfigRequest {
   webhookSecret?: string | null;
   baseUrl?: string | null;
   enabled?: boolean;
-  configJson?: string | null;
 }
 
 export interface AhamoveIntegration {
@@ -70,12 +70,7 @@ export interface AhamoveIntegration {
   hasWebhookSecret: boolean;
   phone: string | null;
   brandName: string | null;
-  pickupAddress: string | null;
-  pickupShortAddress: string | null;
-  pickupName: string | null;
-  pickupPhone: string | null;
-  pickupLat: number | null;
-  pickupLng: number | null;
+  pickupWarehouseId: EntityId | null;
   defaultServiceCode: string | null;
   defaultPaymentMethod: string | null;
   connectionStatus: string | null;
@@ -95,12 +90,7 @@ export interface UpdateAhamoveIntegrationRequest {
   enabled?: boolean;
   phone?: string;
   brandName?: string;
-  pickupAddress?: string;
-  pickupShortAddress?: string;
-  pickupName?: string;
-  pickupPhone?: string;
-  pickupLat?: number;
-  pickupLng?: number;
+  pickupWarehouseId?: EntityId;
   defaultServiceCode?: string;
   defaultPaymentMethod?: string;
 }

@@ -13,6 +13,12 @@ export interface Warehouse extends SoftDeletableRecord {
   name: string;
   code: string;
   location: string | null;
+  pickupAddress: string | null;
+  pickupShortAddress: string | null;
+  pickupContactName: string | null;
+  pickupContactPhone: string | null;
+  pickupLat: number | null;
+  pickupLng: number | null;
   status: EntityStatus;
   createdAt: string;
   updatedAt: string;
@@ -26,11 +32,24 @@ export interface CreateWarehouseRequest {
   name: string;
   code: string;
   location?: string;
+  pickupAddress?: string;
+  pickupShortAddress?: string;
+  pickupContactName?: string;
+  pickupContactPhone?: string;
+  pickupLat?: number;
+  pickupLng?: number;
 }
 
 export interface UpdateWarehouseRequest {
   name?: string;
   location?: string;
+  pickupAddress?: string;
+  pickupShortAddress?: string;
+  pickupContactName?: string;
+  pickupContactPhone?: string;
+  pickupLat?: number | null;
+  pickupLng?: number | null;
+  pickupCoordinatesVerified?: true;
   status?: EntityStatus;
 }
 
@@ -45,6 +64,7 @@ export interface InventoryStock {
   variantName: string;
   productId: EntityId;
   productName: string;
+  version?: number;
   onHand: number;
   reserved: number;
   available: number;
@@ -67,8 +87,9 @@ export interface AdjustStockRequest {
   warehouseId: EntityId;
   variantId: EntityId;
   quantity: number;
-  movementType: StockMovementType;
-  note: string;
+  movementType: Extract<StockMovementType, 'ADJUST' | 'IMPORT' | 'EXPORT' | 'RETURN'>;
+  note?: string;
+  expectedVersion?: number;
 }
 
 // ─── Stock Movement ───────────────────────────────────────────────────────────
@@ -81,7 +102,7 @@ export interface StockMovement {
   sku: string;
   variantName: string;
   movementType: string;
-  quantity: number;
+  quantity: number | null;
   note: string | null;
   referenceType: string | null;
   referenceId: EntityId | null;
@@ -106,24 +127,29 @@ export interface StockMovementParams extends PaginationParams {
 export const ReservationStatus = {
   ACTIVE: 'ACTIVE',
   RELEASED: 'RELEASED',
-  FULFILLED: 'FULFILLED',
+  EXPIRED: 'EXPIRED',
   CANCELLED: 'CANCELLED',
 } as const;
 export type ReservationStatus = (typeof ReservationStatus)[keyof typeof ReservationStatus];
 
 export interface Reservation {
   id: EntityId;
-  orderId: EntityId;
-  orderCode: string;
+  orderId: EntityId | null;
+  orderCode: string | null;
   variantId: EntityId;
-  variantSku: string;
-  variantName: string;
-  warehouseId: EntityId;
-  warehouseName: string;
+  variantSku: string | null;
+  variantName: string | null;
+  warehouseId: EntityId | null;
+  warehouseName: string | null;
   quantity: number;
   status: ReservationStatus;
   expiresAt: string | null;
   createdAt: string;
+}
+
+export interface ReservationAccess {
+  global: boolean;
+  warehouseIds: string[];
 }
 
 export interface ReservationParams extends PaginationParams {

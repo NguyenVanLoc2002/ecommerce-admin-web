@@ -5,10 +5,10 @@ import { Button } from '@/shared/components/ui/Button';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 
 const PAGE_SIZE_OPTIONS = [
-  { value: '10', label: '10 / page' },
-  { value: '20', label: '20 / page' },
-  { value: '50', label: '50 / page' },
-  { value: '100', label: '100 / page' },
+  { value: '10', label: '10 / trang' },
+  { value: '20', label: '20 / trang' },
+  { value: '50', label: '50 / trang' },
+  { value: '100', label: '100 / trang' },
 ];
 
 interface PaginationProps {
@@ -32,15 +32,15 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label="Phân trang"
       className={cn(
         'flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between',
         className,
       )}
     >
       <p className="text-sm text-gray-500" aria-live="polite" aria-atomic>
-        Showing <span className="font-medium text-gray-700">{from}-{to}</span> of{' '}
-        <span className="font-medium text-gray-700">{totalItems}</span> results
+        Hiển thị <span className="font-medium text-gray-700">{from}–{to}</span> trên{' '}
+        <span className="font-medium text-gray-700">{totalItems}</span> kết quả
       </p>
 
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
@@ -49,7 +49,7 @@ export function Pagination({
           value={String(size)}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           className="h-8 w-32 text-xs"
-          aria-label="Results per page"
+          aria-label="Số dòng mỗi trang"
         />
 
         <div className="flex flex-wrap items-center gap-1">
@@ -58,7 +58,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 0}
-            aria-label="Previous page"
+            aria-label="Trang trước"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -77,7 +77,7 @@ export function Pagination({
                 key={pageNumber}
                 type="button"
                 onClick={() => onPageChange(pageNumber)}
-                aria-label={`Page ${pageNumber + 1}`}
+                aria-label={`Trang ${pageNumber + 1}`}
                 aria-current={pageNumber === page ? 'page' : undefined}
                 className={cn(
                   'h-8 w-8 rounded text-sm font-medium transition-colors',
@@ -97,7 +97,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages - 1}
-            aria-label="Next page"
+            aria-label="Trang sau"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

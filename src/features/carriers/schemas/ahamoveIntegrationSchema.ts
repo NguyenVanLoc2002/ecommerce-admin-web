@@ -8,13 +8,13 @@ const optionalSecret = z
 const optionalText = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Tối đa ${max} ký tự`)
     .nullish()
     .transform((value) => value?.trim() || null);
 
 const optionalUrl = z
   .string()
-  .max(500, 'Must be at most 500 characters')
+  .max(500, 'Tối đa 500 ký tự')
   .nullish()
   .transform((value) => value?.trim() || null)
   .refine((value) => {
@@ -28,22 +28,7 @@ const optionalUrl = z
     } catch {
       return false;
     }
-  }, 'Base URL must be a valid URL');
-
-const optionalCoordinate = (label: string, min: number, max: number) =>
-  z
-    .string()
-    .nullish()
-    .transform((value) => value?.trim() || null)
-    .refine((value) => value === null || !Number.isNaN(Number(value)), `${label} must be a number`)
-    .refine((value) => {
-      if (value === null) {
-        return true;
-      }
-
-      const numericValue = Number(value);
-      return numericValue >= min && numericValue <= max;
-    }, `${label} must be between ${min} and ${max}`);
+  }, 'Nhập địa chỉ máy chủ hợp lệ');
 
 export const ahamoveIntegrationSchema = z
   .object({
@@ -54,12 +39,7 @@ export const ahamoveIntegrationSchema = z
     enabled: z.boolean(),
     phone: optionalText(50),
     brandName: optionalText(200),
-    pickupAddress: optionalText(500),
-    pickupShortAddress: optionalText(255),
-    pickupName: optionalText(200),
-    pickupPhone: optionalText(50),
-    pickupLat: optionalCoordinate('Pickup latitude', -90, 90),
-    pickupLng: optionalCoordinate('Pickup longitude', -180, 180),
+    pickupWarehouseId: z.string().uuid('Chọn kho lấy hàng hợp lệ').nullish().transform((value) => value ?? null),
     defaultServiceCode: optionalText(100),
     defaultPaymentMethod: optionalText(50),
   })
@@ -68,7 +48,15 @@ export const ahamoveIntegrationSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['baseUrl'],
-        message: 'Base URL is required when config is enabled',
+        message: 'Nhập địa chỉ máy chủ khi bật cấu hình',
+      });
+    }
+
+    if (value.enabled && !value.defaultServiceCode) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['defaultServiceCode'],
+        message: 'Nhập mã dịch vụ mặc định khi bật cấu hình',
       });
     }
   });

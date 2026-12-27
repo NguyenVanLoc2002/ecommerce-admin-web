@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
+import { useNavigate } from 'react-router-dom';
+import { routes } from '@/constants/routes';
+import { queryKeys } from '@/constants/queryKeys';
+import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
+import type { QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { toast } from '@/shared/stores/uiStore';
-import { AppError, SoftDeleteState } from '@/shared/types/api.types';
+import { SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState } from '@/shared/components/table/types';
 import { useCategories } from '../hooks/useCategories';
-import { useCreateCategory } from '../hooks/useCreateCategory';
 import { useUpdateCategory } from '../hooks/useUpdateCategory';
 import { CategoryTable } from '../components/CategoryTable';
-import { CategoryForm } from '../components/CategoryForm';
-import type { Category, CategoryListParams } from '../types/category.types';
-import type { CategoryFormValues } from '../schemas/categorySchema';
+import type { CategoryListParams } from '../types/category.types';
 
 const DEFAULT_FILTERS: CategoryListParams = {
   page: 0,
@@ -27,90 +28,46 @@ const DEFAULT_FILTERS: CategoryListParams = {
 };
 
 export function CategoryListPage() {
+  const access = useCatalogWriteAccess('category');
+  const navigate = useNavigate();
   const [filters, setFilters] = useTableFilters<CategoryListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | undefined>();
-
   const debouncedName = useDebounce(filters.name ?? '', 300);
   const queryParams: CategoryListParams = { ...filters, name: debouncedName || undefined };
-  const parentCategoryQueryParams: CategoryListParams = {
-    page: 0,
-    size: 200,
-    sort: 'name,asc',
-    deletedState: SoftDeleteState.ACTIVE,
-  };
-
   const { data, isLoading, isError, refetch } = useCategories(queryParams);
-  const { data: parentCategoryData } = useCategories(parentCategoryQueryParams);
-  const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
+  const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
+    resource: 'Danh mục',
+    queryKey: queryKeys.categories.list(queryParams),
+    displayedPage: data,
+    isError,
+    page: filters.page,
+    status: filters.status,
+    setPage: (page) => setFilters({ page }),
+  });
 
-  const isSubmitting = createCategory.isPending || updateCategory.isPending;
-
-  const openForm = (category?: Category) => {
-    setEditingCategory(category);
-    setFormOpen(true);
-  };
-
-  const closeForm = () => {
-    setFormOpen(false);
-    setEditingCategory(undefined);
-  };
+  async function saveQuickEdit(id: string, change: QuickEditChange) {
+    const saved = await updateCategory.mutateAsync({ id, body: change });
+    onSaved(saved, change.sortOrder !== undefined);
+  }
 
   const handleSortChange = (newSort: SortState) => {
     setFilters({ sort: buildSortParam(newSort), page: 0 });
   };
 
-  const handleSubmit = async (values: CategoryFormValues) => {
-    const payload = {
-      parentId: values.parentId,
-      name: values.name,
-      slug: values.slug,
-      description: values.description,
-      imageUrl: values.imageUrl,
-      sortOrder: values.sortOrder,
-    };
-
-    try {
-      if (editingCategory) {
-        await updateCategory.mutateAsync({
-          id: editingCategory.id,
-          body: {
-            ...payload,
-            ...(values.status ? { status: values.status } : {}),
-          },
-        });
-        toast.success('Category saved.');
-      } else {
-        await createCategory.mutateAsync(payload);
-        toast.success('Category created.');
-      }
-      closeForm();
-    } catch (err) {
-      if (err instanceof AppError) {
-        if (err.code === 'CONFLICT') {
-          toast.error('A category with this name or slug already exists.');
-        } else if (err.fieldErrors?.length) {
-          throw err;
-        } else {
-          toast.error(err.message || 'Failed to save category. Please try again.');
-        }
-      } else {
-        toast.error('Failed to save category. Please try again.');
-      }
-    }
-  };
-
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <PageHeader
-          title="Categories"
-          description="Group products so customers can browse and filter."
-        />
-
+      <div className="min-w-0 space-y-5">
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách danh mục">
+          <PageHeader title="Danh mục" description="Quản lý cây danh mục sản phẩm." />
+        </div>
+        {!access.isLoading && !access.canWrite && (
+          <p role="status" className="text-sm text-muted">
+            {access.isError ? 'Chưa xác minh được quyền chỉnh sửa.' : 'Bạn chỉ có quyền xem.'}
+          </p>
+        )}
         <CategoryTable
+          canWrite={access.canWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}
@@ -119,19 +76,13 @@ export function CategoryListPage() {
           onFiltersChange={setFilters}
           sort={sort}
           onSortChange={handleSortChange}
-          onEdit={openForm}
-          onCreateNew={() => openForm()}
+          onEdit={(category) => navigate(routes.categories.edit(category.id))}
+          onQuickSave={saveQuickEdit}
+          onQuickConflictDismiss={(id) => void refetch().then(() => onListRefreshed(id))}
+          onQuickRead={updateCategory.readCurrent}
+          onCreateNew={() => navigate(routes.categories.create)}
         />
       </div>
-
-      <CategoryForm
-        open={formOpen}
-        onClose={closeForm}
-        category={editingCategory}
-        categories={parentCategoryData?.items ?? []}
-        isSubmitting={isSubmitting}
-        onSubmit={(values) => void handleSubmit(values)}
-      />
     </AdminLayout>
   );
 }

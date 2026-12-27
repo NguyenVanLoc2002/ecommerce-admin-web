@@ -1,10 +1,16 @@
-const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+import { DISPLAY_LOCALE, DISPLAY_TIME_ZONE, MISSING_VALUE } from './displayFormat';
+
+type DisplayDate = string | Date | null | undefined;
+
+const DATE_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
 });
 
-const DATETIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+const DATETIME_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -12,7 +18,8 @@ const DATETIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   minute: '2-digit',
 });
 
-const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+  timeZone: DISPLAY_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
@@ -21,23 +28,43 @@ const DATETIME_SECONDS_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   second: '2-digit',
 });
 
-const RELATIVE_FORMATTER = new Intl.RelativeTimeFormat('vi-VN', { numeric: 'auto' });
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const UTC_LOCAL_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?$/;
 
-export function formatDate(date: string | Date): string {
-  return DATE_FORMATTER.format(new Date(date));
+const RELATIVE_FORMATTER = new Intl.RelativeTimeFormat(DISPLAY_LOCALE, { numeric: 'auto' });
+
+function parseDisplayDate(value: NonNullable<DisplayDate>): Date {
+  // The Backend serializes UTC LocalDateTime without a zone and Instant with a zone.
+  return new Date(typeof value === 'string' && UTC_LOCAL_TIMESTAMP.test(value) ? `${value}Z` : value);
 }
 
-export function formatDateTime(date: string | Date): string {
-  return DATETIME_FORMATTER.format(new Date(date));
+function formatDisplayDate(date: DisplayDate, formatter: Intl.DateTimeFormat): string {
+  if (date == null) return MISSING_VALUE;
+  const value = parseDisplayDate(date);
+  if (Number.isNaN(value.getTime())) return MISSING_VALUE;
+  if (typeof date === 'string' && DATE_ONLY.test(date)) {
+    return value.toISOString().startsWith(date) ? DATE_FORMATTER.format(value) : MISSING_VALUE;
+  }
+  return formatter.format(value);
 }
 
-export function formatDateTimeSeconds(date: string | Date): string {
-  return DATETIME_SECONDS_FORMATTER.format(new Date(date));
+export function formatDate(date: DisplayDate): string {
+  return formatDisplayDate(date, DATE_FORMATTER);
 }
 
-export function formatRelativeTime(date: string | Date): string {
+export function formatDateTime(date: DisplayDate): string {
+  return formatDisplayDate(date, DATETIME_FORMATTER);
+}
+
+export function formatDateTimeSeconds(date: DisplayDate): string {
+  return formatDisplayDate(date, DATETIME_SECONDS_FORMATTER);
+}
+
+export function formatRelativeTime(date: DisplayDate): string {
+  if (date == null) return MISSING_VALUE;
   const now = Date.now();
-  const target = new Date(date).getTime();
+  const target = parseDisplayDate(date).getTime();
+  if (Number.isNaN(target)) return MISSING_VALUE;
   const diffMs = target - now;
   const diffSeconds = Math.round(diffMs / 1000);
   const diffMinutes = Math.round(diffSeconds / 60);

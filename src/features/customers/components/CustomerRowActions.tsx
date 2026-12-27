@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Eye, Lock, MoreHorizontal, Pencil, PowerOff, ShieldCheck, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Eye, LoaderCircle, Lock, MoreHorizontal, Pencil, PowerOff, ShieldCheck, Trash2 } from 'lucide-react';
+import { routes } from '@/constants/routes';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
@@ -8,194 +10,178 @@ import { AppError } from '@/shared/types/api.types';
 import { useDeleteCustomer } from '../hooks/useDeleteCustomer';
 import { useUpdateCustomerStatus } from '../hooks/useUpdateCustomerStatus';
 import type { AdminCustomer, CustomerStatus } from '../types/customer.types';
+import { customerName } from './customerDisplay';
+import { customerStatusLabels } from './customerDisplay';
 
 interface CustomerRowActionsProps {
   customer: AdminCustomer;
-  onView: (customer: AdminCustomer) => void;
+  canWrite: boolean;
+  recheckWrite: () => Promise<boolean>;
+  listSearch: string;
+  placement?: 'row' | 'detail';
   onEdit: (customer: AdminCustomer) => void;
+  onStatusSaved: (customer: AdminCustomer) => void;
+  onStatusConflict: (id: string) => void;
 }
 
+const itemClass = 'flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50';
+
 export function CustomerRowActions({
-  customer,
-  onView,
-  onEdit,
+  customer, canWrite, recheckWrite, listSearch, placement = 'row', onEdit, onStatusSaved, onStatusConflict,
 }: CustomerRowActionsProps) {
   const { confirm } = useConfirmDialog();
   const deleteCustomer = useDeleteCustomer();
   const updateStatus = useUpdateCustomerStatus();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [busyStage, setBusyStage] = useState<'saving' | 'refreshing'>();
+  const held = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [menuOpen]);
-
-  const isMutating = deleteCustomer.isPending || updateStatus.isPending;
   const isDeleted = customer.isDeleted === true;
+  const canMutate = canWrite && !busyStage && !isDeleted;
+  const statusDisabled = !canMutate || !customer.writeVersion;
+  const statusTitle = customer.writeVersion ? undefined : 'Cần tải phiên bản trạng thái hiện tại';
+  const name = customerName(customer);
+
+  function closeMenu() {
+    buttonRef.current?.focus({ preventScroll: true });
+    setMenuOpen(false);
+  }
 
   const handleStatusChange = async (next: CustomerStatus, label: string) => {
-    setMenuOpen(false);
-
-    if (customer.status === next) {
-      return;
-    }
-
-    const ok = await confirm({
-      title: `${label} customer?`,
-      description:
-        next === 'ACTIVE'
-          ? 'The customer will be able to sign in and shop again.'
-          : 'The customer will not be able to sign in until the status is changed back.',
-      confirmLabel: label,
-      variant: next === 'ACTIVE' ? 'default' : 'destructive',
-    });
-
-    if (!ok) {
-      return;
-    }
+    const { writeVersion } = customer;
+    if (!canMutate || held.current || !writeVersion || customer.status === next) return;
+    held.current = true;
+    closeMenu();
 
     try {
-      await updateStatus.mutateAsync({ id: customer.id, body: { status: next } });
-      toast.success(`Customer ${label.toLowerCase()}d.`);
-    } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(error.message || `Failed to ${label.toLowerCase()} customer.`);
-      } else {
-        toast.error(`Failed to ${label.toLowerCase()} customer.`);
+      const ok = await confirm({
+        title: `${label} tài khoản?`,
+        description: [
+          `${name} (${customer.email}).`,
+          `${customerStatusLabels[customer.status]} → ${customerStatusLabels[next]}.`,
+          next === 'ACTIVE'
+            ? 'Khách hàng có thể đăng nhập và mua sắm trở lại.'
+            : 'Khách hàng không thể đăng nhập cho đến khi được kích hoạt lại.',
+        ].join(' '),
+        confirmLabel: label,
+        variant: next === 'ACTIVE' ? 'default' : 'destructive',
+      });
+      if (!ok) return;
+      setBusyStage('saving');
+      if (!await recheckWrite()) {
+        toast.error('Không xác minh được quyền thay đổi trạng thái khách hàng.');
+        return;
       }
+      const saved = await updateStatus.mutateAsync({
+        id: customer.id, body: { status: next, writeVersion },
+      });
+      onStatusSaved(saved);
+      if (placement === 'detail') toast.success(`Trạng thái tài khoản: ${customerStatusLabels[saved.status]}.`);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION') {
+        setBusyStage('refreshing');
+        try {
+          const current = await updateStatus.reloadCustomer(customer.id);
+          toast.warning(`Trạng thái trên hệ thống đã đổi thành “${customerStatusLabels[current.status]}”. Kiểm tra trước khi thao tác lại.`);
+        } catch {
+          toast.error('Hồ sơ đã thay đổi. Tải lại dữ liệu trước khi thử lại.');
+        } finally {
+          onStatusConflict(customer.id);
+        }
+      } else if (error instanceof AppError && error.code === 'FORBIDDEN') {
+        toast.error('Bạn không có quyền thay đổi trạng thái khách hàng.');
+      } else {
+        toast.error('Không lưu được trạng thái khách hàng.');
+      }
+    } finally {
+      held.current = false;
+      setBusyStage(undefined);
     }
   };
 
   const handleDelete = async () => {
-    setMenuOpen(false);
-
-    const ok = await confirm({
-      title: 'Soft delete customer?',
-      description:
-        'The customer profile and linked account will be soft-deleted. They will no longer be able to sign in. Historical orders and reviews are preserved.',
-      confirmLabel: 'Delete customer',
-      variant: 'destructive',
-    });
-
-    if (!ok) {
-      return;
-    }
-
+    if (!canMutate || held.current) return;
+    held.current = true;
+    closeMenu();
     try {
-      await deleteCustomer.mutateAsync(customer.id);
-      toast.success('Customer deleted.');
-    } catch (error) {
-      if (error instanceof AppError) {
-        switch (error.code) {
-          case 'CUSTOMER_NOT_FOUND':
-            toast.error('Customer not found.');
-            break;
-          case 'FORBIDDEN':
-            toast.error(error.message || 'You cannot delete this customer.');
-            break;
-          default:
-            toast.error(error.message || 'Failed to delete customer.');
-        }
-      } else {
-        toast.error('Failed to delete customer.');
+      const ok = await confirm({
+        title: 'Xóa mềm hồ sơ khách hàng?',
+        description: `${name} (${customer.email}) sẽ không còn đăng nhập được. Đơn hàng và đánh giá cũ vẫn được giữ nguyên.`,
+        confirmLabel: 'Xóa mềm',
+        variant: 'destructive',
+      });
+      if (!ok) return;
+      setBusyStage('saving');
+      if (!await recheckWrite()) {
+        toast.error('Không xác minh được quyền xóa khách hàng.');
+        return;
       }
+      await deleteCustomer.mutateAsync(customer.id);
+      toast.success('Đã xóa mềm hồ sơ khách hàng.');
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'FORBIDDEN') {
+        toast.error('Bạn không có quyền xóa hồ sơ này.');
+      } else if (error instanceof AppError && error.code === 'CUSTOMER_NOT_FOUND') {
+        toast.error('Không tìm thấy hồ sơ khách hàng.');
+      } else {
+        toast.error('Không xóa được hồ sơ khách hàng.');
+      }
+    } finally {
+      held.current = false;
+      setBusyStage(undefined);
     }
   };
 
   return (
-    <div className="relative flex justify-end" onClick={(event) => event.stopPropagation()}>
-      <Button
-        ref={buttonRef}
-        variant="ghost"
-        size="icon-sm"
+    <div className="relative flex items-center justify-end" onClick={(event) => event.stopPropagation()}>
+      {busyStage && <span className="sr-only" role="status">{busyStage === 'refreshing' ? 'Đang tải trạng thái hiện tại…' : 'Đang lưu…'}</span>}
+      <Button ref={buttonRef} variant="ghost" size="icon-sm" type="button"
         onClick={() => setMenuOpen((value) => !value)}
-        aria-label="Row actions"
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-      >
-        <MoreHorizontal className="h-4 w-4" />
+        aria-label="Thao tác khách hàng" aria-haspopup="menu" aria-expanded={menuOpen}>
+        {busyStage ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <MoreHorizontal className="size-4" aria-hidden />}
       </Button>
-
-      <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)}>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-          onClick={() => {
-            setMenuOpen(false);
-            onView(customer);
-          }}
-        >
-          <Eye className="h-4 w-4 text-gray-400" />
-          View details
-        </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={() => {
-            setMenuOpen(false);
-            onEdit(customer);
-          }}
-          disabled={isDeleted}
-        >
-          <Pencil className="h-4 w-4 text-gray-400" />
-          Edit profile
-        </button>
-        <div className="my-1 border-t border-gray-100" />
-        {customer.status !== 'ACTIVE' && (
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => void handleStatusChange('ACTIVE', 'Activate')}
-            disabled={isMutating || isDeleted}
-          >
-            <ShieldCheck className="h-4 w-4 text-success-500" />
-            Activate
+      <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={closeMenu} width={210}>
+        {placement === 'row' && (
+          <Link to={routes.customers.detail(customer.id)}
+            state={{ customerListSearch: listSearch }} className={itemClass} onClick={() => setMenuOpen(false)}>
+            <Eye className="size-4 text-gray-500" aria-hidden />
+            Xem chi tiết
+          </Link>
+        )}
+        {placement === 'row' && canWrite && !isDeleted && (
+          <button type="button" className={itemClass} disabled={!!busyStage}
+            onClick={() => { closeMenu(); onEdit(customer); }}>
+            <Pencil className="size-4 text-gray-500" aria-hidden /> Sửa hồ sơ
           </button>
         )}
-        {customer.status !== 'INACTIVE' && (
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => void handleStatusChange('INACTIVE', 'Deactivate')}
-            disabled={isMutating || isDeleted}
-          >
-            <PowerOff className="h-4 w-4 text-warning-500" />
-            Deactivate
+        {placement === 'row' && canWrite && !isDeleted && <div className="my-1 border-t border-line" />}
+        {canWrite && !isDeleted && customer.status !== 'ACTIVE' && (
+          <button type="button" className={itemClass} disabled={statusDisabled} title={statusTitle}
+            onClick={() => void handleStatusChange('ACTIVE', customer.status === 'LOCKED' ? 'Mở khóa' : 'Kích hoạt')}>
+            <ShieldCheck className="size-4 text-success-600" aria-hidden />
+            {customer.status === 'LOCKED' ? 'Mở khóa' : 'Kích hoạt'}
           </button>
         )}
-        {customer.status !== 'LOCKED' && (
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={() => void handleStatusChange('LOCKED', 'Lock')}
-            disabled={isMutating || isDeleted}
-          >
-            <Lock className="h-4 w-4 text-danger-500" />
-            Lock
+        {canWrite && !isDeleted && customer.status !== 'INACTIVE' && (
+          <button type="button" className={itemClass} disabled={statusDisabled} title={statusTitle}
+            onClick={() => void handleStatusChange('INACTIVE', 'Ngừng hoạt động')}>
+            <PowerOff className="size-4 text-warning-600" aria-hidden /> Ngừng hoạt động
           </button>
         )}
-        <div className="my-1 border-t border-gray-100" />
-        <button
-          type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger-600 hover:bg-danger-50 disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={() => void handleDelete()}
-          disabled={isMutating || isDeleted}
-          title={isDeleted ? 'Customer is already deleted' : 'Soft delete customer'}
-        >
-          <Trash2 className="h-4 w-4" />
-          Delete
-        </button>
+        {canWrite && !isDeleted && customer.status !== 'LOCKED' && (
+          <button type="button" className={itemClass} disabled={statusDisabled} title={statusTitle}
+            onClick={() => void handleStatusChange('LOCKED', 'Khóa')}>
+            <Lock className="size-4 text-danger-600" aria-hidden /> Khóa
+          </button>
+        )}
+        {canWrite && !isDeleted && <div className="my-1 border-t border-line" />}
+        {canWrite && !isDeleted && (
+          <button type="button" className={`${itemClass} !text-danger-700 hover:!bg-danger-50`} disabled={!canMutate}
+            onClick={() => void handleDelete()}>
+            <Trash2 className="size-4" aria-hidden /> Xóa mềm
+          </button>
+        )}
       </DropdownMenu>
     </div>
   );

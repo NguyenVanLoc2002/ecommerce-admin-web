@@ -1,7 +1,9 @@
 import { ArrowLeft, FileText } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
+import { TaxInvoiceDocuments } from '../components/TaxInvoiceDocuments';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
 import { ErrorCard } from '@/shared/components/feedback/ErrorCard';
 import { SkeletonDetail } from '@/shared/components/feedback/Skeleton';
@@ -13,20 +15,26 @@ import { CopyValueButton } from '@/shared/components/ui/CopyValueButton';
 import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import {
-  getPhase3AdminErrorMessage,
+  getWave3AdminErrorMessage,
   isConcurrencyErrorCode,
 } from '@/shared/utils/adminPhase3Errors';
-import { InvoiceStatusUpdateModal } from '../components/InvoiceStatusUpdateModal';
+import { VoidInvoiceModal } from '../components/VoidInvoiceModal';
 import { InvoiceView } from '../components/InvoiceView';
 import { useInvoice } from '../hooks/useInvoice';
 import { useUpdateInvoiceStatus } from '../hooks/useUpdateInvoiceStatus';
-import type { UpdateInvoiceStatusFormValues } from '../schemas/updateInvoiceStatusSchema';
 
 export function InvoicePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const invoiceId = id ?? '';
+  const { data: permission } = useStaffSessionPermissions();
+  const allows = (code: string) => permission?.active === true && permission.permissions.some((grant) => grant.code === code && grant.allowed);
+  const canViewTax = allows('invoice.tax.read');
+  const canWriteTax = allows('invoice.tax.write');
+  const canWrite = allows('invoice.write');
+  const mutationLock = useRef(false);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [uncertainInvoiceId, setUncertainInvoiceId] = useState<string>();
 
   const { data: invoice, isLoading, isError, error, refetch } = useInvoice(invoiceId);
   const updateInvoiceStatus = useUpdateInvoiceStatus(invoiceId);
@@ -34,28 +42,34 @@ export function InvoicePage() {
 
   useBreadcrumbLabel(
     routes.invoices.detail(invoiceId),
-    isLoading ? 'Loading...' : (invoice?.invoiceCode ?? 'Not found'),
+    isLoading ? 'Đang tải…' : (invoice?.invoiceCode ?? 'Không tìm thấy'),
   );
 
-  const handleStatusUpdate = async (values: UpdateInvoiceStatusFormValues) => {
-    if (updateInvoiceStatus.isPending) {
+  const handleStatusUpdate = async (note: string) => {
+    if (!canWrite || invoice?.status !== 'ISSUED' || uncertainInvoiceId === invoiceId || updateInvoiceStatus.isPending || mutationLock.current) {
       return;
     }
 
+    mutationLock.current = true;
     try {
-      await updateInvoiceStatus.mutateAsync(values);
-      toast.success('Invoice status updated.');
+      await updateInvoiceStatus.mutateAsync({ status: 'VOIDED', notes: note });
+      toast.success('Đã vô hiệu hóa đơn.');
       setStatusModalOpen(false);
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to update invoice.'));
+        toast.error(getWave3AdminErrorMessage(error, 'Không thể hủy hiệu lực hóa đơn.'));
 
         if (error.code === 'INVOICE_STATUS_INVALID' || isConcurrencyErrorCode(error.code)) {
           void refetch();
         }
       } else {
-        toast.error('Failed to update invoice. Please try again.');
+        setUncertainInvoiceId(invoiceId);
+        setStatusModalOpen(false);
+        void refetch();
+        toast.warning('Chưa xác nhận được kết quả. Kiểm tra lại trạng thái hóa đơn trước khi thao tác lại.');
       }
+    } finally {
+      mutationLock.current = false;
     }
   };
 
@@ -75,10 +89,10 @@ export function InvoicePage() {
         <div className="p-6">
           <EmptyState
             icon={<FileText className="h-10 w-10" />}
-            title="Invoice not found"
-            message="This invoice does not exist or has been removed."
+            title="Không tìm thấy hóa đơn"
+            message="Hóa đơn không tồn tại hoặc không còn khả dụng."
             action={{
-              label: 'Back to Invoices',
+              label: 'Về danh sách hóa đơn',
               onClick: () => navigate(routes.invoices.list),
             }}
           />
@@ -103,10 +117,10 @@ export function InvoicePage() {
         <div className="p-6">
           <EmptyState
             icon={<FileText className="h-10 w-10" />}
-            title="Invoice not found"
-            message="This invoice does not exist or has been removed."
+            title="Không tìm thấy hóa đơn"
+            message="Hóa đơn không tồn tại hoặc không còn khả dụng."
             action={{
-              label: 'Back to Invoices',
+              label: 'Về danh sách hóa đơn',
               onClick: () => navigate(routes.invoices.list),
             }}
           />
@@ -123,7 +137,7 @@ export function InvoicePage() {
             variant="ghost"
             size="icon-sm"
             onClick={() => navigate(routes.invoices.list)}
-            aria-label="Back to invoices"
+            aria-label="Về danh sách hóa đơn"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -131,38 +145,41 @@ export function InvoicePage() {
             title={invoice.invoiceCode}
             description={
               invoice.customerName
-                ? `${invoice.customerName} - Order #${invoice.orderCode}`
-                : `Order #${invoice.orderCode}`
+                ? `${invoice.customerName} · Đơn #${invoice.orderCode}`
+                : `Đơn #${invoice.orderCode}`
             }
             actions={
               <>
-                <CopyValueButton value={invoice.id} label="Copy ID" />
-                <Button
-                  size="sm"
-                  disabled={updateInvoiceStatus.isPending}
-                  onClick={() => setStatusModalOpen(true)}
-                >
-                  Update Status
-                </Button>
+                <CopyValueButton value={invoice.id} label="Sao chép ID hóa đơn" />
               </>
             }
           />
         </div>
 
+        {uncertainInvoiceId === invoiceId && invoice.status === 'ISSUED' && (
+          <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm">
+            <p role="status">Chưa rõ kết quả yêu cầu vô hiệu hóa. Đối chiếu trạng thái hiện tại trước khi thử lại.</p>
+            <Button type="button" variant="link" onClick={() => {
+              void refetch().then((result) => { if (result.isSuccess) setUncertainInvoiceId(undefined); });
+            }}>Tải lại để đối chiếu</Button>
+          </div>
+        )}
         <InvoiceView
           invoice={invoice}
+          canVoid={canWrite && uncertainInvoiceId !== invoiceId}
+          canReadOrder={allows('order.read')}
+          taxDocuments={canViewTax ? <TaxInvoiceDocuments invoiceId={invoiceId} canWrite={canWriteTax} /> : null}
           isUpdatingStatus={updateInvoiceStatus.isPending}
           onUpdateStatus={() => setStatusModalOpen(true)}
         />
       </div>
 
-      <InvoiceStatusUpdateModal
-        open={statusModalOpen}
+      <VoidInvoiceModal
+        open={canWrite && invoice.status === 'ISSUED' && statusModalOpen}
+        invoiceCode={invoice.invoiceCode}
         onClose={() => setStatusModalOpen(false)}
-        currentStatus={invoice.status}
-        currentNotes={invoice.notes}
         isSubmitting={updateInvoiceStatus.isPending}
-        onSubmit={(values) => void handleStatusUpdate(values)}
+        onSubmit={(note) => void handleStatusUpdate(note)}
       />
     </AdminLayout>
   );

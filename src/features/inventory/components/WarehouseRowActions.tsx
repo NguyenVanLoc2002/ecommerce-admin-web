@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import { usePermission } from '@/constants/permissions';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
@@ -15,34 +14,29 @@ interface WarehouseRowActionsProps {
 }
 
 export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsProps) {
-  const canWrite = usePermission('warehouses', 'write');
   const { confirm } = useConfirmDialog();
   const deleteWarehouse = useDeleteWarehouse();
   const [menuOpen, setMenuOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  if (!canWrite) {
-    return null;
-  }
-
   const handleDelete = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Delete warehouse?',
-      description: `"${warehouse.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      title: 'Xóa kho?',
+      description: `"${warehouse.name}" sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang hoạt động.`,
+      confirmLabel: 'Xóa kho',
       variant: 'destructive',
     });
     if (!ok) return;
 
     try {
       await deleteWarehouse.mutateAsync(warehouse.id);
-      toast.success('Warehouse deleted successfully.');
+      toast.success('Đã xóa kho.');
     } catch (err) {
       if (err instanceof AppError) {
         toast.error(err.message);
       } else {
-        toast.error('Failed to delete warehouse. Please try again.');
+        toast.error('Không thể xóa kho. Vui lòng thử lại.');
       }
     }
   };
@@ -54,7 +48,7 @@ export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsPr
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((v) => !v)}
-        aria-label="Row actions"
+        aria-label={`Thao tác kho ${warehouse.name}`}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
@@ -71,7 +65,7 @@ export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsPr
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -80,7 +74,7 @@ export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsPr
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa kho
         </button>
       </DropdownMenu>
     </div>

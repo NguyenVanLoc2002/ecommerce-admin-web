@@ -2,137 +2,72 @@ import { useState } from 'react';
 import { Drawer } from '@/shared/components/ui/Drawer';
 import { Button } from '@/shared/components/ui/Button';
 import { Select } from '@/shared/components/ui/Select';
-import { SoftDeleteFilter } from '@/shared/components/ui/SoftDeleteFilter';
 import { Input } from '@/shared/components/ui/Input';
-import type { PromotionListParams } from '../types/promotion.types';
 import { SoftDeleteState } from '@/shared/types/api.types';
+import { ACTIVE_OPTIONS, SCOPE_LABELS } from '../lib/promotionPresentation';
+import type { PromotionListParams } from '../types/promotion.types';
 
-const SCOPE_OPTIONS = [
-  { value: '', label: 'All scopes' },
-  { value: 'ORDER', label: 'Order' },
-  { value: 'CATEGORY', label: 'Category' },
-  { value: 'BRAND', label: 'Brand' },
-  { value: 'PRODUCT', label: 'Product' },
-  { value: 'SHIPPING', label: 'Shipping' },
-];
-
-const ACTIVE_OPTIONS = [
-  { value: '', label: 'All statuses' },
-  { value: 'true', label: 'Active' },
-  { value: 'false', label: 'Inactive' },
+const scopeOptions = [{ value: '', label: 'Tất cả' }, ...Object.entries(SCOPE_LABELS).map(([value, label]) => ({ value, label }))];
+const recordOptions = [
+  { value: SoftDeleteState.ACTIVE, label: 'Chưa xóa' },
+  { value: SoftDeleteState.DELETED, label: 'Đã xóa' },
+  { value: SoftDeleteState.ALL, label: 'Tất cả' },
 ];
 
 interface PromotionFiltersDrawerProps {
-  open: boolean;
   onClose: () => void;
   filters: PromotionListParams;
   onApply: (updates: Partial<PromotionListParams>) => void;
   onReset: () => void;
 }
 
-export function PromotionFiltersDrawer({
-  open,
-  onClose,
-  filters,
-  onApply,
-  onReset,
-}: PromotionFiltersDrawerProps) {
-  const [local, setLocal] = useState<Partial<PromotionListParams>>({});
-
-  const merged = { ...filters, ...local };
-
-  const handleApply = () => {
-    onApply(local);
-    setLocal({});
-    onClose();
-  };
-
-  const handleReset = () => {
-    setLocal({});
-    onReset();
-    onClose();
-  };
-
-  const set = (updates: Partial<PromotionListParams>) =>
-    setLocal((prev) => ({ ...prev, ...updates }));
-
-  const activeValue =
-    merged.active === undefined ? '' : merged.active === true ? 'true' : 'false';
+export function PromotionFiltersDrawer({ onClose, filters, onApply, onReset }: PromotionFiltersDrawerProps) {
+  const [local, setLocal] = useState<PromotionListParams>(filters);
+  const set = (updates: Partial<PromotionListParams>) => setLocal((prior) => ({ ...prior, ...updates }));
+  const rangeError = Boolean(local.dateFrom && local.dateTo && local.dateFrom > local.dateTo);
+  const active = local.active === undefined ? '' : String(local.active);
 
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      title="Filter Promotions"
-      size="sm"
+    <Drawer open onClose={onClose} title="Bộ lọc khuyến mãi" size="sm"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
-          </Button>
-          <Button size="sm" onClick={handleApply}>
-            Apply filters
-          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => { onReset(); onClose(); }}>Đặt lại</Button>
+          <Button type="submit" form="promotion-filter-form" size="sm" disabled={rangeError}>Áp dụng</Button>
         </>
-      }
-    >
-      <div className="space-y-5">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Name</label>
-          <Input
-            placeholder="Search by name…"
-            value={merged.name ?? ''}
-            onChange={(e) => set({ name: e.target.value || undefined })}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Scope</label>
-          <Select
-            options={SCOPE_OPTIONS}
-            value={merged.scope ?? ''}
-            onChange={(e) => set({ scope: e.target.value || undefined })}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Status</label>
-          <Select
-            options={ACTIVE_OPTIONS}
-            value={activeValue}
-            onChange={(e) => {
-              const val = e.target.value;
-              set({ active: val === '' ? undefined : val === 'true' });
-            }}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Start date from</label>
-          <Input
-            type="date"
-            value={merged.dateFrom ?? ''}
-            onChange={(e) => set({ dateFrom: e.target.value || undefined })}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Start date to</label>
-          <Input
-            type="date"
-            value={merged.dateTo ?? ''}
-            onChange={(e) => set({ dateTo: e.target.value || undefined })}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Record Status</label>
-          <SoftDeleteFilter
-            value={merged.deletedState ?? SoftDeleteState.ACTIVE}
-            onChange={(deletedState) => set({ deletedState })}
-          />
-        </div>
-      </div>
+      }>
+      <form id="promotion-filter-form" className="space-y-4 text-sm" onSubmit={(event) => {
+        event.preventDefault();
+        if (!rangeError) {
+          onApply({ ...local, name: local.name?.trim() || undefined });
+          onClose();
+        }
+      }}>
+        <label className="block space-y-1"><span className="font-medium">Tên khuyến mãi</span>
+          <Input placeholder="Tìm tên khuyến mãi" value={local.name ?? ''} onChange={(event) => set({ name: event.target.value || undefined })} />
+        </label>
+        <label className="block space-y-1"><span className="font-medium">Phạm vi</span>
+          <Select options={scopeOptions} value={local.scope ?? ''} onChange={(event) => set({ scope: event.target.value || undefined })} />
+        </label>
+        <label className="block space-y-1"><span className="font-medium">Bật/tắt</span>
+          <Select options={ACTIVE_OPTIONS} value={active}
+            onChange={(event) => set({ active: event.target.value ? event.target.value === 'true' : undefined })} />
+        </label>
+        <fieldset className="space-y-3">
+          <legend className="font-medium">Thời gian hiệu lực (theo ngày máy chủ)</legend>
+          <label className="block space-y-1"><span>Bắt đầu từ ngày</span>
+            <Input type="date" value={local.dateFrom ?? ''} onChange={(event) => set({ dateFrom: event.target.value || undefined })} />
+          </label>
+          <label className="block space-y-1"><span>Kết thúc đến ngày</span>
+            <Input type="date" error={rangeError} aria-describedby={rangeError ? 'promotion-filter-date-error' : undefined}
+              value={local.dateTo ?? ''} onChange={(event) => set({ dateTo: event.target.value || undefined })} />
+          </label>
+          {rangeError && <p id="promotion-filter-date-error" role="alert" className="text-xs text-danger-700">Ngày kết thúc không được trước ngày bắt đầu.</p>}
+        </fieldset>
+        <label className="block space-y-1"><span className="font-medium">Bản ghi</span>
+          <Select value={local.deletedState ?? SoftDeleteState.ACTIVE} options={recordOptions}
+            onChange={(event) => set({ deletedState: event.target.value as SoftDeleteState })} />
+        </label>
+      </form>
     </Drawer>
   );
 }

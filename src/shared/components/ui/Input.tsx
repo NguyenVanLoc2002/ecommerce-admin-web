@@ -19,17 +19,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            'flex h-9 w-full rounded-md border bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400',
+            'flex h-10 w-full rounded-md border bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400',
             'transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-0',
             'disabled:cursor-not-allowed disabled:opacity-50',
             error
               ? 'border-danger-500 focus-visible:ring-danger-500'
-              : 'border-gray-300 hover:border-gray-400',
+              : 'border-control hover:border-muted',
             leftIcon && 'pl-9',
             rightIcon && 'pr-9',
             className,
           )}
+          aria-invalid={error || undefined}
           {...props}
         />
         {rightIcon && (

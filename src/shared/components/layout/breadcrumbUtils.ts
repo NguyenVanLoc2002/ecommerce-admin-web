@@ -1,33 +1,48 @@
 import { breadcrumbGroupLabels } from './navigation';
 
 const SEGMENT_LABELS: Record<string, string> = {
-  '': 'Dashboard',
-  products: 'Products',
-  'product-attributes': 'Product Attributes',
-  new: 'New',
-  variants: 'Variants',
-  categories: 'Categories',
-  brands: 'Brands',
-  inventory: 'Inventory',
-  warehouses: 'Warehouses',
-  stock: 'Stock',
-  reservations: 'Reservations',
-  orders: 'Orders',
-  payments: 'Payments',
-  integrations: 'Integrations',
-  'shipping-providers': 'Shipping Providers',
-  'payment-providers': 'Payment Providers',
-  shipments: 'Shipments',
-  invoices: 'Invoices',
-  promotions: 'Promotions',
-  vouchers: 'Vouchers',
-  usages: 'Usages',
-  reviews: 'Reviews',
-  customers: 'Customers',
-  users: 'Staff',
-  'audit-log': 'Audit Log',
+  '': 'Trang quản trị',
+  products: 'Sản phẩm',
+  'product-attributes': 'Thuộc tính',
+  new: 'Tạo mới',
+  variants: 'Biến thể',
+  categories: 'Danh mục',
+  brands: 'Thương hiệu',
+  inventory: 'Tồn kho',
+  warehouses: 'Kho hàng',
+  stock: 'Tồn kho',
+  reservations: 'Giữ tồn',
+  orders: 'Đơn hàng',
+  payments: 'Thanh toán',
+  finance: 'Tài chính',
+  transactions: 'Giao dịch theo chỉ số',
+  'refund-cases': 'Hoàn ngoài đổi trả',
+  integrations: 'Tích hợp',
+  'shipping-providers': 'Đối tác vận chuyển',
+  'payment-providers': 'Đối tác thanh toán',
+  shipments: 'Vận đơn',
+  'shipping-exceptions': 'Ngoại lệ vận đơn',
+  sla: 'Cấu hình SLA',
+  invoices: 'Hóa đơn',
+  promotions: 'Khuyến mãi',
+  vouchers: 'Voucher',
+  usages: 'Lịch sử sử dụng',
+  reviews: 'Đánh giá',
+  customers: 'Khách hàng',
+  segments: 'Phân nhóm khách hàng',
+  users: 'Nhân viên',
+  'audit-log': 'Nhật ký thao tác',
   momo: 'MoMo',
   paypal: 'PayPal',
+  edit: 'Chỉnh sửa',
+  returns: 'Đổi trả',
+  'product-badges': 'Nhãn sản phẩm',
+  'size-guides': 'Bảng kích cỡ',
+  'tax-configuration': 'Cấu hình VAT',
+  'delivery-rules': 'Tuyến dự kiến giao hàng',
+  'shipping-calendars': 'Lịch vận hành',
+  'free-shipping': 'Miễn phí vận chuyển',
+  'shipping-policy': 'Chính sách vận chuyển',
 };
 
 export interface Crumb {
@@ -45,11 +60,11 @@ function isOpaqueIdSegment(segment: string) {
 
 export function buildCrumbs(pathname: string, labels: Record<string, string> = {}): Crumb[] {
   if (pathname === '/') {
-    return [{ label: 'Dashboard', path: '/', isCurrent: true }];
+    return [{ label: 'Trang quản trị', path: '/', isCurrent: true }];
   }
 
   const segments = pathname.split('/').filter(Boolean);
-  const crumbs: Crumb[] = [{ label: 'Dashboard', path: '/', isCurrent: false }];
+  const crumbs: Crumb[] = [{ label: 'Trang quản trị', path: '/', isCurrent: false }];
   const sectionLabel = breadcrumbGroupLabels[segments[0] ?? ''];
 
   if (sectionLabel) {
@@ -57,10 +72,13 @@ export function buildCrumbs(pathname: string, labels: Record<string, string> = {
   }
 
   segments.forEach((segment, index) => {
+    // The inventory parent and stock leaf have the same label. The existing
+    // section heading still gives this screen its place in the navigation.
+    if (index === 0 && segment === 'inventory' && segments[1] === 'stock') return;
     const path = '/' + segments.slice(0, index + 1).join('/');
     const overrideLabel = labels[path];
     const label = overrideLabel
-      ?? (isOpaqueIdSegment(segment) ? 'Loading...' : (SEGMENT_LABELS[segment] ?? segment));
+      ?? (isOpaqueIdSegment(segment) ? 'Đang tải…' : (SEGMENT_LABELS[segment] ?? segment));
     crumbs.push({ label, path, isCurrent: index === segments.length - 1 });
   });
 

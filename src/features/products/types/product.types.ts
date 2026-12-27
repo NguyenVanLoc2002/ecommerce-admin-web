@@ -1,3 +1,4 @@
+import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type {
   PaginationParams,
   EntityId,
@@ -75,21 +76,62 @@ export interface ProductMedia {
   sortOrder: number;
   primary: boolean;
   variantId: EntityId | null;
+  storageKey?: string | null;
 }
 
 export type ProductMediaType = 'IMAGE' | 'VIDEO';
 
 export interface CreateProductMediaRequest {
-  mediaUrl: string;
+  mediaUrl?: string;
+  storageKey?: string;
   mediaType: ProductMediaType;
   sortOrder: number;
   primary: boolean;
   variantId: EntityId | null;
 }
 
+export interface CatalogUploadRequest {
+  purpose: 'CATALOG_IMAGE';
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
 export type UpdateProductMediaRequest = Partial<CreateProductMediaRequest>;
 
-export interface ProductListItemResponse extends SoftDeletableRecord {
+export type ReturnPolicySource = 'PRODUCT' | 'CATEGORY' | 'BOTH' | 'DEFAULT';
+
+export interface ProductWriteContract {
+  writeVersion?: string;
+  dependencyRevision?: string;
+  rawReturnPolicy?: ReturnPolicy | null;
+  effectiveReturnPolicy?: ReturnPolicy;
+  returnPolicySource?: ReturnPolicySource;
+  returnPolicyCategoryIds?: string[];
+}
+
+export interface ProductQuickEditRequest {
+  writeVersion: string;
+  name?: string;
+  featured?: boolean;
+}
+
+export interface ProductResetRequest {
+  writeVersion: string;
+  dependencyRevision: string;
+}
+
+export interface ProductResetPreview extends ProductResetRequest {
+  rawReturnPolicy: ReturnPolicy | null;
+  effectiveReturnPolicy: ReturnPolicy;
+  returnPolicySource: ReturnPolicySource;
+  returnPolicyCategoryIds: string[];
+  resetEffectiveReturnPolicy: ReturnPolicy;
+  resetReturnPolicySource: ReturnPolicySource;
+  resetReturnPolicyCategoryIds: string[];
+}
+
+export interface ProductListItemResponse extends SoftDeletableRecord, ProductWriteContract {
   id: EntityId;
   name: string;
   slug: string;
@@ -107,9 +149,11 @@ export interface ProductListItemResponse extends SoftDeletableRecord {
 export interface ProductListItem extends ProductListItemResponse {
   variantCount: number;
   activeVariantCount: number;
+  hasVariantCounts?: boolean;
 }
 
 export interface ProductDetailResponse extends ProductListItemResponse {
+  returnPolicy?: ReturnPolicy | null;
   description: string | null;
   brand: ProductBrand | null;
   categories: ProductCategory[];
@@ -121,6 +165,17 @@ export interface ProductDetailResponse extends ProductListItemResponse {
 export interface Product extends ProductDetailResponse {
   variantCount: number;
   activeVariantCount: number;
+}
+
+export type ProductBulkStatus = Extract<ProductStatus, 'PUBLISHED' | 'ARCHIVED'>;
+
+export type ProductBulkStatusOutcome =
+  | { id: string; succeeded: true }
+  | { id: string; succeeded: false; message: string };
+
+export interface ProductBulkStatusResult {
+  status: ProductBulkStatus;
+  outcomes: ProductBulkStatusOutcome[];
 }
 
 export interface ProductListParams extends PaginationParams, SoftDeleteFilterParams {
@@ -140,6 +195,7 @@ export interface ReindexResult {
 export interface VariantListParams extends SoftDeleteFilterParams {}
 
 export interface CreateProductRequest {
+  returnPolicy?: ReturnPolicy;
   name: string;
   slug: string;
   brandId: EntityId | null;
@@ -150,7 +206,7 @@ export interface CreateProductRequest {
   featured: boolean;
 }
 
-export type UpdateProductRequest = Partial<CreateProductRequest>;
+export type UpdateProductRequest = Partial<CreateProductRequest> & { writeVersion?: string };
 
 export interface CreateVariantRequest {
   sku: string | null;

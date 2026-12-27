@@ -6,6 +6,7 @@ import type {
   ShipmentOrderReference,
   ShipmentSummary,
   ShipmentEvent,
+  CancellationOperation,
   ShipmentListParams,
   CancelShipmentProviderRequest,
   CreateShipmentRequest,
@@ -58,9 +59,14 @@ export const shipmentService = {
     return normalizeShipment(response);
   },
 
-  async cancelProvider(id: EntityId, body: CancelShipmentProviderRequest): Promise<Shipment> {
-    const response = await apiClient.post<unknown>(`/admin/shipments/${id}/provider/cancel`, body);
+  async reconcileBooking(id: EntityId): Promise<Shipment> {
+    const response = await apiClient.post<unknown>(`/admin/shipments/${id}/booking/reconcile`);
     return normalizeShipment(response);
+  },
+
+  async cancelProvider(id: EntityId, body: CancelShipmentProviderRequest): Promise<CancellationOperation> {
+    const response = await apiClient.post<unknown>(`/admin/shipments/${id}/provider/cancel`, body);
+    return normalizeCancellationOperation(response);
   },
 };
 
@@ -77,6 +83,22 @@ function sanitizeShipmentParams(params: ShipmentListParams) {
     dateFrom: normalizeString(params.dateFrom),
     dateTo: normalizeString(params.dateTo),
   });
+}
+
+function normalizeCancellationOperation(input: unknown): CancellationOperation {
+  const record = toRecord(input);
+  return {
+    id: asString(record.id),
+    orderId: asString(record.orderId),
+    orderCode: asString(record.orderCode),
+    shipmentId: asNullableString(record.shipmentId),
+    idempotencyKey: asString(record.idempotencyKey),
+    status: asString(record.status) as CancellationOperation['status'],
+    orderStatus: asString(record.orderStatus),
+    lastErrorCode: asNullableString(record.lastErrorCode),
+    requestedAt: asNullableString(record.requestedAt),
+    completedAt: asNullableString(record.completedAt),
+  };
 }
 
 function normalizeShipmentSummary(input: unknown): ShipmentSummary {
@@ -102,6 +124,16 @@ function normalizeShipmentSummary(input: unknown): ShipmentSummary {
     shippedAt: asNullableString(record.shippedAt),
     deliveredAt: asNullableString(record.deliveredAt),
     shippingFee: asNullableNumber(record.shippingFee),
+    carrierCost: asNullableNumber(record.carrierCost),
+    estimatedCarrierCost: asNullableNumber(record.estimatedCarrierCost),
+    bookingStatus: asNullableString(record.bookingStatus) as ShipmentSummary['bookingStatus'],
+    bookingAttemptKey: asNullableString(record.bookingAttemptKey),
+    overrideReasonCode: asNullableString(record.overrideReasonCode) as ShipmentSummary['overrideReasonCode'],
+    overrideNote: asNullableString(record.overrideNote),
+    overrideFromCarrierId: asNullableString(record.overrideFromCarrierId),
+    overrideToCarrierId: asNullableString(record.overrideToCarrierId),
+    overrideActor: asNullableString(record.overrideActor),
+    overrideAt: asNullableString(record.overrideAt),
     note: asNullableString(record.note),
     createdAt: asString(record.createdAt),
     updatedAt: asString(record.updatedAt ?? record.createdAt),
@@ -124,6 +156,10 @@ function normalizeShipment(input: unknown): Shipment {
       province: asString(record.shippingCity ?? shippingAddress.province),
     },
     shippingFee: asNullableNumber(record.shippingFee),
+    carrierCost: asNullableNumber(record.carrierCost),
+    estimatedCarrierCost: asNullableNumber(record.estimatedCarrierCost),
+    bookingStatus: asNullableString(record.bookingStatus) as Shipment['bookingStatus'],
+    bookingAttemptKey: asNullableString(record.bookingAttemptKey),
     note: asNullableString(record.note),
     events: normalizeShipmentEvents(record.events),
   };
@@ -138,6 +174,7 @@ function normalizeShipmentEvent(input: unknown): ShipmentEvent {
     note: asNullableString(record.note ?? record.description),
     createdAt: asString(record.createdAt ?? record.eventTime),
     createdBy: asNullableString(record.createdBy),
+    location: asNullableString(record.location),
   };
 }
 

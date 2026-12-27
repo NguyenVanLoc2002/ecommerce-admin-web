@@ -46,8 +46,8 @@ export function InvoiceListPage() {
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Invoices"
-          description="View and manage all invoice records."
+          title="Hóa đơn"
+          description="Tra cứu hóa đơn nội bộ và tình trạng thanh toán liên quan."
         />
 
         <InvoiceTable

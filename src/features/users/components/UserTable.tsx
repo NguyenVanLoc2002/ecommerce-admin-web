@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Plus, SlidersHorizontal, Users } from 'lucide-react';
+import { routes } from '@/constants/routes';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { Pagination } from '@/shared/components/table/Pagination';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
@@ -27,7 +29,6 @@ interface UserTableProps {
   onOpenFilters: () => void;
   onCreate: () => void;
   onView: (user: AdminUser) => void;
-  onEdit: (user: AdminUser) => void;
 }
 
 function formatName(user: AdminUser) {
@@ -48,8 +49,8 @@ export function UserTable({
   onOpenFilters,
   onCreate,
   onView,
-  onEdit,
 }: UserTableProps) {
+  const { search } = useLocation();
   const activeFilterCount = [
     filters.email,
     filters.phoneNumber,
@@ -61,11 +62,16 @@ export function UserTable({
     () => [
       {
         id: 'name',
-        header: 'Name',
+        header: 'Họ tên',
         cell: ({ row }) => (
-          <p className="truncate text-sm font-semibold text-gray-900">
+          <Link
+            to={routes.users.detail(row.original.id)}
+            state={{ staffListSearch: search }}
+            onClick={(event) => event.stopPropagation()}
+            className="block truncate rounded-sm text-sm font-semibold text-gray-900 hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
+          >
             {formatName(row.original)}
-          </p>
+          </Link>
         ),
       },
       {
@@ -78,17 +84,17 @@ export function UserTable({
       },
       {
         id: 'phoneNumber',
-        header: 'Phone',
+        header: 'Điện thoại',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="text-sm text-gray-700">
-            {row.original.phoneNumber ?? 'Not provided'}
+            {row.original.phoneNumber ?? 'Chưa cung cấp'}
           </span>
         ),
       },
       {
         id: 'roles',
-        header: 'Roles',
+        header: 'Vai trò',
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1.5">
             {row.original.roles.map((role) => (
@@ -99,13 +105,13 @@ export function UserTable({
       },
       {
         id: 'status',
-        header: 'Status',
+        header: 'Trạng thái',
         enableSorting: true,
         cell: ({ row }) => <UserStatusBadge status={row.original.status} />,
       },
       {
         id: 'createdAt',
-        header: 'Created',
+        header: 'Ngày tạo',
         enableSorting: true,
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-xs text-gray-500">
@@ -117,12 +123,10 @@ export function UserTable({
         id: 'actions',
         header: '',
         className: 'w-12',
-        cell: ({ row }) => (
-          <UserRowActions user={row.original} onView={onView} onEdit={onEdit} />
-        ),
+        cell: ({ row }) => <UserRowActions user={row.original} onView={onView} />,
       },
     ],
-    [onEdit, onView],
+    [onView, search],
   );
 
   if (isLoading) {
@@ -137,10 +141,8 @@ export function UserTable({
     <div className="space-y-4">
       <TableToolbar
         searchValue={filters.keyword ?? ''}
-        onSearchChange={(keyword) =>
-          onFiltersChange({ keyword: keyword || undefined, page: 0 })
-        }
-        searchPlaceholder="Search staff by name, email, or phone..."
+        onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined, page: 0 })}
+        searchPlaceholder="Tìm theo tên, email hoặc số điện thoại…"
         isSearching={isSearching}
         actions={
           <>
@@ -150,7 +152,7 @@ export function UserTable({
               onClick={onOpenFilters}
               leftIcon={<SlidersHorizontal className="h-4 w-4" />}
             >
-              Filters
+              Bộ lọc
               {activeFilterCount > 0 && (
                 <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[10px] font-bold text-white">
                   {activeFilterCount}
@@ -158,7 +160,7 @@ export function UserTable({
               )}
             </Button>
             <Button size="sm" onClick={onCreate} leftIcon={<Plus className="h-4 w-4" />}>
-              Add Staff
+              Thêm nhân viên
             </Button>
           </>
         }
@@ -174,9 +176,9 @@ export function UserTable({
         emptyState={
           <EmptyState
             icon={<Users className="h-10 w-10" />}
-            title="No staff users found"
-            message="Try adjusting your filters or create a new staff member."
-            action={{ label: 'Add Staff', onClick: onCreate }}
+            title="Không tìm thấy nhân viên"
+            message="Thử đổi bộ lọc hoặc thêm nhân viên."
+            action={{ label: 'Thêm nhân viên', onClick: onCreate }}
           />
         }
       />

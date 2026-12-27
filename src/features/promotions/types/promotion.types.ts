@@ -16,6 +16,7 @@ export interface PromotionRule {
 }
 
 export interface Promotion extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   name: string;
   description: string | null;
@@ -74,6 +75,7 @@ export interface CreatePromotionRequest {
 }
 
 export interface UpdatePromotionRequest {
+  writeVersion: string;
   name?: string;
   description?: string;
   discountValue?: number;

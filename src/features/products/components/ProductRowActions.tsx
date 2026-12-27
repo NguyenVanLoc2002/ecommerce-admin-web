@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, MoreHorizontal, Pencil, Layers, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -8,6 +8,8 @@ import { toast } from '@/shared/stores/uiStore';
 import { AppError } from '@/shared/types/api.types';
 import { routes } from '@/constants/routes';
 import { useDeleteProduct } from '../hooks/useDeleteProduct';
+import { ProductQuickEdit } from './ProductQuickEdit';
+import { useProductWriteAccess } from '../hooks/useProductWriteAccess';
 import type { ProductListItem } from '../types/product.types';
 
 interface ProductRowActionsProps {
@@ -19,35 +21,28 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
   const { confirm } = useConfirmDialog();
   const deleteProduct = useDeleteProduct();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const canWrite = useProductWriteAccess();
   const buttonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
 
   const handleDelete = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Delete product?',
-      description: `"${product.name}" will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      title: 'Xóa sản phẩm?',
+      description: `“${product.name}” sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang sử dụng.`,
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
     if (!ok) return;
 
     try {
       await deleteProduct.mutateAsync(product.id);
-      toast.success('Product deleted successfully.');
+      toast.success('Đã xóa sản phẩm.');
     } catch (err) {
       if (err instanceof AppError) {
         toast.error(err.message);
       } else {
-        toast.error('Failed to delete product. Please try again.');
+        toast.error('Không xóa được sản phẩm. Vui lòng thử lại.');
       }
     }
   };
@@ -59,24 +54,25 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((v) => !v)}
-        aria-label="Row actions"
+        aria-label="Thao tác"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>
 
+      {quickOpen && <ProductQuickEdit product={product} onClose={() => { setQuickOpen(false); buttonRef.current?.focus({ preventScroll: true }); }} />}
       <DropdownMenu open={menuOpen} anchorRef={buttonRef} onClose={() => setMenuOpen(false)}>
         <button
           type="button"
           className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
           onClick={() => {
             setMenuOpen(false);
-            navigate(routes.products.edit(product.id));
+            navigate(routes.products.detail(product.id));
           }}
         >
           <Eye className="h-4 w-4 text-gray-400" />
-          Detail
+          Chi tiết
         </button>
         <button
           type="button"
@@ -87,7 +83,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <button
           type="button"
@@ -98,8 +94,13 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           }}
         >
           <Layers className="h-4 w-4 text-gray-400" />
-          Manage Variants
+          Quản lý biến thể
         </button>
+        {canWrite && product.writeVersion && product.isDeleted === false && <button
+          type="button" className="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+          onClick={() => { buttonRef.current?.focus({ preventScroll: true }); setMenuOpen(false); setQuickOpen(true); }}>
+          <Pencil className="h-4 w-4 text-gray-400" /> Chỉnh sửa nhanh
+        </button>}
         <div className="my-1 border-t border-gray-100" />
         <button
           type="button"
@@ -107,7 +108,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/lib/axios';
-import type { PaginatedResponse } from '@/shared/types/api.types';
+import { AppError, type PaginatedResponse } from '@/shared/types/api.types';
 import { cleanParams } from '@/shared/utils/cleanParams';
+import type { InventoryExportFilter } from '../types/inventoryExcel.types';
 import type {
   InventoryStock,
   InventoryStockParams,
@@ -8,6 +9,7 @@ import type {
   StockMovement,
   StockMovementParams,
   Reservation,
+  ReservationAccess,
   ReservationParams,
 } from '../types/inventory.types';
 
@@ -17,13 +19,38 @@ export const inventoryService = {
       params: sanitizeStockParams(params),
     }),
 
-  adjustStock: (body: AdjustStockRequest) =>
-    apiClient.post<void>('/admin/inventories/adjust', body),
+  getStockDetail: (variantId: string, warehouseId: string) =>
+    apiClient.get<InventoryStock>(`/admin/inventories/variant/${encodeURIComponent(variantId)}/warehouse/${encodeURIComponent(warehouseId)}`),
+
+  adjustStock: async (body: AdjustStockRequest, key?: string) => {
+    const response = key
+      ? await apiClient.post<unknown>('/admin/inventories/adjust', body, {
+          headers: { 'Idempotency-Key': key },
+        })
+      : await apiClient.post<unknown>('/admin/inventories/adjust', body);
+    const movement = normalizeStockMovement(response);
+    if (key && (!movement.id || movement.variantId !== body.variantId ||
+        movement.warehouseId !== body.warehouseId || movement.movementType !== body.movementType)) {
+      // A proxy or malformed success response is not proof that the write did
+      // or did not commit. Preserve the existing key for reconciliation.
+      throw new AppError({
+        success: false,
+        code: 'STOCK_RESULT_UNCONFIRMED',
+        path: '/admin/inventories/adjust',
+        timestamp: '',
+        message: 'Chưa xác định được biến động tồn trả về.',
+      });
+    }
+    return movement;
+  },
 
   async getMovements(params: StockMovementParams): Promise<PaginatedResponse<StockMovement>> {
-    const response = await apiClient.get<PaginatedResponse<unknown>>('/admin/inventories/movements', {
-      params: sanitizeMovementParams(params),
-    });
+    const response = await apiClient.get<PaginatedResponse<unknown>>(
+      '/admin/inventories/movements',
+      {
+        params: sanitizeMovementParams(params),
+      },
+    );
 
     return {
       ...response,
@@ -31,9 +58,13 @@ export const inventoryService = {
     };
   },
 
-  getReservations: (params: ReservationParams) =>
+  getReservationAccess: (signal?: AbortSignal) =>
+    apiClient.get<ReservationAccess>('/admin/permissions/me/reservation-warehouses', { signal }),
+
+  getReservations: (params: ReservationParams, signal?: AbortSignal) =>
     apiClient.get<PaginatedResponse<Reservation>>('/admin/inventories/reservations', {
       params: sanitizeReservationParams(params),
+      signal,
     }),
 };
 
@@ -42,6 +73,12 @@ function sanitizeStockParams(params: InventoryStockParams) {
     page: params.page,
     size: params.size,
     sort: params.sort,
+    ...inventoryStockFilter(params),
+  });
+}
+
+export function inventoryStockFilter(params: InventoryStockParams): InventoryExportFilter {
+  return cleanParams({
     variantId: normalizeString(params.variantId),
     warehouseId: normalizeString(params.warehouseId),
     productId: normalizeString(params.productId),
@@ -55,13 +92,14 @@ function sanitizeStockParams(params: InventoryStockParams) {
 }
 
 function sanitizeMovementParams(params: StockMovementParams) {
+  const movementType = normalizeString(params.movementType);
   return cleanParams({
     page: params.page,
     size: params.size,
     sort: params.sort,
     variantId: normalizeString(params.variantId),
     warehouseId: normalizeString(params.warehouseId),
-    movementType: normalizeString(params.movementType),
+    movementType: movementType === 'ADJUSTMENT' ? 'ADJUST' : movementType,
   });
 }
 
@@ -84,6 +122,7 @@ function normalizeString(value: string | undefined) {
 
 function normalizeStockMovement(input: unknown): StockMovement {
   const record = toRecord(input);
+  const movementType = asString(record.movementType ?? record.type);
 
   return {
     id: asString(record.id),
@@ -92,8 +131,8 @@ function normalizeStockMovement(input: unknown): StockMovement {
     variantId: asString(record.variantId),
     sku: asString(record.sku ?? record.variantSku),
     variantName: asString(record.variantName),
-    movementType: asString(record.movementType ?? record.type),
-    quantity: asNumber(record.quantity) ?? 0,
+    movementType: movementType === 'ADJUSTMENT' ? 'ADJUST' : movementType,
+    quantity: asNumber(record.quantity) ?? null,
     note: asNullableString(record.note),
     referenceType: asNullableString(record.referenceType),
     referenceId: record.referenceId == null ? null : String(record.referenceId),
@@ -109,9 +148,7 @@ function normalizeStockMovement(input: unknown): StockMovement {
 }
 
 function toRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
+  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
 function asString(value: unknown): string {

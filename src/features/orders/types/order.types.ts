@@ -1,3 +1,5 @@
+import type { AdminOrderFulfillment } from '@/shared/utils/orderShipmentEligibility';
+import type { ReturnPolicy } from '@/shared/types/returnPolicy';
 import type { PaginationParams, EntityId } from '@/shared/types/api.types';
 import type {
   CarrierProviderType,
@@ -9,6 +11,8 @@ import type {
 export interface OrderItem {
   id: EntityId;
   variantId: EntityId;
+  productId?: EntityId;
+  returnPolicySnapshot?: ReturnPolicy;
   productName: string;
   variantName: string;
   sku: string;
@@ -23,7 +27,7 @@ export interface OrderItem {
   unitPrice: number;
   salePrice?: number | null;
   quantity: number;
-  lineTotal: number;
+  lineTotal: number | null;
   discountAmount: number;
 }
 
@@ -40,9 +44,16 @@ export interface Order {
   id: EntityId;
   orderCode: string;
   customerId: EntityId;
+  customerNameSnapshot: string | null;
+  customerEmailSnapshot: string | null;
+  customerSnapshotAvailable: boolean;
+  currentCustomerName: string | null;
+  currentCustomerEmail: string | null;
+  currentCustomerProfileAvailable: boolean | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: OrderPaymentStatus | null;
+  adminFulfillment?: AdminOrderFulfillment | null;
   receiverName: string;
   receiverPhone: string;
   shippingStreet: string;
@@ -57,6 +68,7 @@ export interface Order {
   subTotal: number;
   discountAmount: number;
   shippingFee: number;
+  freeShippingSnapshot?: { policyRevision: number; threshold: number; eligibleAmount: number; quotedFee: number };
   totalAmount: number;
   voucherCode: string | null;
   customerNote: string | null;
@@ -69,17 +81,34 @@ export interface OrderSummary {
   id: EntityId;
   orderCode: string;
   customerId: EntityId;
+  customerNameSnapshot: string | null;
+  customerEmailSnapshot: string | null;
+  customerSnapshotAvailable: boolean;
+  customerName: string | null;
+  customerEmail: string | null;
+  currentCustomerProfileAvailable: boolean;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus | null;
   paymentMethod: PaymentMethod | null;
+  shipmentStatus: string | null;
+  shipmentCreationEligible?: boolean;
+  carrier: string | null;
+  trackingNumber: string | null;
+  attention: string | null;
+  attentionReason: string | null;
   totalAmount: number;
   createdAt: string;
 }
 
 export interface OrderListParams extends PaginationParams {
   customerId?: EntityId;
+  keyword?: string;
   status?: OrderStatus;
   paymentStatus?: OrderPaymentStatus;
+  paymentMethod?: PaymentMethod;
+  shipmentStatus?: string;
+  createdFrom?: string;
+  createdTo?: string;
 }
 
 export type OrderAction = 'confirm' | 'process' | 'deliver' | 'complete' | 'cancel';

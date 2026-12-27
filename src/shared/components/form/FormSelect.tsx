@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
 import { cn } from '@/shared/utils/cn';
 import { Select, type SelectOption } from '@/shared/components/ui/Select';
@@ -28,6 +29,7 @@ export function FormSelect({
     formState: { errors },
   } = useFormContext();
 
+  const descriptionId = useId();
   const error = errors[name];
   const errorMessage = error?.message as string | undefined;
 
@@ -45,6 +47,8 @@ export function FormSelect({
         render={({ field }) => (
           <Select
             id={name}
+            aria-required={required || undefined}
+            aria-describedby={hint || errorMessage ? descriptionId : undefined}
             options={options}
             placeholder={placeholder}
             disabled={disabled}
@@ -54,8 +58,8 @@ export function FormSelect({
           />
         )}
       />
-      {hint && !errorMessage && <p className="text-xs text-gray-500">{hint}</p>}
-      {errorMessage && <p className="text-xs text-danger-600">{errorMessage}</p>}
+      {hint && !errorMessage && <p id={descriptionId} className="text-xs text-gray-500">{hint}</p>}
+      {errorMessage && <p id={descriptionId} className="text-xs text-danger-700">{errorMessage}</p>}
     </div>
   );
 }

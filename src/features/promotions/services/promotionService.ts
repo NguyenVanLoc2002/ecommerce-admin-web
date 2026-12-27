@@ -5,7 +5,6 @@ import { toSoftDeleteQuery } from '@/shared/utils/softDelete';
 import type {
   Promotion,
   PromotionSummary,
-  PromotionRule,
   PromotionListParams,
   CreatePromotionRequest,
   UpdatePromotionRequest,
@@ -32,7 +31,7 @@ export const promotionService = {
   remove: (id: EntityId) => apiClient.delete(`/admin/promotions/${id}`),
 
   addRule: (promotionId: EntityId, body: CreateRuleRequest) =>
-    apiClient.post<PromotionRule>(`/admin/promotions/${promotionId}/rules`, body),
+    apiClient.post<Promotion>(`/admin/promotions/${promotionId}/rules`, body),
 
   removeRule: (promotionId: EntityId, ruleId: EntityId) =>
     apiClient.delete(`/admin/promotions/${promotionId}/rules/${ruleId}`),

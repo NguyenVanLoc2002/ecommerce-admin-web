@@ -5,13 +5,13 @@ const optionalSecret = z.string().nullish().transform((value) => value?.trim() ?
 const optionalText = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Không được vượt quá ${max} ký tự`)
     .nullish()
     .transform((value) => value?.trim() ?? '');
 
 const optionalUrl = z
   .string()
-  .max(500, 'Must be at most 500 characters')
+  .max(500, 'Không được vượt quá 500 ký tự')
   .nullish()
   .transform((value) => value?.trim() ?? '')
   .refine((value) => {
@@ -25,23 +25,23 @@ const optionalUrl = z
     } catch {
       return false;
     }
-  }, 'Must be a valid URL');
+  }, 'Nhập URL hợp lệ');
 
 const optionalPositiveInteger = (label: string) =>
   z
     .string()
     .nullish()
     .transform((value) => value?.trim() ?? '')
-    .refine((value) => value === '' || /^\d+$/.test(value), `${label} must be a whole number`)
-    .refine((value) => value === '' || Number(value) > 0, `${label} must be greater than 0`);
+    .refine((value) => value === '' || /^\d+$/.test(value), `${label} phải là số nguyên`)
+    .refine((value) => value === '' || Number(value) > 0, `${label} phải lớn hơn 0`);
 
 const optionalPositiveDecimal = (label: string) =>
   z
     .string()
     .nullish()
     .transform((value) => value?.trim() ?? '')
-    .refine((value) => value === '' || !Number.isNaN(Number(value)), `${label} must be a number`)
-    .refine((value) => value === '' || Number(value) > 0, `${label} must be greater than 0`);
+    .refine((value) => value === '' || !Number.isNaN(Number(value)), `${label} phải là số`)
+    .refine((value) => value === '' || Number(value) > 0, `${label} phải lớn hơn 0`);
 
 export const momoPaymentIntegrationSchema = z.object({
   enabled: z.boolean(),
@@ -57,8 +57,8 @@ export const momoPaymentIntegrationSchema = z.object({
   ipnUrl: optionalUrl,
   requestType: optionalText(100),
   lang: optionalText(20),
-  connectTimeoutMs: optionalPositiveInteger('Connect timeout'),
-  readTimeoutMs: optionalPositiveInteger('Read timeout'),
+  connectTimeoutMs: optionalPositiveInteger('Thời gian chờ kết nối'),
+  readTimeoutMs: optionalPositiveInteger('Thời gian chờ đọc phản hồi'),
 });
 
 export type MomoPaymentIntegrationFormValues = z.infer<typeof momoPaymentIntegrationSchema>;
@@ -80,9 +80,9 @@ export const paypalPaymentIntegrationSchema = z.object({
   userAction: optionalText(100),
   paymentMethodPreference: optionalText(100),
   shippingPreference: optionalText(100),
-  conversionRateVndToUsd: optionalPositiveDecimal('Conversion rate'),
-  connectTimeoutMs: optionalPositiveInteger('Connect timeout'),
-  readTimeoutMs: optionalPositiveInteger('Read timeout'),
+  conversionRateVndToUsd: optionalPositiveDecimal('Tỷ giá quy đổi'),
+  connectTimeoutMs: optionalPositiveInteger('Thời gian chờ kết nối'),
+  readTimeoutMs: optionalPositiveInteger('Thời gian chờ đọc phản hồi'),
 });
 
 export type PaypalPaymentIntegrationFormValues = z.infer<typeof paypalPaymentIntegrationSchema>;

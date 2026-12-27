@@ -1,33 +1,32 @@
-import { useState } from 'react';
-import { AdjustStockModal } from '../components/AdjustStockModal';
-import { ImportStockModal } from '../components/ImportStockModal';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, Upload } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { StockOperationModal } from '../components/StockOperationModal';
 import { InventoryFiltersDrawer } from '../components/InventoryFiltersDrawer';
 import { InventoryStockTable } from '../components/InventoryStockTable';
+import { InventoryCountModal } from '../components/InventoryCountModal';
+import { InventoryExportModal } from '../components/InventoryExportModal';
 import { StockMovementsTable } from '../components/StockMovementsTable';
 import { useAdjustStock } from '../hooks/useAdjustStock';
-import { useImportStock } from '../hooks/useImportStock';
 import { useInventoryStock } from '../hooks/useInventoryStock';
+import { useInventoryExcelAccess } from '../hooks/useInventoryExcelAccess';
 import { useStockMovements } from '../hooks/useStockMovements';
 import { useWarehouseOptions } from '../hooks/useWarehouseOptions';
-import type { AdjustStockFormValues } from '../schemas/adjustStockSchema';
-import type { ImportStockFormValues } from '../schemas/importStockSchema';
+import { inventoryStockFilter } from '../services/inventoryService';
+import { identifyStockIntent, StockIntentError, submitStockIntent, withStockIntentLock } from '../utils/stockIntent';
 import type {
   InventoryStock,
   InventoryStockParams,
   StockMovementParams,
+  AdjustStockRequest,
 } from '../types/inventory.types';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { Button } from '@/shared/components/ui/Button';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { toast } from '@/shared/stores/uiStore';
-import { AppError } from '@/shared/types/api.types';
-import {
-  getPhase3AdminErrorMessage,
-  isConcurrencyErrorCode,
-} from '@/shared/utils/adminPhase3Errors';
 import { cn } from '@/shared/utils/cn';
-import { cleanParams } from '@/shared/utils/cleanParams';
 
 type ActiveTab = 'stock' | 'movements';
 
@@ -56,11 +55,62 @@ const DEFAULT_MOVEMENT_FILTERS: StockMovementParams = {
 };
 
 export function StockPage() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('stock');
-  const [importOpen, setImportOpen] = useState(false);
-  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: ActiveTab = searchParams.get('tab') === 'movements' ? 'movements' : 'stock';
+  const countBatch = searchParams.get('countBatch');
+  const [countOpen, setCountOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [operation, setOperation] = useState<'import' | 'adjust'>();
   const [stockFiltersOpen, setStockFiltersOpen] = useState(false);
   const [stockContext, setStockContext] = useState<InventoryStock | undefined>();
+  const transactionInFlight = useRef(false);
+  const { actor, canExport, canImport, accessError, checkingAccess, refreshAccess } = useInventoryExcelAccess(
+    true,
+  );
+  const canWrite = canImport;
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setExportOpen(false);
+  }, [actor, canExport]);
+
+  const updateCountBatch = useCallback(
+    (batchId: string | null) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (batchId) next.set('countBatch', batchId);
+          else next.delete('countBatch');
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const closeCount = useCallback(() => {
+    setCountOpen(false);
+    if (countBatch !== null) updateCountBatch(null);
+  }, [countBatch, updateCountBatch]);
+
+  const closeExport = useCallback(() => setExportOpen(false), []);
+  const openExportFromCount = () => {
+    closeCount();
+    setExportOpen(true);
+  };
+
+  const setSelected = (ids: string[], selected: boolean) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (selected) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
 
   const [stockFilters, setStockFilters, resetStockFilters] = useTableFilters<InventoryStockParams>(
     DEFAULT_STOCK_FILTERS,
@@ -70,31 +120,34 @@ export function StockPage() {
       numberKeys: ['lowStockThreshold'],
     },
   );
-  const [movementFilters, setMovementFilters] = useTableFilters<StockMovementParams>(
+  const [movementFilters, setMovementFilters, resetMovementFilters] = useTableFilters<StockMovementParams>(
     DEFAULT_MOVEMENT_FILTERS,
     {
       namespace: 'movements',
     },
   );
 
+  const showTab = (tab: ActiveTab, stock?: InventoryStock) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('tab', tab);
+      if (stock) {
+        next.set('movements.variantId', stock.variantId);
+        next.set('movements.warehouseId', stock.warehouseId);
+        next.set('movements.page', '0');
+        next.delete('movements.movementType');
+      }
+      return next;
+    });
+  };
+
   const debouncedKeyword = useDebounce(stockFilters.keyword ?? '', 300);
   const stockQueryParams: InventoryStockParams = {
     ...stockFilters,
     keyword: debouncedKeyword || undefined,
   };
-  const stockActiveFilterCount = Object.keys(
-    cleanParams({
-      keyword: stockFilters.keyword,
-      sku: stockFilters.sku,
-      warehouseId: stockFilters.warehouseId,
-      productId: stockFilters.productId,
-      variantId: stockFilters.variantId,
-      variantStatus: stockFilters.variantStatus,
-      outOfStock: stockFilters.outOfStock,
-      lowStock: stockFilters.lowStock,
-      lowStockThreshold: stockFilters.lowStockThreshold,
-    }),
-  ).length;
+  const exportFilter = inventoryStockFilter(stockFilters);
+  const stockActiveFilterCount = Object.keys(exportFilter).length;
 
   const {
     data: stockData,
@@ -107,107 +160,69 @@ export function StockPage() {
     isLoading: movementsLoading,
     isError: movementsError,
     refetch: refetchMovements,
-  } = useStockMovements(movementFilters);
+  } = useStockMovements(movementFilters, activeTab === 'movements');
   const { data: warehouseData } = useWarehouseOptions();
-  const importStock = useImportStock();
   const adjustStock = useAdjustStock();
 
   const warehouses = warehouseData ?? [];
 
-  const closeImport = () => {
-    if (importStock.isPending) {
-      return;
+  const closeOperation = () => {
+    if (!transactionInFlight.current) {
+      setOperation(undefined);
+      setStockContext(undefined);
     }
-
-    setImportOpen(false);
-    setStockContext(undefined);
-  };
-
-  const closeAdjust = () => {
-    if (adjustStock.isPending) {
-      return;
-    }
-
-    setAdjustOpen(false);
-    setStockContext(undefined);
   };
 
   const openImport = (stock?: InventoryStock) => {
     setStockContext(stock);
-    setImportOpen(true);
+    setOperation('import');
   };
 
-  const openAdjust = (stock: InventoryStock) => {
+  const openAdjust = (stock?: InventoryStock) => {
     setStockContext(stock);
-    setAdjustOpen(true);
+    setOperation('adjust');
   };
 
-  const handleImport = async (values: ImportStockFormValues) => {
-    if (importStock.isPending) {
-      return;
+  const recordTransaction = async (request: AdjustStockRequest & { expectedVersion: number }) => {
+    if (!canWrite || !actor || transactionInFlight.current) {
+      throw new StockIntentError('Chưa thể gửi yêu cầu. Kiểm tra quyền tồn kho hoặc chờ giao dịch đang chạy.');
     }
-
+    transactionInFlight.current = true;
     try {
-      await importStock.mutateAsync(values);
-      toast.success('Stock imported successfully.');
-      closeImport();
-    } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to import stock. Please try again.'));
-
-        if (isConcurrencyErrorCode(error.code)) {
-          void refetchStock();
-          void refetchMovements();
-        }
-      } else {
-        toast.error('Failed to import stock. Please try again.');
-      }
+      const identity = await identifyStockIntent(actor, request);
+      await withStockIntentLock(identity, () => submitStockIntent({
+        storage: window.localStorage,
+        identity,
+        request,
+        now: Date.now(),
+        makeKey: () => crypto.randomUUID(),
+        send: (body, key) => adjustStock.mutateAsync({ body, key }),
+      }));
+    } finally {
+      transactionInFlight.current = false;
     }
-  };
-
-  const handleAdjust = async (values: AdjustStockFormValues) => {
-    if (adjustStock.isPending) {
-      return;
-    }
-
-    try {
-      await adjustStock.mutateAsync(values);
-      toast.success('Stock adjusted successfully.');
-      closeAdjust();
-    } catch (error) {
-      if (error instanceof AppError) {
-        toast.error(getPhase3AdminErrorMessage(error, 'Failed to adjust stock. Please try again.'));
-
-        if (isConcurrencyErrorCode(error.code)) {
-          void refetchStock();
-          void refetchMovements();
-        }
-      } else {
-        toast.error('Failed to adjust stock. Please try again.');
-      }
-    }
+    toast.success(request.movementType === 'IMPORT' ? 'Đã xác nhận nhập kho.' : 'Đã xác nhận điều chỉnh tồn kho.');
+    closeOperation();
   };
 
   const tabs: { id: ActiveTab; label: string }[] = [
-    { id: 'stock', label: 'Stock Levels' },
-    { id: 'movements', label: 'Movements Log' },
+    { id: 'stock', label: 'Tồn theo kho' },
+    { id: 'movements', label: 'Lịch sử biến động' },
   ];
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <PageHeader
-          title="Inventory"
-          description="Track stock levels across all warehouses."
-        />
+      <div className="min-w-0 space-y-5">
+        <PageHeader title="Tồn kho" description="Theo dõi tồn kho theo kho và SKU." />
 
         <div className="border-b border-gray-200">
-          <nav className="-mb-px flex gap-6" aria-label="Inventory tabs">
+          <nav className="-mb-px flex gap-6" aria-label="Nhóm màn hình tồn kho">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => showTab(tab.id)}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
                 className={cn(
                   'border-b-2 px-1 py-3 text-sm font-medium transition-colors',
                   activeTab === tab.id
@@ -222,20 +237,68 @@ export function StockPage() {
         </div>
 
         {activeTab === 'stock' && (
-          <InventoryStockTable
-            data={stockData}
-            isLoading={stockLoading}
-            isError={stockError}
-            onRetry={() => void refetchStock()}
-            filters={stockFilters}
-            onFiltersChange={setStockFilters}
-            onReset={resetStockFilters}
-            onOpenFilters={() => setStockFiltersOpen(true)}
-            activeFilterCount={stockActiveFilterCount}
-            onImport={openImport}
-            onAdjust={openAdjust}
-            onImportNew={() => openImport()}
-          />
+          <>
+            {(canExport || canImport || accessError) && (
+              <div className="flex flex-wrap items-center gap-2" aria-label="Công cụ Excel tồn kho">
+                {canExport && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Download className="h-4 w-4" />}
+                    onClick={() => setExportOpen(true)}
+                  >
+                    Xuất Excel
+                  </Button>
+                )}
+                {canImport && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Upload className="h-4 w-4" />}
+                    onClick={() => setCountOpen(true)}
+                  >
+                    Kiểm kê XLSX
+                  </Button>
+                )}
+                {canExport && selectedIds.size > 0 && (
+                  <>
+                    <p role="status" className="text-sm text-gray-600">
+                      {selectedIds.size.toLocaleString()} dòng đã chọn
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
+                      Bỏ chọn
+                    </Button>
+                  </>
+                )}
+                {accessError && (
+                  <Button variant="ghost" size="sm" onClick={() => void refreshAccess()}>
+                    Tải lại quyền tồn kho
+                  </Button>
+                )}
+              </div>
+            )}
+            <InventoryStockTable
+              data={stockData}
+              isLoading={stockLoading}
+              isError={stockError}
+              onRetry={() => void refetchStock()}
+              filters={stockFilters}
+              onFiltersChange={setStockFilters}
+              onReset={resetStockFilters}
+              onOpenFilters={() => setStockFiltersOpen(true)}
+              activeFilterCount={stockActiveFilterCount}
+              canWrite={canWrite}
+              onImport={openImport}
+              onAdjust={openAdjust}
+              onHistory={(stock) => showTab('movements', stock)}
+              warehouses={warehouses}
+              onImportNew={() => openImport()}
+              onAdjustNew={() => openAdjust()}
+              checkingAccess={checkingAccess}
+              accessError={accessError}
+              exportSelection={canExport ? { ids: selectedIds, setSelected } : undefined}
+            />
+          </>
         )}
 
         {activeTab === 'movements' && (
@@ -246,10 +309,33 @@ export function StockPage() {
             onRetry={() => void refetchMovements()}
             filters={movementFilters}
             onFiltersChange={setMovementFilters}
+            onReset={resetMovementFilters}
             warehouses={warehouses}
           />
         )}
       </div>
+
+      {canExport && exportOpen && (
+        <InventoryExportModal
+          filter={exportFilter}
+          selectedIds={Array.from(selectedIds)}
+          onClose={closeExport}
+          onForbidden={() => void refreshAccess()}
+        />
+      )}
+
+      {(countOpen || countBatch !== null) && (
+        <InventoryCountModal
+          key={actor ?? undefined}
+          actor={actor}
+          allowed={canImport}
+          batchId={countBatch}
+          onBatchChange={updateCountBatch}
+          onClose={closeCount}
+          onRefreshAccess={refreshAccess}
+          onOpenExport={canExport ? openExportFromCount : undefined}
+        />
+      )}
 
       <InventoryFiltersDrawer
         open={stockFiltersOpen}
@@ -260,43 +346,17 @@ export function StockPage() {
         onReset={resetStockFilters}
       />
 
-      <ImportStockModal
-        open={importOpen}
-        onClose={closeImport}
-        context={
-          stockContext
-            ? {
-                warehouseId: stockContext.warehouseId,
-                warehouseName: stockContext.warehouseName,
-                variantId: stockContext.variantId,
-                variantSku: stockContext.sku,
-                variantName: stockContext.variantName,
-              }
-            : undefined
-        }
-        warehouses={warehouses}
-        isSubmitting={importStock.isPending}
-        onSubmit={(values) => void handleImport(values)}
-      />
-
-      <AdjustStockModal
-        open={adjustOpen}
-        onClose={closeAdjust}
-        context={
-          stockContext
-            ? {
-                warehouseId: stockContext.warehouseId,
-                warehouseName: stockContext.warehouseName,
-                variantId: stockContext.variantId,
-                variantSku: stockContext.sku,
-                variantName: stockContext.variantName,
-              }
-            : undefined
-        }
-        warehouses={warehouses}
-        isSubmitting={adjustStock.isPending}
-        onSubmit={(values) => void handleAdjust(values)}
-      />
+      {canWrite && actor && operation && (
+        <StockOperationModal
+          key={`${actor}:${operation}:${stockContext?.id ?? 'new'}`}
+          mode={operation}
+          actor={actor}
+          context={stockContext}
+          warehouses={warehouses}
+          onClose={closeOperation}
+          onSubmit={recordTransaction}
+        />
+      )}
     </AdminLayout>
   );
 }

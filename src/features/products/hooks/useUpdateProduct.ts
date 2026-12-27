@@ -8,7 +8,8 @@ export function useUpdateProduct(productId?: string) {
 
   return useMutation({
     mutationFn: (body: UpdateProductRequest) => productService.update(productId ?? '', body),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if (saved.id === productId) queryClient.setQueryData(queryKeys.products.detail(productId), saved);
       void queryClient.invalidateQueries({ queryKey: queryKeys.products.detail(productId ?? '') });
       void queryClient.invalidateQueries({ queryKey: queryKeys.products.lists() });
     },

@@ -38,7 +38,7 @@ export function LowStockPanel() {
       {isError && (
         <ErrorCard
           message="Failed to load low stock items."
-          onRetry={refetch}
+          onRetry={() => void refetch()}
           className="py-10"
         />
       )}

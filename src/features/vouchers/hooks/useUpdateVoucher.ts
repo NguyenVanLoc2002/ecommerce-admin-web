@@ -8,6 +8,7 @@ export function useUpdateVoucher(id: string) {
 
   return useMutation({
     mutationFn: (body: UpdateVoucherRequest) => voucherService.update(id, body),
+    retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.lists() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.vouchers.detail(id) });

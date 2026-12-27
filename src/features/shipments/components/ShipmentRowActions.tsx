@@ -16,9 +16,10 @@ export function ShipmentRowActions({ shipment }: ShipmentRowActionsProps) {
       variant="ghost"
       size="icon-sm"
       onClick={() => navigate(routes.shipments.detail(shipment.id))}
-      aria-label="View shipment"
+      aria-label="Xem chi tiết vận đơn"
     >
       <Eye className="h-4 w-4" />
+      <span className="sr-only">Chi tiết</span>
     </Button>
   );
 }

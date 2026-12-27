@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   CreditCard,
   Truck,
+  AlertTriangle,
   FileText,
   Boxes,
   Warehouse,
@@ -19,7 +20,9 @@ import {
   Landmark,
   ClipboardList,
   Users,
+  Gift,
 } from 'lucide-react';
+import { isLoyaltyPilotEnabled } from '@/constants/features';
 import { routes } from '@/constants/routes';
 
 export interface SidebarNavItem {
@@ -27,6 +30,12 @@ export interface SidebarNavItem {
   to: string;
   icon: ElementType;
   adminOnly?: boolean;
+  requiresReservationAccess?: boolean;
+  shippingPolicyRead?: boolean;
+  exceptionRead?: boolean;
+  refundCaseRead?: boolean;
+  financeRead?: boolean;
+  marketingRead?: 'promotion' | 'voucher';
   matchPrefixes?: string[];
 }
 
@@ -37,7 +46,7 @@ export interface SidebarNavGroup {
 }
 
 export const dashboardNavItem: SidebarNavItem = {
-  label: 'Dashboard',
+  label: 'Tổng quan',
   to: routes.dashboard,
   icon: LayoutDashboard,
 };
@@ -45,29 +54,41 @@ export const dashboardNavItem: SidebarNavItem = {
 export const sidebarNavGroups: SidebarNavGroup[] = [
   {
     id: 'catalog',
-    label: 'Catalog',
+    label: 'Danh mục hàng',
     items: [
       {
-        label: 'Products',
+        label: 'Sản phẩm',
         to: routes.products.list,
         icon: Package,
         matchPrefixes: [routes.products.list],
       },
       {
-        label: 'Product Attributes',
+        label: 'Thuộc tính',
         to: routes.productAttributes.list,
         icon: SlidersHorizontal,
         adminOnly: true,
         matchPrefixes: [routes.productAttributes.list],
       },
       {
-        label: 'Categories',
+        label: 'Nhãn sản phẩm',
+        to: routes.productBadges.list,
+        icon: Tag,
+        adminOnly: true,
+      },
+      {
+        label: 'Bảng kích cỡ',
+        to: routes.sizeGuides.list,
+        icon: ClipboardList,
+        adminOnly: true,
+      },
+      {
+        label: 'Danh mục',
         to: routes.categories.list,
         icon: Tag,
         matchPrefixes: [routes.categories.list],
       },
       {
-        label: 'Brands',
+        label: 'Thương hiệu',
         to: routes.brands.list,
         icon: Building2,
         matchPrefixes: [routes.brands.list],
@@ -76,28 +97,50 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
   },
   {
     id: 'sales',
-    label: 'Sales',
+    label: 'Bán hàng',
     items: [
       {
-        label: 'Orders',
+        label: 'Đơn hàng',
         to: routes.orders.list,
         icon: ShoppingCart,
         matchPrefixes: [routes.orders.list],
       },
       {
-        label: 'Payments',
+        label: 'Thanh toán',
         to: routes.payments.list,
         icon: CreditCard,
         matchPrefixes: [routes.payments.list],
       },
       {
-        label: 'Shipments',
+        label: 'Tài chính',
+        to: routes.finance.summary,
+        icon: Landmark,
+        adminOnly: true,
+        financeRead: true,
+        matchPrefixes: [routes.finance.summary],
+      },
+      {
+        label: 'Hoàn ngoài đổi trả',
+        to: routes.refundCases.list,
+        icon: CreditCard,
+        refundCaseRead: true,
+        matchPrefixes: [routes.refundCases.list],
+      },
+      {
+        label: 'Vận đơn',
         to: routes.shipments.list,
         icon: Truck,
         matchPrefixes: [routes.shipments.list],
       },
       {
-        label: 'Invoices',
+        label: 'Ngoại lệ vận đơn',
+        to: routes.shippingExceptions.list,
+        icon: AlertTriangle,
+        exceptionRead: true,
+        matchPrefixes: [routes.shippingExceptions.list],
+      },
+      {
+        label: 'Hóa đơn',
         to: routes.invoices.list,
         icon: FileText,
         matchPrefixes: [routes.invoices.list],
@@ -106,16 +149,23 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
   },
   {
     id: 'operations',
-    label: 'Operations',
+    label: 'Kho và tồn kho',
     items: [
       {
-        label: 'Inventory',
+        label: 'Tồn kho',
         to: routes.inventory.stock,
         icon: Boxes,
-        matchPrefixes: [routes.inventory.stock, routes.inventory.reservations],
+        matchPrefixes: [routes.inventory.stock],
       },
       {
-        label: 'Warehouses',
+        label: 'Giữ tồn',
+        to: routes.inventory.reservations,
+        icon: ClipboardList,
+        requiresReservationAccess: true,
+        matchPrefixes: [routes.inventory.reservations],
+      },
+      {
+        label: 'Kho hàng',
         to: routes.warehouses.list,
         icon: Warehouse,
         matchPrefixes: [routes.warehouses.list, routes.inventory.warehouses],
@@ -124,54 +174,83 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
   },
   {
     id: 'marketing',
-    label: 'Marketing',
+    label: 'Tiếp thị',
     items: [
       {
-        label: 'Promotions',
+        label: 'Khuyến mãi',
         to: routes.promotions.list,
         icon: Percent,
-        adminOnly: true,
+        marketingRead: 'promotion',
         matchPrefixes: [routes.promotions.list],
       },
       {
-        label: 'Vouchers',
+        label: 'Voucher',
         to: routes.vouchers.list,
         icon: Ticket,
-        adminOnly: true,
+        marketingRead: 'voucher',
         matchPrefixes: [routes.vouchers.list],
       },
     ],
   },
   {
     id: 'customers',
-    label: 'Customers',
+    label: 'Khách hàng',
     items: [
       {
-        label: 'Customers',
+        label: 'Khách hàng',
         to: routes.customers.list,
         icon: UsersRound,
         matchPrefixes: [routes.customers.list],
       },
       {
-        label: 'Reviews',
+        label: 'Đánh giá',
         to: routes.reviews.list,
         icon: Star,
         matchPrefixes: [routes.reviews.list],
       },
+      ...(isLoyaltyPilotEnabled() ? [
+        { label: 'Lượt đổi quà', to: routes.loyalty.redemptions, icon: Gift, matchPrefixes: [routes.loyalty.redemptions, routes.loyalty.reports] },
+        { label: 'Chương trình Loyalty', to: routes.loyalty.programs, icon: Gift, adminOnly: true },
+        { label: 'Quà đổi điểm', to: routes.loyalty.rewards, icon: Gift, adminOnly: true, matchPrefixes: [routes.loyalty.rewards] },
+      ] : []),
     ],
   },
   {
     id: 'integrations',
-    label: 'Integrations',
+    label: 'Tích hợp',
     items: [
       {
-        label: 'Shipping Providers',
+        label: 'Tuyến dự kiến giao hàng',
+        to: routes.deliveryRules,
+        icon: PackageCheck,
+        adminOnly: true,
+      },
+      {
+        label: 'Lịch vận hành',
+        to: routes.shippingCalendars,
+        icon: PackageCheck,
+        adminOnly: true,
+      },
+      {
+        label: 'Miễn phí vận chuyển',
+        to: routes.freeShipping,
+        icon: PackageCheck,
+        adminOnly: true,
+      },
+      {
+        label: 'Chính sách vận chuyển',
+        to: routes.shippingPolicy,
+        icon: PackageCheck,
+        shippingPolicyRead: true,
+      },
+      {
+        label: 'Đối tác vận chuyển',
         to: routes.integrations.shippingProviders.list,
         icon: PackageCheck,
         matchPrefixes: [routes.integrations.shippingProviders.list],
       },
       {
-        label: 'Payment Providers',
+        label: 'Đối tác thanh toán',
         to: routes.integrations.paymentProviders.list,
         icon: Landmark,
         matchPrefixes: [routes.integrations.paymentProviders.list],
@@ -180,17 +259,23 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
   },
   {
     id: 'administration',
-    label: 'Administration',
+    label: 'Quản trị',
     items: [
       {
-        label: 'Staff',
+        label: 'Cấu hình VAT',
+        to: routes.taxConfiguration,
+        icon: Landmark,
+        adminOnly: true,
+      },
+      {
+        label: 'Nhân viên',
         to: routes.users.list,
         icon: Users,
         adminOnly: true,
         matchPrefixes: [routes.users.list],
       },
       {
-        label: 'Audit Log',
+        label: 'Nhật ký thao tác',
         to: routes.auditLog.list,
         icon: ClipboardList,
         adminOnly: true,
@@ -201,21 +286,26 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
 ];
 
 export const breadcrumbGroupLabels: Record<string, string> = {
-  products: 'Catalog',
-  'product-attributes': 'Catalog',
-  categories: 'Catalog',
-  brands: 'Catalog',
-  orders: 'Sales',
-  payments: 'Sales',
-  shipments: 'Sales',
-  invoices: 'Sales',
-  inventory: 'Operations',
-  warehouses: 'Operations',
-  promotions: 'Marketing',
-  vouchers: 'Marketing',
-  customers: 'Customers',
-  reviews: 'Customers',
-  users: 'Administration',
-  'audit-log': 'Administration',
+  products: 'Danh mục hàng',
+  'product-attributes': 'Danh mục hàng',
+  'product-badges': 'Danh mục hàng',
+  'size-guides': 'Danh mục hàng',
+  categories: 'Danh mục hàng',
+  brands: 'Danh mục hàng',
+  orders: 'Bán hàng',
+  payments: 'Bán hàng',
+  'refund-cases': 'Bán hàng',
+  shipments: 'Bán hàng',
+  'shipping-exceptions': 'Bán hàng',
+  invoices: 'Bán hàng',
+  inventory: 'Kho và tồn kho',
+  warehouses: 'Kho và tồn kho',
+  promotions: 'Tiếp thị',
+  vouchers: 'Tiếp thị',
+  customers: 'Khách hàng',
+  reviews: 'Khách hàng',
+  loyalty: 'Khách hàng',
+  users: 'Quản trị',
+  'audit-log': 'Quản trị',
 };
 

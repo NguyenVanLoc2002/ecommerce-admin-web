@@ -11,20 +11,20 @@ interface FormActionsProps {
 
 export function FormActions({
   isSubmitting,
-  submitLabel = 'Save',
-  cancelLabel = 'Cancel',
+  submitLabel = 'Lưu',
+  cancelLabel = 'Hủy',
   onCancel,
   className,
 }: FormActionsProps) {
   return (
-    <div className={cn('flex items-center gap-3 pt-2', className)}>
+    <div className={cn('flex flex-wrap items-center justify-end gap-3 pt-2', className)}>
       {onCancel && (
         <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>
           {cancelLabel}
         </Button>
       )}
       <Button type="submit" isLoading={isSubmitting}>
-        {isSubmitting ? 'Saving…' : submitLabel}
+        {isSubmitting ? 'Đang lưu…' : submitLabel}
       </Button>
     </div>
   );

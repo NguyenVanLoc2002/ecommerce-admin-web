@@ -17,7 +17,7 @@ interface SpinnerProps extends VariantProps<typeof spinnerVariants> {
   label?: string;
 }
 
-export function Spinner({ size, className, label = 'Loading…' }: SpinnerProps) {
+export function Spinner({ size, className, label = 'Đang tải…' }: SpinnerProps) {
   return (
     <svg
       className={cn(spinnerVariants({ size }), className)}

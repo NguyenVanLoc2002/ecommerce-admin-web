@@ -6,7 +6,9 @@ export function usePromotion(id?: string) {
   return useQuery({
     queryKey: queryKeys.promotions.detail(id ?? ''),
     queryFn: () => promotionService.getById(id ?? ''),
-    staleTime: 60_000,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: true,
     enabled: Boolean(id),
   });
 }

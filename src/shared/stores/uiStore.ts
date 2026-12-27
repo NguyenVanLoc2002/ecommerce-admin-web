@@ -5,8 +5,10 @@ type ToastInput = Omit<Toast, 'id'>;
 
 interface UiState {
   sidebarOpen: boolean;
+  sidebarCollapsed: boolean;
   toasts: Toast[];
   toggleSidebar: () => void;
+  toggleSidebarCollapsed: () => void;
   setSidebarOpen: (open: boolean) => void;
   addToast: (toast: ToastInput) => string;
   removeToast: (id: string) => void;
@@ -14,10 +16,12 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  sidebarOpen: true,
+  sidebarOpen: false,
+  sidebarCollapsed: false,
   toasts: [],
 
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  toggleSidebarCollapsed: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
 
   addToast: (input) => {

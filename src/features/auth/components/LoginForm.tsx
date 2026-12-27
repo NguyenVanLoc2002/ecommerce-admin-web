@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { AppError } from '@/shared/types/api.types';
-import { toast } from '@/shared/stores/uiStore';
 import { Button } from '@/shared/components/ui/Button';
 import { FormField } from '@/shared/components/form/FormField';
 import { routes } from '@/constants/routes';
@@ -25,25 +24,19 @@ export function LoginForm() {
   const rootError = form.formState.errors.root?.message;
 
   const onSubmit = async (values: LoginFormValues) => {
+    form.clearErrors('root');
     try {
       await login.mutateAsync(values);
       const redirect = searchParams.get('redirect');
       navigate(redirect ?? routes.dashboard, { replace: true });
     } catch (error) {
-      if (error instanceof AppError) {
-        switch (error.code) {
-          case 'INVALID_CREDENTIALS':
-            form.setError('root', { message: 'Invalid email or password.' });
-            break;
-          case 'ACCOUNT_DISABLED':
-            toast.error('Your account has been disabled. Contact support.');
-            break;
-          default:
-            toast.error(error.message || 'Something went wrong. Please try again.');
-        }
-      } else {
-        toast.error('Something went wrong. Please try again.');
-      }
+      const code = error instanceof AppError ? error.code : undefined;
+      const message = code === 'INVALID_CREDENTIALS'
+        ? 'Email hoặc mật khẩu không đúng.'
+        : code === 'ACCOUNT_DISABLED'
+          ? 'Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ bộ phận hỗ trợ.'
+          : 'Không thể đăng nhập. Vui lòng thử lại.';
+      form.setError('root', { message });
     }
   };
 

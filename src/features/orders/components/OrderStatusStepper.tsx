@@ -8,12 +8,12 @@ interface Step {
 }
 
 const MAIN_STEPS: Step[] = [
-  { key: 'PENDING', label: 'Placed' },
-  { key: 'CONFIRMED', label: 'Confirmed' },
-  { key: 'PROCESSING', label: 'Processing' },
-  { key: 'SHIPPED', label: 'Shipped' },
-  { key: 'DELIVERED', label: 'Delivered' },
-  { key: 'COMPLETED', label: 'Completed' },
+  { key: 'PENDING', label: 'Tạo đơn' },
+  { key: 'CONFIRMED', label: 'Đã xác nhận' },
+  { key: 'PROCESSING', label: 'Đang xử lý' },
+  { key: 'SHIPPED', label: 'Đã gửi hàng' },
+  { key: 'DELIVERED', label: 'Đã giao' },
+  { key: 'COMPLETED', label: 'Hoàn tất' },
 ];
 
 const STATUS_STEP_INDEX: Partial<Record<OrderStatus, number>> = {
@@ -46,13 +46,13 @@ export function OrderStatusStepper({ status }: OrderStatusStepperProps) {
           </div>
           <div>
             <p className="text-sm font-semibold text-danger-700">
-              Order {status === 'CANCELLED' ? 'Cancelled' : 'Refunded'}
+              {status === 'CANCELLED' ? 'Đã hủy đơn' : 'Đã hoàn tiền'}
             </p>
-            <p className="text-xs text-gray-400">This order is no longer active.</p>
+            <p className="text-xs text-gray-400">Đơn không còn hoạt động.</p>
           </div>
         </div>
       ) : (
-        <ol role="list" aria-label="Order progress" className="flex items-start">
+        <ol role="list" aria-label="Tiến trình đơn hàng" className="grid grid-cols-3 gap-y-3 sm:flex sm:flex-wrap lg:grid lg:grid-cols-3 xl:flex">
           {MAIN_STEPS.map((step, index) => {
             const isCompleted = index < currentIndex;
             const isCurrent = index === currentIndex;
@@ -62,9 +62,9 @@ export function OrderStatusStepper({ status }: OrderStatusStepperProps) {
               <li
                 key={step.key}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="flex flex-1 items-start"
+                className="flex min-w-0 flex-1 items-start justify-center"
               >
-                <div className="flex flex-col items-center">
+                <div className="flex min-w-0 flex-col items-center">
                   <div
                     className={cn(
                       'flex shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200',
@@ -88,7 +88,7 @@ export function OrderStatusStepper({ status }: OrderStatusStepperProps) {
                   </div>
                   <p
                     className={cn(
-                      'mt-2 text-center text-xs whitespace-nowrap',
+                      'mt-2 text-center text-xs leading-tight',
                       isCompleted && 'font-medium text-success-700',
                       isCurrent && 'font-semibold text-primary-700',
                       isFuture && 'font-medium text-gray-400',
@@ -96,13 +96,13 @@ export function OrderStatusStepper({ status }: OrderStatusStepperProps) {
                   >
                     {step.label}
                     {isCurrent && isAwaitingPayment && index === 0 && (
-                      <span className="block text-warning-600">Awaiting payment</span>
+                      <span className="block text-warning-600">Chờ thanh toán</span>
                     )}
                   </p>
                 </div>
 
                 {index < MAIN_STEPS.length - 1 && (
-                  <div className="mx-2 mt-[17px] h-1 flex-1" aria-hidden>
+                  <div className="mx-2 mt-[17px] hidden h-1 flex-1 sm:block lg:hidden xl:block" aria-hidden>
                     <div
                       className={cn(
                         'h-full rounded-full transition-colors duration-300',

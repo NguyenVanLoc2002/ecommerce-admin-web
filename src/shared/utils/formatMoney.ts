@@ -1,4 +1,6 @@
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
+import { DISPLAY_LOCALE, MISSING_VALUE } from './displayFormat';
+
+const VND_FORMATTER = new Intl.NumberFormat(DISPLAY_LOCALE, {
   style: 'currency',
   currency: 'VND',
   minimumFractionDigits: 0,
@@ -12,7 +14,8 @@ const USD_FORMATTER = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
-export function formatMoney(amount: number, currency: 'VND' | 'USD' = 'VND'): string {
+export function formatMoney(amount: number | null | undefined, currency: 'VND' | 'USD' = 'VND'): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return MISSING_VALUE;
   if (currency === 'VND') return VND_FORMATTER.format(amount);
   return USD_FORMATTER.format(amount);
 }

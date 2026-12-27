@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Modal } from '@/shared/components/ui/Modal';
@@ -8,10 +8,11 @@ import { FormSelect } from '@/shared/components/form/FormSelect';
 import { slugify } from '@/shared/utils/slugify';
 import { brandSchema, type BrandFormValues } from '../schemas/brandSchema';
 import type { Brand } from '../types/brand.types';
+import { ImageUploadField } from '@/shared/media/ImageUploadField';
 
 const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'INACTIVE', label: 'Ngừng hoạt động' },
 ];
 
 interface BrandFormProps {
@@ -24,6 +25,7 @@ interface BrandFormProps {
 
 export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: BrandFormProps) {
   const isEditMode = brand !== undefined;
+  const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<BrandFormValues>({
     resolver: zodResolver(brandSchema),
@@ -32,6 +34,7 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
       slug: '',
       description: '',
       logoUrl: null,
+      logoStorageKey: null,
       status: 'ACTIVE',
     },
   });
@@ -44,10 +47,11 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
           slug: brand.slug,
           description: brand.description ?? '',
           logoUrl: brand.logoUrl ?? null,
+          logoStorageKey: brand.logoStorageKey ?? null,
           status: brand.status,
         });
       } else {
-        form.reset({ name: '', slug: '', description: '', logoUrl: null, status: 'ACTIVE' });
+        form.reset({ name: '', slug: '', description: '', logoUrl: null, logoStorageKey: null, status: 'ACTIVE' });
       }
     }
   }, [open, brand, form]);
@@ -67,16 +71,16 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditMode ? 'Edit Brand' : 'New Brand'}
+      title={isEditMode ? 'Chỉnh sửa thương hiệu' : 'Tạo thương hiệu'}
       size="md"
       closeOnBackdropClick={false}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting || isUploading}>
+            Hủy
           </Button>
-          <Button type="submit" form="brand-form" isLoading={isSubmitting}>
-            {isSubmitting ? 'Saving…' : isEditMode ? 'Save changes' : 'Create brand'}
+          <Button type="submit" form="brand-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>
+            {isSubmitting ? 'Đang lưu…' : isUploading ? 'Đang tải ảnh lên…' : isEditMode ? 'Lưu thay đổi' : 'Create brand'}
           </Button>
         </>
       }
@@ -92,38 +96,35 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
           <div className="space-y-4">
             <FormField
               name="name"
-              label="Name"
+              label="Tên"
               required
-              placeholder="e.g. Nike"
+              placeholder="Ví dụ: LOCEN Studio"
               disabled={isSubmitting}
             />
             <FormField
               name="slug"
               label="Slug"
               required
-              placeholder="e.g. nike"
-              hint="URL-friendly identifier. Auto-generated from name."
+              placeholder="Ví dụ: locen-studio"
+              hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới."
               disabled={isSubmitting}
             />
             <FormField
               name="description"
-              label="Description"
+              label="Mô tả"
               multiline
               rows={3}
-              placeholder="Optional description…"
+              placeholder="Nhập mô tả nếu có…"
               disabled={isSubmitting}
             />
-            <FormField
-              name="logoUrl"
-              label="Logo URL"
-              placeholder="https://example.com/logo.png"
-              hint="Direct link to the brand logo image."
-              disabled={isSubmitting}
-            />
+            <ImageUploadField purpose="BRAND_LOGO" label="Logo thương hiệu" url={form.watch('logoUrl')} storageKey={form.watch('logoStorageKey')} disabled={isSubmitting} onUploadingChange={setIsUploading} onChange={(asset) => {
+              form.setValue('logoStorageKey', asset?.storageKey || null, { shouldDirty: true });
+              form.setValue('logoUrl', asset ? (asset.storageKey ? null : asset.mediaUrl) : '', { shouldDirty: true });
+            }} />
             {isEditMode && (
               <FormSelect
                 name="status"
-                label="Status"
+                label="Trạng thái"
                 required
                 options={STATUS_OPTIONS}
                 disabled={isSubmitting}

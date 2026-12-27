@@ -18,6 +18,15 @@ const DEFAULT_FILTERS: ProductListParams = {
 };
 
 describe('resolveProductListQuery', () => {
+  it('maps legacy status links to the archived product status', () => {
+    expect(resolveProductListQuery({ ...DEFAULT_FILTERS, status: 'INACTIVE' }).request.status).toBe(
+      'ARCHIVED',
+    );
+    expect(
+      resolveProductListQuery({ ...DEFAULT_FILTERS, status: 'INVALID' }).request.status,
+    ).toBeUndefined();
+  });
+
   it('preserves Vietnamese accents while trimming keyword text', () => {
     const resolved = resolveProductListQuery(
       {

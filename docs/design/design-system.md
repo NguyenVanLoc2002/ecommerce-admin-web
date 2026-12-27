@@ -608,13 +608,10 @@ Parent needs `relative overflow-hidden`.
 
 ---
 
-## 22. Dual-Pane Layout (Review Moderation)
+## 22. Review Moderation
 
-```
-┌──────────────────────────┬──────────────────────────────┐
-│  Review list (40%)       │  Review detail (60%)         │
-│  (scrollable)            │  (sticky, updates on select) │
-└──────────────────────────┴──────────────────────────────┘
-```
+The queue uses the full content width. Narrow screens group the rating, status and submitted time in the review summary. All widths retain the same row and bulk moderation actions.
 
-`flex gap-0`. Left pane: `w-2/5 border-r border-gray-200 overflow-y-auto`. Right pane: `w-3/5 p-6`.
+Selecting a review opens a drawer on the right. Below 768 px the drawer fills the viewport. The URL stores the selection in `reviewId` and preserves the list filters and page. Closing returns focus to the row opener, or to the list if the row is unavailable.
+
+The drawer keeps its actions in reach while long comments scroll. A and R are active when the drawer itself has keyboard focus. Rejection opens a reason form in the drawer. Escape cancels that form before closing the drawer.

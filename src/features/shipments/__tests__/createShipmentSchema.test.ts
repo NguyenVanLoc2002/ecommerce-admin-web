@@ -30,7 +30,7 @@ describe('createShipmentSchema', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.carrierId).toContain('Carrier selection is required');
+    expect(result.error?.flatten().fieldErrors.carrierId).toContain('Chọn hãng vận chuyển');
   });
 
   it('requires manual carrier text in manual mode', () => {
@@ -46,7 +46,7 @@ describe('createShipmentSchema', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.carrier).toContain('Carrier name is required');
+    expect(result.error?.flatten().fieldErrors.carrier).toContain('Nhập tên hãng vận chuyển');
   });
 
   it('accepts a configured carrier without a manual carrier name', () => {
@@ -62,5 +62,35 @@ describe('createShipmentSchema', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it('requires a reason when replacing the checkout carrier and a note for OTHER', () => {
+    const missingReason = createShipmentSchema.safeParse({
+      orderId: 'order-1',
+      carrierMode: 'configured',
+      checkoutCarrierId: 'checkout-carrier',
+      carrierId: 'replacement-carrier',
+      carrier: null,
+      trackingNumber: null,
+      estimatedDeliveryDate: null,
+      shippingFee: null,
+      notes: null,
+    });
+    const missingOtherNote = createShipmentSchema.safeParse({
+      orderId: 'order-1',
+      carrierMode: 'configured',
+      checkoutCarrierId: 'checkout-carrier',
+      carrierId: 'replacement-carrier',
+      overrideReasonCode: 'OTHER',
+      overrideNote: null,
+      carrier: null,
+      trackingNumber: null,
+      estimatedDeliveryDate: null,
+      shippingFee: null,
+      notes: null,
+    });
+
+    expect(missingReason.success).toBe(false);
+    expect(missingOtherNote.success).toBe(false);
   });
 });

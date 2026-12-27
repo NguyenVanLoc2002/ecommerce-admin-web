@@ -60,9 +60,7 @@ function getChangedKeys(
   if (!after) return Object.keys(before);
 
   const allKeys = new Set([...Object.keys(before), ...Object.keys(after)]);
-  return [...allKeys].filter(
-    (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
-  );
+  return [...allKeys].filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
 }
 
 export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
@@ -97,7 +95,7 @@ export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
           ) : (
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-400" />
           )}
-          <span>{entries.length} detail field{entries.length !== 1 ? 's' : ''}</span>
+          <span>{entries.length} trường chi tiết</span>
         </button>
 
         {expanded && (
@@ -129,10 +127,10 @@ export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
   const changedKeys = getChangedKeys(before, after);
 
   const summary = isCreate
-    ? 'New record'
+    ? 'Tạo mới'
     : isDelete
-      ? 'Record deleted'
-      : `${changedCount} field${changedCount !== 1 ? 's' : ''} changed`;
+      ? 'Đã xóa bản ghi'
+      : `${changedCount} trường thay đổi`;
 
   return (
     <div className="text-xs">
@@ -154,17 +152,19 @@ export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
       {expanded && (
         <div className="mt-2 overflow-hidden rounded-md border border-gray-200 bg-gray-50">
           {changedKeys.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-gray-400">No field-level diff available.</p>
+            <p className="px-3 py-2 text-xs text-gray-400">
+              Không có chi tiết thay đổi theo trường.
+            </p>
           ) : (
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-100">
-                  <th className="w-28 px-3 py-1.5 text-left font-medium text-gray-500">Field</th>
+                  <th className="w-28 px-3 py-1.5 text-left font-medium text-gray-500">Trường</th>
                   {!isCreate && (
-                    <th className="px-3 py-1.5 text-left font-medium text-gray-500">Before</th>
+                    <th className="px-3 py-1.5 text-left font-medium text-gray-500">Trước</th>
                   )}
                   {!isDelete && (
-                    <th className="px-3 py-1.5 text-left font-medium text-gray-500">After</th>
+                    <th className="px-3 py-1.5 text-left font-medium text-gray-500">Sau</th>
                   )}
                 </tr>
               </thead>

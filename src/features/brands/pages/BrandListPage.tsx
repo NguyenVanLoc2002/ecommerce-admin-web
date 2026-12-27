@@ -1,4 +1,8 @@
+import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
 import { useState } from 'react';
+import { queryKeys } from '@/constants/queryKeys';
+import { useListWriteFeedback } from '@/shared/hooks/useListWriteFeedback';
+import type { QuickEditChange } from '@/shared/components/table/QuickEditPreview';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
@@ -25,6 +29,7 @@ const DEFAULT_FILTERS: BrandListParams = {
 };
 
 export function BrandListPage() {
+  const access = useCatalogWriteAccess('brand');
   const [filters, setFilters] = useTableFilters<BrandListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
   const [formOpen, setFormOpen] = useState(false);
@@ -36,6 +41,20 @@ export function BrandListPage() {
   const { data, isLoading, isError, refetch } = useBrands(queryParams);
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand();
+  const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
+    resource: 'Thương hiệu',
+    queryKey: queryKeys.brands.list(queryParams),
+    displayedPage: data,
+    isError,
+    page: filters.page,
+    status: filters.status,
+    setPage: (page) => setFilters({ page }),
+  });
+
+  async function saveQuickEdit(id: string, change: QuickEditChange) {
+    const saved = await updateBrand.mutateAsync({ id, body: change });
+    onSaved(saved, change.sortOrder !== undefined);
+  }
 
   const isSubmitting = createBrand.isPending || updateBrand.isPending;
 
@@ -58,7 +77,8 @@ export function BrandListPage() {
       name: values.name,
       slug: values.slug,
       description: values.description,
-      logoUrl: values.logoUrl,
+      logoUrl: values.logoStorageKey ? undefined : (values.logoUrl ?? ''),
+      logoStorageKey: values.logoStorageKey || undefined,
     };
 
     try {
@@ -70,10 +90,10 @@ export function BrandListPage() {
             ...(values.status ? { status: values.status } : {}),
           },
         });
-        toast.success('Brand saved.');
+        toast.success('Đã lưu thương hiệu.');
       } else {
         await createBrand.mutateAsync(payload);
-        toast.success('Brand created.');
+        toast.success('Đã tạo thương hiệu.');
       }
       closeForm();
     } catch (err) {
@@ -83,20 +103,28 @@ export function BrandListPage() {
         } else if (err.fieldErrors?.length) {
           throw err;
         } else {
-          toast.error(err.message || 'Failed to save brand. Please try again.');
+          toast.error(err.message || 'Không lưu được thương hiệu. Vui lòng thử lại.');
         }
       } else {
-        toast.error('Failed to save brand. Please try again.');
+        toast.error('Không lưu được thương hiệu. Vui lòng thử lại.');
       }
     }
   };
 
   return (
     <AdminLayout>
-      <div className="space-y-6 p-6">
-        <PageHeader title="Brands" description="Manage brands associated with your products." />
+      <div className="min-w-0 space-y-5">
+        <div ref={listHeading} tabIndex={-1} aria-label="Danh sách thương hiệu">
+          <PageHeader title="Thương hiệu" description="Quản lý thương hiệu của sản phẩm." />
+        </div>
 
+        {!access.isLoading && !access.canWrite && (
+          <p role="status" className="text-sm text-muted">
+            {access.isError ? 'Chưa xác minh được quyền chỉnh sửa.' : 'Bạn chỉ có quyền xem.'}
+          </p>
+        )}
         <BrandTable
+          canWrite={access.canWrite}
           data={data}
           isLoading={isLoading}
           isError={isError}
@@ -106,12 +134,15 @@ export function BrandListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onEdit={openForm}
+          onQuickSave={saveQuickEdit}
+          onQuickConflictDismiss={(id) => void refetch().then(() => onListRefreshed(id))}
+          onQuickRead={updateBrand.readCurrent}
           onCreateNew={() => openForm()}
         />
       </div>
 
       <BrandForm
-        open={formOpen}
+        open={formOpen && access.canWrite}
         onClose={closeForm}
         brand={editingBrand}
         isSubmitting={isSubmitting}

@@ -5,6 +5,7 @@ import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { routes } from '@/constants/routes';
+import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState } from '@/shared/components/table/types';
 import { useShipments } from '../hooks/useShipments';
@@ -27,6 +28,9 @@ const DEFAULT_FILTERS: ShipmentListParams = {
 
 export function ShipmentListPage() {
   const navigate = useNavigate();
+  const { data: access } = useStaffSessionPermissions();
+  const allows = (code: string) => access?.active === true && access.permissions.some((grant) => grant.code === code && grant.allowed);
+  const canCreateShipment = allows('shipment.write') && allows('order.read');
   const [filters, setFilters, resetFilters] = useTableFilters<ShipmentListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -48,8 +52,8 @@ export function ShipmentListPage() {
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Shipments"
-          description="Track and manage all delivery shipments."
+          title="Vận đơn"
+          description="Theo dõi vận chuyển và kết quả từ đơn vị giao hàng."
         />
 
         <ShipmentTable
@@ -62,7 +66,7 @@ export function ShipmentListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
-          onCreateNew={() => navigate(routes.shipments.create)}
+          onCreateNew={canCreateShipment ? () => navigate(routes.shipments.create) : undefined}
         />
       </div>
 
@@ -70,6 +74,7 @@ export function ShipmentListPage() {
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         filters={filters}
+        canReadCarrier={allows('carrier.read')}
         onApply={handleFiltersApply}
         onReset={resetFilters}
       />

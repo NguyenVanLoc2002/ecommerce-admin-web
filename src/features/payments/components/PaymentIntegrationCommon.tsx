@@ -80,10 +80,10 @@ export function SecretStatusCard({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-gray-800">{label}</p>
-          <p className="mt-1 text-xs text-gray-500">Actual values are never shown in the admin UI.</p>
+          <p className="mt-1 text-xs text-gray-500">Giao diện quản trị không hiển thị giá trị đã lưu.</p>
         </div>
         <Badge variant={configured ? 'success' : 'default'}>
-          {configured ? 'Configured' : 'Not configured'}
+          {configured ? 'Đã cấu hình' : 'Chưa cấu hình'}
         </Badge>
       </div>
     </div>
@@ -99,11 +99,86 @@ export function ProviderStateBadges({
 }) {
   return (
     <>
-      <Badge variant={enabled ? 'success' : 'default'}>{enabled ? 'Enabled' : 'Disabled'}</Badge>
+      <Badge variant={enabled ? 'success' : 'default'}>{enabled ? 'Đang bật' : 'Đang tắt'}</Badge>
       <Badge variant={managedInDatabase ? 'primary' : 'warning'}>
-        {managedInDatabase ? 'DB managed' : 'Env fallback'}
+        {managedInDatabase ? 'Cấu hình trong cơ sở dữ liệu' : 'Dùng biến môi trường'}
       </Badge>
     </>
+  );
+}
+
+export function PaymentConfigurationSummary({
+  enabled,
+  environment,
+  connectTimeoutMs,
+  readTimeoutMs,
+  credentials,
+  connections,
+  settings,
+  requirements,
+}: {
+  enabled: boolean;
+  environment: string | null | undefined;
+  connectTimeoutMs: number | null;
+  readTimeoutMs: number | null;
+  credentials: { label: string; configured: boolean }[];
+  connections: { label: string; configured: boolean }[];
+  settings: { label: string; value: string | number | null | undefined }[];
+  requirements: { label: string; configured: boolean }[];
+}) {
+  const missing = [
+    ...credentials,
+    ...connections,
+    ...requirements,
+    { label: 'Môi trường', configured: Boolean(environment?.trim()) },
+    { label: 'Timeout kết nối tối thiểu 30.000 ms', configured: (connectTimeoutMs ?? 0) >= 30_000 },
+    { label: 'Timeout đọc tối thiểu 30.000 ms', configured: (readTimeoutMs ?? 0) >= 30_000 },
+  ]
+    .filter(({ configured }) => !configured)
+    .map(({ label }) => label);
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 rounded-xl border border-gray-200 p-4">
+        <IntegrationSection title="Tổng quan cấu hình">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-gray-600">Môi trường</dt>
+              <dd className="break-words font-medium">{environment || 'Chưa cấu hình'}</dd>
+            </div>
+            {[
+              ...settings,
+              { label: 'Timeout kết nối (ms)', value: connectTimeoutMs },
+              { label: 'Timeout đọc (ms)', value: readTimeoutMs },
+            ].map(({ label, value }) => (
+              <div className="min-w-0" key={label}>
+                <dt className="text-gray-600">{label}</dt>
+                <dd className="break-words font-medium">{value === '' || value == null ? 'Chưa cấu hình' : value}</dd>
+              </div>
+            ))}
+          </dl>
+        </IntegrationSection>
+      </div>
+      <div className="min-w-0 rounded-xl border border-gray-200 p-4">
+        <IntegrationSection title="Thông tin kết nối">
+          <div className="space-y-2 text-sm">
+            <Badge variant={enabled && !missing.length ? 'primary' : 'warning'}>
+              {enabled && !missing.length ? 'Đủ mục cấu hình kiểm tra được' : 'Chưa sẵn sàng'}
+            </Badge>
+            {!enabled ? <p>Đối tác đang tắt.</p> : null}
+            {missing.length ? <p>Thiếu hoặc không hợp lệ: {missing.join(', ')}.</p> : null}
+            <p>Trạng thái kết nối: <span>Chưa xác minh</span></p>
+          </div>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {[...credentials, ...connections].map(({ label, configured }) => (
+              <div className="min-w-0" key={label}>
+                <dt className="text-gray-600">{label}</dt>
+                <dd className="break-words font-medium">{configured ? 'Đã cấu hình' : 'Chưa cấu hình'}</dd>
+              </div>
+            ))}
+          </dl>
+        </IntegrationSection>
+      </div>
+    </div>
   );
 }
 

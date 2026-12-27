@@ -6,6 +6,6 @@ describe('cancelShipmentProviderSchema', () => {
     const result = cancelShipmentProviderSchema.safeParse({ reason: '   ' });
 
     expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.reason).toContain('Cancellation reason is required');
+    expect(result.error?.flatten().fieldErrors.reason).toContain('Nhập lý do hủy');
   });
 });

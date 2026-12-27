@@ -14,15 +14,15 @@ export function PaymentIntegrationsPage() {
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Payment Integrations"
-          description="Manage the effective admin-side runtime configuration for MoMo and PayPal."
+          title="Tích hợp thanh toán"
+          description="Quản lý cấu hình đang áp dụng cho MoMo và PayPal."
           actions={
             <Button
               variant="secondary"
               onClick={() => navigate(routes.payments.list)}
               leftIcon={<ArrowLeft className="h-4 w-4" />}
             >
-              Back to payments
+              Về danh sách thanh toán
             </Button>
           }
         />

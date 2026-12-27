@@ -7,6 +7,7 @@ export function useCreateRule(promotionId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    retry: false,
     mutationFn: (body: CreateRuleRequest) => promotionService.addRule(promotionId, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.detail(promotionId) });

@@ -3,10 +3,14 @@ import { queryKeys } from '@/constants/queryKeys';
 import { reviewService } from '../services/reviewService';
 import type { ReviewListParams } from '../types/review.types';
 
-export function usePendingReviews(params: ReviewListParams) {
+import { useReviewActorKey } from './useReviewActorKey';
+
+export function usePendingReviews(params: ReviewListParams, enabled = true) {
+  const actor = useReviewActorKey();
   return useQuery({
-    queryKey: queryKeys.reviews.list(params),
-    queryFn: () => reviewService.getList(params),
+    queryKey: [...queryKeys.reviews.list(params), actor ?? null],
+    queryFn: ({ signal }) => reviewService.getList(params, signal),
+    enabled,
     staleTime: 30_000,
   });
 }

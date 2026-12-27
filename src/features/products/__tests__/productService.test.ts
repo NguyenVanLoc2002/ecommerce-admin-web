@@ -90,6 +90,71 @@ describe('productService', () => {
     expect(response.hasPrevious).toBe(false);
   });
 
+  it('distinguishes missing variant counts from known zero and preserves explicit backend counts', async () => {
+    const params: ProductListRequestParams = { page: 0, size: 20 };
+    getMock.mockResolvedValue({
+      items: [
+        { id: 'unknown' },
+        { id: 'empty', variantCount: 0, activeVariantCount: 0 },
+        { id: 'two-of-three', variantCount: 3, activeVariantCount: 2 },
+      ],
+    });
+    const result = await productService.getList(params);
+    expect(result.items.map(({ id, variantCount, activeVariantCount, hasVariantCounts }) => ({
+      id, variantCount, activeVariantCount, hasVariantCounts,
+    }))).toEqual([
+      { id: 'unknown', variantCount: 0, activeVariantCount: 0, hasVariantCounts: false },
+      { id: 'empty', variantCount: 0, activeVariantCount: 0, hasVariantCounts: true },
+      { id: 'two-of-three', variantCount: 3, activeVariantCount: 2, hasVariantCounts: true },
+    ]);
+  });
+
+  it('reads effective policy and excludes soft-deleted variants from detail counts', async () => {
+    getMock.mockResolvedValue({
+      id: 'product-1',
+      returnPolicy: 'SEALED_ONLY',
+      variants: [
+        { id: 'variant-1', status: 'ACTIVE' },
+        { id: 'variant-2', status: 'INACTIVE' },
+        { id: 'variant-3', status: 'ACTIVE', isDeleted: true },
+      ],
+    });
+    const detail = await productService.getById('product-1');
+    expect(detail).toMatchObject({
+      returnPolicy: 'SEALED_ONLY', variantCount: 2, activeVariantCount: 1,
+    });
+  });
+
+  it('distinguishes F10 null raw policy from unavailable legacy data', async () => {
+    getMock.mockResolvedValueOnce({ id: 'legacy', returnPolicy: null });
+    expect((await productService.getById('legacy')).rawReturnPolicy).toBeUndefined();
+    getMock.mockResolvedValueOnce({
+      id: 'modern', writeVersion: 'opaque', dependencyRevision: 'cat-token',
+      effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'CATEGORY', returnPolicyCategoryIds: ['inactive-id'],
+    });
+    expect(await productService.getById('modern')).toMatchObject({
+      rawReturnPolicy: null, effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'CATEGORY',
+      returnPolicyCategoryIds: ['inactive-id'], writeVersion: 'opaque', dependencyRevision: 'cat-token',
+    });
+  });
+
+  it('calls dedicated versioned quick edit and reset endpoints and rejects malformed preview', async () => {
+    getMock.mockResolvedValueOnce({ effectiveReturnPolicy: 'SEALED_ONLY' });
+    await expect(productService.resetPreview('p')).rejects.toThrow('API chưa cung cấp đủ dữ liệu xem trước.');
+    getMock.mockResolvedValueOnce({
+      writeVersion: 'opaque', dependencyRevision: 'dep', rawReturnPolicy: 'SEALED_ONLY',
+      effectiveReturnPolicy: 'SEALED_ONLY', returnPolicySource: 'BOTH', returnPolicyCategoryIds: ['cat'],
+      resetEffectiveReturnPolicy: 'SEALED_ONLY', resetReturnPolicySource: 'CATEGORY', resetReturnPolicyCategoryIds: ['cat'],
+    });
+    const preview = await productService.resetPreview('p');
+    expect(preview).toMatchObject({ resetEffectiveReturnPolicy: 'SEALED_ONLY', resetReturnPolicySource: 'CATEGORY' });
+    expect(getMock).toHaveBeenLastCalledWith('/admin/products/p/return-policy/reset-preview');
+    await productService.quickEdit('p', { writeVersion: 'opaque', featured: false });
+    expect(patchMock).toHaveBeenLastCalledWith('/admin/products/p/quick-edit', { writeVersion: 'opaque', featured: false });
+    await productService.resetPolicy('p', { writeVersion: preview.writeVersion, dependencyRevision: preview.dependencyRevision });
+    expect(postMock).toHaveBeenLastCalledWith('/admin/products/p/return-policy/reset', { writeVersion: 'opaque', dependencyRevision: 'dep' });
+  });
+
   it('calls the admin product search reindex endpoint', async () => {
     postMock.mockResolvedValue({ totalProcessed: 128 });
 
@@ -97,6 +162,31 @@ describe('productService', () => {
 
     expect(postMock).toHaveBeenCalledWith('/admin/products/search/reindex');
     expect(response).toEqual({ totalProcessed: 128 });
+  });
+
+  it('uses the documented product CRUD endpoints', async () => {
+    const createBody = {
+      name: 'Verification product',
+      slug: 'verification-product',
+      brandId: 'brand-1',
+      categoryIds: ['category-1'],
+      shortDescription: 'Created for catalog verification.',
+      description: 'Created for catalog verification.',
+      status: 'DRAFT' as const,
+      featured: false,
+    };
+    const updateBody = {
+      name: 'Updated verification product',
+      featured: true,
+    };
+
+    await productService.create(createBody);
+    await productService.update('product-1', updateBody);
+    await productService.remove('product-1');
+
+    expect(postMock).toHaveBeenCalledWith('/admin/products', createBody);
+    expect(patchMock).toHaveBeenCalledWith('/admin/products/product-1', updateBody);
+    expect(deleteMock).toHaveBeenCalledWith('/admin/products/product-1');
   });
 
   it('uses the URL-based product media endpoints', async () => {

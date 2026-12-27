@@ -11,6 +11,7 @@ import {
 
 interface CancelShipmentProviderModalProps {
   open: boolean;
+  shipmentCode: string;
   onClose: () => void;
   isSubmitting: boolean;
   onSubmit: (values: CancelShipmentProviderFormValues) => void;
@@ -18,6 +19,7 @@ interface CancelShipmentProviderModalProps {
 
 export function CancelShipmentProviderModal({
   open,
+  shipmentCode,
   onClose,
   isSubmitting,
   onSubmit,
@@ -25,14 +27,14 @@ export function CancelShipmentProviderModal({
   const form = useForm<CancelShipmentProviderFormValues>({
     resolver: zodResolver(cancelShipmentProviderSchema),
     defaultValues: {
-      reason: 'Operator requested cancellation',
+      reason: '',
     },
     mode: 'onChange',
   });
 
   useEffect(() => {
     if (!open) {
-      form.reset({ reason: 'Operator requested cancellation' });
+      form.reset({ reason: '' });
     }
   }, [form, open]);
 
@@ -40,14 +42,15 @@ export function CancelShipmentProviderModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Cancel provider shipment?"
-      description="This sends a cancellation request to the configured carrier provider and records the reason in the shipment timeline."
+      title="Yêu cầu hủy vận đơn phía hãng?"
+      description={`${shipmentCode} · Vận đơn chưa được hủy cho tới khi có xác nhận phù hợp từ Backend.`}
       size="md"
       closeOnBackdropClick={false}
+      closeDisabled={isSubmitting}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Keep shipment
+            Quay lại
           </Button>
           <Button
             variant="danger"
@@ -56,7 +59,7 @@ export function CancelShipmentProviderModal({
             isLoading={isSubmitting}
             disabled={!form.formState.isValid || isSubmitting}
           >
-            Cancel provider shipment
+            Gửi yêu cầu hủy
           </Button>
         </>
       }
@@ -71,11 +74,11 @@ export function CancelShipmentProviderModal({
         >
           <FormField
             name="reason"
-            label="Cancellation reason"
+            label="Lý do hủy phía hãng"
             required
             multiline
             rows={3}
-            placeholder="Explain why this provider shipment should be cancelled..."
+            placeholder="Nhập lý do hủy để đối chiếu"
             disabled={isSubmitting}
           />
         </form>

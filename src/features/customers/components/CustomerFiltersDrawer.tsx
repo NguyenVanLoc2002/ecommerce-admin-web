@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Drawer } from '@/shared/components/ui/Drawer';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Select } from '@/shared/components/ui/Select';
 import { SoftDeleteFilter } from '@/shared/components/ui/SoftDeleteFilter';
 import { SoftDeleteState } from '@/shared/types/api.types';
-import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { customerGenderLabels, customerStatusLabels } from './customerDisplay';
 import {
   CUSTOMER_GENDER_VALUES,
   CUSTOMER_STATUS_VALUES,
@@ -17,18 +17,18 @@ import type {
 } from '../types/customer.types';
 
 const STATUS_OPTIONS = [
-  { value: '', label: 'All statuses' },
+  { value: '', label: 'Tất cả trạng thái' },
   ...CUSTOMER_STATUS_VALUES.map((status) => ({
     value: status,
-    label: formatEnumLabel(status),
+    label: customerStatusLabels[status],
   })),
 ];
 
 const GENDER_OPTIONS = [
-  { value: '', label: 'Any gender' },
+  { value: '', label: 'Tất cả giới tính' },
   ...CUSTOMER_GENDER_VALUES.map((gender) => ({
     value: gender,
-    label: formatEnumLabel(gender),
+    label: customerGenderLabels[gender],
   })),
 ];
 
@@ -76,11 +76,14 @@ function parseLoyaltyPoints(raw: string): number | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;
   const value = Number(trimmed);
-  return Number.isFinite(value) && value >= 0 ? value : undefined;
+  return Number.isSafeInteger(value) && value >= 0 && value <= 2_147_483_647 ? value : undefined;
 }
 
-export function CustomerFiltersDrawer({
-  open,
+export function CustomerFiltersDrawer(props: CustomerFiltersDrawerProps) {
+  return props.open ? <OpenCustomerFiltersDrawer {...props} /> : null;
+}
+
+function OpenCustomerFiltersDrawer({
   onClose,
   filters,
   onApply,
@@ -88,20 +91,29 @@ export function CustomerFiltersDrawer({
 }: CustomerFiltersDrawerProps) {
   const [local, setLocal] = useState<LocalState>(() => initialLocalState(filters));
 
-  useEffect(() => {
-    if (open) {
-      setLocal(initialLocalState(filters));
-    }
-  }, [filters, open]);
-
+  const [validation, setValidation] = useState('');
   const handleApply = () => {
+    const min = parseLoyaltyPoints(local.minLoyaltyPoints);
+    const max = parseLoyaltyPoints(local.maxLoyaltyPoints);
+    if ((local.minLoyaltyPoints && min == null) || (local.maxLoyaltyPoints && max == null)) {
+      setValidation('Điểm phải là số nguyên từ 0 đến 2.147.483.647.');
+      return;
+    }
+    if (min != null && max != null && min > max) {
+      setValidation('Điểm tối đa không thể thấp hơn điểm tối thiểu.');
+      return;
+    }
+    if (local.dateFrom && local.dateTo && local.dateFrom > local.dateTo) {
+      setValidation('Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+      return;
+    }
     onApply({
       email: local.email.trim() || undefined,
       phoneNumber: local.phoneNumber.trim() || undefined,
       status: local.status || undefined,
       gender: local.gender || undefined,
-      minLoyaltyPoints: parseLoyaltyPoints(local.minLoyaltyPoints),
-      maxLoyaltyPoints: parseLoyaltyPoints(local.maxLoyaltyPoints),
+      minLoyaltyPoints: min,
+      maxLoyaltyPoints: max,
       dateFrom: local.dateFrom || undefined,
       dateTo: local.dateTo || undefined,
       deletedState: local.deletedState,
@@ -117,41 +129,43 @@ export function CustomerFiltersDrawer({
 
   return (
     <Drawer
-      open={open}
+      open
       onClose={onClose}
-      title="Filter Customers"
-      size="sm"
+      title="Lọc khách hàng"
+      size="md"
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={handleReset}>
-            Reset
+            Đặt lại
           </Button>
           <Button size="sm" onClick={handleApply}>
-            Apply filters
+            Áp dụng bộ lọc
           </Button>
         </>
       }
     >
       <div className="space-y-5">
+        {validation && <p className="text-sm text-danger-700" role="alert">{validation}</p>}
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <Field label="Email">
           <Input
             value={local.email}
             onChange={(event) => setLocal((prev) => ({ ...prev, email: event.target.value }))}
-            placeholder="Search by email"
+            placeholder="Tìm theo email"
           />
         </Field>
 
-        <Field label="Phone number">
+        <Field label="Điện thoại">
           <Input
             value={local.phoneNumber}
             onChange={(event) =>
               setLocal((prev) => ({ ...prev, phoneNumber: event.target.value }))
             }
-            placeholder="Search by phone number"
+            placeholder="Tìm theo điện thoại"
           />
         </Field>
 
-        <Field label="Status">
+        <Field label="Tình trạng tài khoản">
           <Select
             options={STATUS_OPTIONS}
             value={local.status}
@@ -164,7 +178,7 @@ export function CustomerFiltersDrawer({
           />
         </Field>
 
-        <Field label="Gender">
+        <Field label="Giới tính">
           <Select
             options={GENDER_OPTIONS}
             value={local.gender}
@@ -177,8 +191,9 @@ export function CustomerFiltersDrawer({
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Min loyalty points">
+        </div>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <Field label="Điểm tối thiểu">
             <Input
               type="number"
               min={0}
@@ -189,7 +204,7 @@ export function CustomerFiltersDrawer({
               placeholder="0"
             />
           </Field>
-          <Field label="Max loyalty points">
+          <Field label="Điểm tối đa">
             <Input
               type="number"
               min={0}
@@ -197,13 +212,13 @@ export function CustomerFiltersDrawer({
               onChange={(event) =>
                 setLocal((prev) => ({ ...prev, maxLoyaltyPoints: event.target.value }))
               }
-              placeholder="No limit"
+              placeholder="Không giới hạn"
             />
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Created from">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <Field label="Ngày tạo từ">
             <Input
               type="date"
               value={local.dateFrom}
@@ -212,7 +227,7 @@ export function CustomerFiltersDrawer({
               }
             />
           </Field>
-          <Field label="Created to">
+          <Field label="Ngày tạo đến">
             <Input
               type="date"
               value={local.dateTo}
@@ -223,7 +238,7 @@ export function CustomerFiltersDrawer({
           </Field>
         </div>
 
-        <Field label="Record status">
+        <Field label="Phạm vi bản ghi">
           <SoftDeleteFilter
             value={local.deletedState}
             onChange={(value) => setLocal((prev) => ({ ...prev, deletedState: value }))}
@@ -242,9 +257,8 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-gray-700">{label}</label>
-      {children}
-    </div>
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-gray-700">
+      {label}{children}
+    </label>
   );
 }

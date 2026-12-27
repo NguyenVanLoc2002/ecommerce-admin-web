@@ -6,9 +6,8 @@ export function useDeleteRule(promotionId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    retry: false,
     mutationFn: (ruleId: string) => promotionService.removeRule(promotionId, ruleId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.promotions.detail(promotionId) });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.promotions.detail(promotionId) }),
   });
 }

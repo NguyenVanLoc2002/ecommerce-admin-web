@@ -1,3 +1,5 @@
+import type { MembershipProgress } from './membership.types';
+
 import type {
   EntityId,
   PaginationParams,
@@ -22,6 +24,7 @@ export const CustomerGender = {
 export type CustomerGender = (typeof CustomerGender)[keyof typeof CustomerGender];
 
 export interface AdminCustomer extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   userId: EntityId;
   email: string;
@@ -32,9 +35,48 @@ export interface AdminCustomer extends SoftDeletableRecord {
   gender: CustomerGender | null;
   birthDate: string | null;
   avatarUrl: string | null;
+  avatarStorageKey?: string | null;
   loyaltyPoints: number;
+  membership?: MembershipProgress | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerAddress {
+  id: EntityId;
+  receiverName: string;
+  phoneNumber: string;
+  streetAddress: string;
+  ward?: string;
+  district?: string;
+  provinceCode?: string;
+  wardCode?: string;
+  city: string;
+  postalCode?: string;
+  addressType: 'SHIPPING' | 'BILLING' | 'BOTH';
+  isDefault: boolean;
+  default: boolean;
+  label?: string;
+  fullAddress: string;
+  createdAt: string;
+}
+
+export interface CustomerPurchaseSummary {
+  customerId: EntityId;
+  period: { type: 'LIFETIME'; asOf: string; timeZone: string };
+  currency: 'VND';
+  ordersCreated: number;
+  successfulPurchases: number;
+  lastPurchaseAt: string | null;
+  netCollected: number;
+  reconciliation: {
+    status: 'CLEAR' | 'PENDING';
+    ordersAwaitingCodCollection: number;
+    codAwaitingCollectionAmount: number;
+    pendingRefundAmount: number;
+    cancelledUnrefundedAmount: number;
+    unverifiedOrderCount: number;
+  };
 }
 
 export interface AdminCustomerFilter extends PaginationParams, SoftDeleteFilterParams {
@@ -56,8 +98,10 @@ export interface UpdateCustomerRequest {
   gender?: CustomerGender;
   birthDate?: string;
   avatarUrl?: string;
+  avatarStorageKey?: string;
 }
 
 export interface UpdateCustomerStatusRequest {
+  writeVersion?: string;
   status: CustomerStatus;
 }

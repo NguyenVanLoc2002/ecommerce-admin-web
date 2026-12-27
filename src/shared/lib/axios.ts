@@ -1,6 +1,7 @@
 import axios, {
   type AxiosError,
   type AxiosRequestConfig,
+  type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { clearClientAuthState } from './authSession';
@@ -10,6 +11,10 @@ import type { RefreshTokenResponse } from '../types/auth.types';
 import { toast } from '../stores/uiStore';
 
 declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** For financial commands: an expired session must not trigger an automatic POST replay. */
+    noAuthReplay?: boolean;
+  }
   interface InternalAxiosRequestConfig {
     _retry?: boolean;
     _retryCount?: number;
@@ -124,7 +129,7 @@ instance.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config;
 
-    if (!error.response && config?.method?.toUpperCase() === 'GET') {
+    if (!error.response && !config?.signal?.aborted && config?.method?.toUpperCase() === 'GET') {
       config._retryCount = (config._retryCount ?? 0) + 1;
       if (config._retryCount <= 2) {
         await new Promise<void>((resolve) => setTimeout(resolve, 1_000));
@@ -137,6 +142,7 @@ instance.interceptors.response.use(
       error.response?.status === 401 &&
       config &&
       !config._retry &&
+      !config.noAuthReplay &&
       !isRefreshExcluded(config.url) &&
       accessToken
     ) {
@@ -175,8 +181,16 @@ instance.interceptors.response.use(
       }
     }
 
-    if (isApiErrorResponse(error.response?.data)) {
-      const apiError = error.response.data;
+    let apiError: unknown = error.response?.data;
+    if (config?.responseType === 'blob' && apiError instanceof Blob) {
+      const body = await apiError.text();
+      try {
+        apiError = JSON.parse(body) as unknown;
+      } catch {
+        throw error;
+      }
+    }
+    if (isApiErrorResponse(apiError)) {
       throw new AppError(apiError);
     }
 
@@ -193,3 +207,7 @@ type TypedAxiosClient = {
 };
 
 export const apiClient = instance as unknown as TypedAxiosClient;
+
+export function requestBlob(config: AxiosRequestConfig): Promise<AxiosResponse<Blob>> {
+  return instance.request<Blob>({ ...config, responseType: 'blob' });
+}

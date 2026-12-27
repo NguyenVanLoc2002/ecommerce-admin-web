@@ -17,6 +17,7 @@ interface DataTableProps<T> {
   onSortChange?: (sort: SortState) => void;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: (selection: RowSelectionState) => void;
+  isSelectionDisabled?: boolean;
   onRowClick?: (row: T) => void;
   activeRowId?: string;
   isLoading?: boolean;
@@ -39,6 +40,7 @@ export function DataTable<T>({
   onSortChange,
   rowSelection,
   onRowSelectionChange,
+  isSelectionDisabled,
   onRowClick,
   activeRowId,
   emptyState,
@@ -79,7 +81,7 @@ export function DataTable<T>({
   const hasSelectColumn = columns.some((c) => c.id === 'select');
 
   return (
-    <div className={cn('min-w-0 w-full overflow-x-auto rounded-lg border border-gray-200', className)}>
+    <div className={cn('min-w-0 w-full max-w-full overflow-x-auto rounded-lg border border-line', className)}>
       <table className="min-w-full divide-y divide-gray-200 text-sm">
         <thead className="bg-gray-50">
           <tr>
@@ -88,9 +90,11 @@ export function DataTable<T>({
                 return (
                   <th key="select" scope="col" className="w-10 pl-4 pr-2 py-3">
                     <Checkbox
+                      aria-label="Chọn tất cả dòng"
                       checked={allSelected}
                       indeterminate={!allSelected && someSelected}
                       onChange={handleSelectAll}
+                      disabled={isSelectionDisabled}
                     />
                   </th>
                 );
@@ -105,7 +109,7 @@ export function DataTable<T>({
                   scope="col"
                   aria-sort={ariaSort}
                   className={cn(
-                    'px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide',
+                    'px-4 py-3 text-left text-xs font-semibold text-muted',
                     col.enableSorting && 'cursor-pointer select-none hover:text-gray-700',
                     col.headerClassName,
                   )}
@@ -157,7 +161,9 @@ export function DataTable<T>({
                       return (
                         <td key="select" className="pl-4 pr-2 py-3">
                           <Checkbox
+                            aria-label={`Chọn dòng ${index + 1}`}
                             checked={isSelected}
+                            disabled={isSelectionDisabled}
                             onChange={(checked) => handleSelectRow(rowId, checked)}
                           />
                         </td>
@@ -171,7 +177,7 @@ export function DataTable<T>({
                     return (
                       <td
                         key={col.id}
-                        className={cn('px-4 py-3 text-gray-700', col.className)}
+                        className={cn('h-14 px-4 py-2 text-ink', col.className)}
                       >
                         {cellContent}
                       </td>
@@ -186,7 +192,7 @@ export function DataTable<T>({
 
       {hasSelectColumn && rowSelection && onRowSelectionChange && (
         <div className="sr-only" aria-live="polite">
-          {Object.values(rowSelection).filter(Boolean).length} rows selected
+          Đã chọn {Object.values(rowSelection).filter(Boolean).length} dòng
         </div>
       )}
     </div>

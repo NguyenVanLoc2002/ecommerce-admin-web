@@ -13,9 +13,11 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
 // Status on the Order entity's paymentStatus field
 export const OrderPaymentStatus = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
   PENDING: 'PENDING',
   PAID: 'PAID',
   FAILED: 'FAILED',
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
   REFUNDED: 'REFUNDED',
   CANCELLED: 'CANCELLED',
 } as const;
@@ -36,6 +38,7 @@ export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 export const PaymentMethod = {
   COD: 'COD',
   ONLINE: 'ONLINE',
+  EXCHANGE: 'EXCHANGE',
   MOMO: 'MOMO',
   ZALO_PAY: 'ZALO_PAY',
   VNPAY: 'VNPAY',
@@ -57,6 +60,8 @@ export type ShipmentStatus = (typeof ShipmentStatus)[keyof typeof ShipmentStatus
 export const InvoiceStatus = {
   ISSUED: 'ISSUED',
   PAID: 'PAID',
+  PARTIALLY_REFUNDED: 'PARTIALLY_REFUNDED',
+  REFUNDED: 'REFUNDED',
   VOIDED: 'VOIDED',
 } as const;
 export type InvoiceStatus = (typeof InvoiceStatus)[keyof typeof InvoiceStatus];
@@ -71,7 +76,7 @@ export type ReviewStatus = (typeof ReviewStatus)[keyof typeof ReviewStatus];
 export const ProductStatus = {
   DRAFT: 'DRAFT',
   PUBLISHED: 'PUBLISHED',
-  INACTIVE: 'INACTIVE',
+  ARCHIVED: 'ARCHIVED',
 } as const;
 export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
 
@@ -84,7 +89,9 @@ export type VariantStatus = (typeof VariantStatus)[keyof typeof VariantStatus];
 export const StockMovementType = {
   IMPORT: 'IMPORT',
   EXPORT: 'EXPORT',
-  ADJUSTMENT: 'ADJUSTMENT',
+  ADJUST: 'ADJUST',
+  RESERVE: 'RESERVE',
+  RELEASE: 'RELEASE',
   RETURN: 'RETURN',
 } as const;
 export type StockMovementType = (typeof StockMovementType)[keyof typeof StockMovementType];

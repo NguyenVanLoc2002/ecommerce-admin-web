@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/shared/utils/cn';
 import { Button } from './Button';
+import { useDialogFocus } from './useDialogFocus';
 
 type DrawerSide = 'right' | 'left';
 
@@ -17,11 +18,13 @@ interface DrawerProps {
   footer?: React.ReactNode;
   className?: string;
   inline?: boolean;
+  closeOnBackdropClick?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 }
 
 const sideClasses: Record<DrawerSide, string> = {
-  right: 'right-0 top-0 h-full animate-slide-in-right motion-reduce:animate-none',
-  left: 'left-0 top-0 h-full animate-slide-in-left motion-reduce:animate-none',
+  right: 'right-0 top-0 bottom-px animate-slide-in-right motion-reduce:animate-none',
+  left: 'left-0 top-0 bottom-px animate-slide-in-left motion-reduce:animate-none',
 };
 
 const drawerWidths: Record<NonNullable<DrawerProps['size']>, string> = {
@@ -29,15 +32,6 @@ const drawerWidths: Record<NonNullable<DrawerProps['size']>, string> = {
   md: 'w-96',
   lg: 'w-[560px]',
 };
-
-const FOCUSABLE = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
 
 export function Drawer({
   open,
@@ -50,48 +44,15 @@ export function Drawer({
   footer,
   className,
   inline = false,
+  closeOnBackdropClick = true,
+  onKeyDown,
 }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const uid = useId();
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
 
-  useEffect(() => {
-    if (!open || inline) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = '';
-    };
-  }, [inline, open, onClose]);
-
-  useEffect(() => {
-    if (open) panelRef.current?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || inline) return;
-    const panel = panelRef.current;
-    if (!panel) return;
-    const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-      const els = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (els.length === 0) return;
-      const first = els[0];
-      const last = els[els.length - 1];
-      if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-      } else {
-        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    };
-    document.addEventListener('keydown', trap);
-    return () => document.removeEventListener('keydown', trap);
-  }, [inline, open]);
+  useDialogFocus(panelRef, open && !inline, onClose);
 
   if (!open) return null;
 
@@ -101,16 +62,18 @@ export function Drawer({
         ref={panelRef}
         role="dialog"
         aria-modal={false}
+        aria-label={title ? undefined : 'Bảng bên'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
+        onKeyDown={onKeyDown}
         className={cn(
           'flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm focus-visible:outline-none',
           className,
         )}
       >
         {title && (
-          <div className="flex items-start justify-between border-b px-6 py-4 shrink-0">
+          <div className="flex items-start justify-between shrink-0 border-b px-4 py-4 sm:px-6">
             <div>
               <h2 id={titleId} className="text-base font-semibold text-gray-900">
                 {title}
@@ -125,44 +88,46 @@ export function Drawer({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-3 border-t px-6 py-4 shrink-0">{footer}</div>
+          <div className="overlay-actions">{footer}</div>
         )}
       </div>
     );
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-overlay">
       <div
         className="absolute inset-0 bg-black/50 animate-fade-in motion-reduce:animate-none"
         aria-hidden
-        onClick={onClose}
+        onClick={closeOnBackdropClick ? onClose : undefined}
       />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal
+        aria-label={title ? undefined : 'Bảng bên'}
         aria-labelledby={title ? titleId : undefined}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
+        onKeyDown={onKeyDown}
         className={cn(
-          'absolute z-10 flex flex-col bg-white shadow-xl focus-visible:outline-none',
+          'absolute z-10 flex min-h-0 max-w-full max-h-[100dvh] flex-col overflow-hidden bg-white shadow-[var(--shadow-overlay)] focus-visible:outline-none',
           sideClasses[side],
           drawerWidths[size],
           className,
         )}
       >
         {title && (
-          <div className="flex items-start justify-between border-b px-6 py-4 shrink-0">
+          <div className="flex items-start justify-between shrink-0 border-b px-4 py-4 sm:px-6">
             <div>
               <h2 id={titleId} className="text-base font-semibold text-gray-900">
                 {title}
@@ -177,16 +142,18 @@ export function Drawer({
               variant="ghost"
               size="icon-sm"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Đóng"
               className="ml-4 shrink-0"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+          {children}
+        </div>
         {footer && (
-          <div className="flex justify-end gap-3 border-t px-6 py-4 shrink-0">{footer}</div>
+          <div className="overlay-actions">{footer}</div>
         )}
       </div>
     </div>,

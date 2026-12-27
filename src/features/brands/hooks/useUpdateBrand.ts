@@ -6,12 +6,15 @@ import type { UpdateBrandRequest } from '../types/brand.types';
 export function useUpdateBrand() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ id, body }: { id: string; body: UpdateBrandRequest }) =>
       brandService.update(id, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.brands.lists() });
-      void queryClient.invalidateQueries({ queryKey: ['catalog', 'brands'] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.brands.lists() }),
+        queryClient.invalidateQueries({ queryKey: ['catalog', 'brands'] }),
+      ]);
     },
   });
+  return { ...mutation, readCurrent: brandService.getById };
 }

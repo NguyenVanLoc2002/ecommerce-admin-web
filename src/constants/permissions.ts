@@ -4,10 +4,17 @@ import type { Role } from '@/shared/types/auth.types';
 // Maps each resource + action to the roles that are allowed to perform it.
 // Server is the authoritative source — this is UX-only enforcement.
 export const permissions = {
+  customers: {
+    write: ['ADMIN', 'SUPER_ADMIN'] as const,
+  },
+  membership: {
+    adjust: ['ADMIN', 'SUPER_ADMIN'] as const,
+    approve: ['SUPER_ADMIN'] as const,
+  },
   products: {
-    read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
-    delete: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
+    read: ['ADMIN', 'SUPER_ADMIN'] as const,
+    write: ['ADMIN', 'SUPER_ADMIN'] as const,
+    delete: ['ADMIN', 'SUPER_ADMIN'] as const,
     maintenance: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   categories: {
@@ -30,6 +37,7 @@ export const permissions = {
     delete: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   orders: {
+    returns: ['ADMIN', 'SUPER_ADMIN'] as const,
     read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
     write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
   },
@@ -40,6 +48,7 @@ export const permissions = {
   shipments: {
     read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
     write: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
+    maintenance: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   invoices: {
     read: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const,
@@ -65,6 +74,12 @@ export const permissions = {
     read: ['ADMIN', 'SUPER_ADMIN'] as const,
     write: ['ADMIN', 'SUPER_ADMIN'] as const,
     delete: ['ADMIN', 'SUPER_ADMIN'] as const,
+  },
+  taxInvoices: {
+    read: ['ADMIN', 'SUPER_ADMIN'] as const,
+  },
+  taxSnapshots: {
+    read: ['ADMIN', 'SUPER_ADMIN'] as const,
   },
   auditLog: {
     read: ['ADMIN', 'SUPER_ADMIN'] as const,

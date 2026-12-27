@@ -34,7 +34,7 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
     const ok = await confirm({
       title: 'Delete variant?',
       description: `"${variant.variantName}" (${variant.sku}) will be marked as deleted and hidden from active lists.`,
-      confirmLabel: 'Delete',
+      confirmLabel: 'Xóa',
       variant: 'destructive',
     });
     if (!ok) return;
@@ -62,7 +62,7 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
         variant="ghost"
         size="icon-sm"
         onClick={() => setMenuOpen((v) => !v)}
-        aria-label="Row actions"
+        aria-label="Thao tác"
       >
         <MoreHorizontal className="h-4 w-4" />
       </Button>
@@ -77,7 +77,7 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
           }}
         >
           <Pencil className="h-4 w-4 text-gray-400" />
-          Edit
+          Chỉnh sửa
         </button>
         <div className="my-1 border-t border-gray-100" />
         <button
@@ -86,7 +86,7 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
           onClick={() => void handleDelete()}
         >
           <Trash2 className="h-4 w-4" />
-          Delete
+          Xóa
         </button>
       </DropdownMenu>
     </div>

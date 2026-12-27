@@ -1,51 +1,32 @@
 import { z } from 'zod';
 
-const optionalPositiveNumber = (min: number) =>
-  z.preprocess(
-    (v) => (v === '' || v == null ? undefined : Number(v)),
-    z.number().min(min).optional(),
-  );
+const decimal = (min: number) => z.number({ required_error: 'Nhập giá trị.', invalid_type_error: 'Nhập số hợp lệ.' }).finite()
+  .min(min, min === 0 ? 'Giá trị không được âm.' : 'Nhập giá trị từ 0,01.')
+  .max(Number.MAX_SAFE_INTEGER, 'Giá trị vượt giới hạn nhập an toàn.')
+  .refine((value) => /^\d+(?:\.\d{1,2})?$/.test(String(value)), 'Tối đa 2 chữ số thập phân.');
+const fromInput = (value: unknown) => value === '' || value == null ? undefined : Number(value);
+const dateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?$/, 'Nhập ngày và giờ hợp lệ.');
 
-export const promotionSchema = z
-  .object({
-    name: z.string().min(1, 'Name is required').max(200, 'Name must be 200 characters or fewer'),
-    description: z.string().optional(),
-    discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT'], {
-      required_error: 'Discount type is required',
-    }),
-    discountValue: z.preprocess(
-      (v) => (v === '' || v == null ? undefined : Number(v)),
-      z.number({ required_error: 'Discount value is required' }).min(0.01, 'Must be at least 0.01'),
-    ),
-    maxDiscountAmount: optionalPositiveNumber(0.01),
-    minimumOrderAmount: optionalPositiveNumber(0),
-    scope: z.enum(['ORDER', 'PRODUCT', 'CATEGORY', 'BRAND', 'SHIPPING'], {
-      required_error: 'Scope is required',
-    }),
-    startDate: z.string().min(1, 'Start date is required'),
-    endDate: z.string().min(1, 'End date is required'),
-    usageLimit: optionalPositiveNumber(1),
-    active: z.boolean().optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.startDate && data.endDate && data.endDate <= data.startDate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'End date must be after start date',
-        path: ['endDate'],
-      });
-    }
-    if (
-      data.discountType === 'PERCENTAGE' &&
-      data.discountValue !== undefined &&
-      data.discountValue > 100
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Percentage discount cannot exceed 100',
-        path: ['discountValue'],
-      });
-    }
-  });
+export const promotionSchema = z.object({
+  name: z.string().trim().min(1, 'Nhập tên khuyến mãi.').max(200, 'Tên tối đa 200 ký tự.'),
+  description: z.string().trim().max(2000, 'Mô tả tối đa 2.000 ký tự.').optional(),
+  discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']),
+  discountValue: z.preprocess(fromInput, decimal(0.01)),
+  maxDiscountAmount: z.preprocess(fromInput, decimal(0.01).optional()),
+  minimumOrderAmount: z.preprocess(fromInput, decimal(0).optional()),
+  scope: z.enum(['ORDER', 'PRODUCT', 'CATEGORY', 'BRAND', 'SHIPPING']),
+  startDate: dateTime,
+  endDate: dateTime,
+  usageLimit: z.preprocess(fromInput, z.number({ invalid_type_error: 'Nhập số nguyên.' }).int('Nhập số nguyên.')
+    .min(1, 'Giới hạn từ 1 lượt.').max(2147483647, 'Giới hạn tối đa 2.147.483.647 lượt.').optional()),
+  active: z.boolean().optional(),
+}).superRefine((data, ctx) => {
+  if (Date.parse(`${data.endDate}Z`) <= Date.parse(`${data.startDate}Z`)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endDate'], message: 'Kết thúc phải sau thời điểm bắt đầu.' });
+  }
+  if (data.discountType === 'PERCENTAGE' && data.discountValue > 100) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['discountValue'], message: 'Mức giảm không vượt quá 100%.' });
+  }
+});
 
 export type PromotionFormValues = z.infer<typeof promotionSchema>;

@@ -69,7 +69,7 @@ export function AttributeEditor() {
         className="text-primary-600"
       >
         <Plus className="h-4 w-4" />
-        Add attribute
+        Tạo thuộc tính
       </Button>
     </div>
   );

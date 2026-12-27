@@ -4,8 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { SoftDeleteState } from '@/shared/types/api.types';
 import { BrandTable } from '../components/BrandTable';
 
+
 vi.mock('@/features/brands/components/BrandRowActions', () => ({
-  BrandRowActions: () => React.createElement('div', null, 'Actions'),
+  BrandRowActions: () => React.createElement('div', null, 'Thao tác'),
 }));
 
 describe('BrandTable', () => {
@@ -51,16 +52,22 @@ describe('BrandTable', () => {
         onFiltersChange={() => {}}
         sort={undefined}
         onSortChange={() => {}}
+        canWrite
         onEdit={() => {}}
         onCreateNew={() => {}}
+        onQuickRead={vi.fn()}
+        onQuickSave={vi.fn()}
+        onQuickConflictDismiss={vi.fn()}
       />,
     );
 
-    expect(markup).toContain('Brand');
-    expect(markup).toContain('Sort Order');
-    expect(markup).toContain('Deleted');
-    expect(markup).toContain('Active');
-    expect(markup).not.toContain('Products');
-    expect(markup).not.toContain('Record Status');
+    expect(markup).toContain('Thương hiệu');
+    expect(markup).toContain('Thứ tự');
+    expect(markup).toContain('Đã xóa');
+    expect(markup).toContain('Đang hoạt động');
+    expect(markup).toContain('Sửa nhanh Alpha');
+    expect(markup).not.toContain('Sửa nhanh Beta');
+    expect(markup).not.toContain('Sản phẩm');
+    expect(markup).not.toContain('Bản ghi');
   });
 });

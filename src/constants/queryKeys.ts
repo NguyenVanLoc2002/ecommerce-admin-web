@@ -25,6 +25,7 @@ export const queryKeys = {
     list: (params: object) =>
       [...queryKeys.products.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.products.all, 'detail', id] as const,
+    inventory: (id: EntityKey) => [...queryKeys.products.all, 'inventory', id] as const,
   },
 
   variants: {
@@ -51,6 +52,7 @@ export const queryKeys = {
     lists: () => [...queryKeys.categories.all, 'list'] as const,
     list: (params: object) =>
       [...queryKeys.categories.lists(), cleanParams(params)] as const,
+    detail: (id: string) => [...queryKeys.categories.all, 'detail', id] as const,
   },
 
   brands: {
@@ -67,8 +69,8 @@ export const queryKeys = {
       [...queryKeys.carriers.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.carriers.all, 'detail', id] as const,
     activeOptions: () => [...queryKeys.carriers.all, 'activeOptions'] as const,
-    ahamoveIntegration: (id: EntityKey) =>
-      [...queryKeys.carriers.all, 'ahamoveIntegration', id] as const,
+    ahamoveIntegrations: () => [...queryKeys.carriers.all, 'ahamoveIntegration'] as const,
+    ahamoveIntegration: (id: EntityKey) => [...queryKeys.carriers.ahamoveIntegrations(), id] as const,
     ahamoveWebhookSetup: (id: EntityKey) =>
       [...queryKeys.carriers.all, 'ahamoveWebhookSetup', id] as const,
   },
@@ -89,13 +91,18 @@ export const queryKeys = {
       [...queryKeys.inventory.all, 'variant', variantId] as const,
     movements: (params: object) =>
       [...queryKeys.inventory.all, 'movements', cleanParams(params)] as const,
-    reservations: (params: object) =>
-      [...queryKeys.inventory.all, 'reservations', cleanParams(params)] as const,
+    reservationAccess: (actor: string | null) =>
+      [...queryKeys.inventory.all, 'reservation-access', actor] as const,
+    reservations: (actor: string | null, scope: string | string[] | null, params: object) =>
+      [...queryKeys.inventory.all, 'reservations', actor, scope, cleanParams(params)] as const,
   },
 
   // ── Phase 7: Orders ─────────────────────────────────────────────────────
   orders: {
     all: ['orders'] as const,
+    returnDetail: (id: EntityKey) => [...queryKeys.orders.all, 'return-detail', id] as const,
+    returnLists: () => [...queryKeys.orders.all, 'returns'] as const,
+    returns: (params: object) => [...queryKeys.orders.returnLists(), params] as const,
     lists: () => [...queryKeys.orders.all, 'list'] as const,
     list: (params: object) =>
       [...queryKeys.orders.lists(), cleanParams(params)] as const,
@@ -162,6 +169,9 @@ export const queryKeys = {
     list: (params: object) =>
       [...queryKeys.reviews.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.reviews.all, 'detail', id] as const,
+    moderationPermission: () => [...queryKeys.reviews.all, 'moderationPermission'] as const,
+    media: (id: EntityKey, assetId: EntityKey, variant: string) =>
+      [...queryKeys.reviews.all, 'media', id, assetId, variant] as const,
   },
 
   // ── Phase 13: Audit Log ─────────────────────────────────────────────────
@@ -171,6 +181,9 @@ export const queryKeys = {
     list: (params: object) =>
       [...queryKeys.users.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) => [...queryKeys.users.all, 'detail', id] as const,
+    permissions: (id: EntityKey) => [...queryKeys.users.detail(id), 'permissions'] as const,
+    sessionPermissions: (id: EntityKey) =>
+      [...queryKeys.users.all, 'sessionPermissions', id] as const,
   },
 
   customers: {
@@ -180,6 +193,8 @@ export const queryKeys = {
       [...queryKeys.customers.lists(), cleanParams(params)] as const,
     detail: (id: EntityKey) =>
       [...queryKeys.customers.all, 'detail', id] as const,
+    addresses: (id: EntityKey) => [...queryKeys.customers.detail(id), 'addresses'] as const,
+    summary: (id: EntityKey) => [...queryKeys.customers.detail(id), 'summary'] as const,
   },
 
   auditLog: {

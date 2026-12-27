@@ -7,10 +7,12 @@ import type {
 import type { EntityStatus } from '@/shared/types/enums';
 
 export interface Brand extends SoftDeletableRecord {
+  writeVersion?: string;
   id: EntityId;
   name: string;
   slug: string;
   logoUrl: string | null;
+  logoStorageKey?: string | null;
   description: string | null;
   sortOrder: number | null;
   status: EntityStatus;
@@ -27,13 +29,16 @@ export interface CreateBrandRequest {
   name: string;
   slug: string;
   logoUrl?: string | null;
+  logoStorageKey?: string | null;
   description?: string;
 }
 
 export interface UpdateBrandRequest {
+  writeVersion?: string;
   name?: string;
   slug?: string;
   logoUrl?: string | null;
+  logoStorageKey?: string | null;
   description?: string;
   status?: EntityStatus;
 }

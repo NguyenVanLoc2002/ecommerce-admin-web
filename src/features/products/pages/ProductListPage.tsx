@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
@@ -9,9 +10,9 @@ import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { useTableFilters } from '@/shared/hooks/useTableFilters';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { toast } from '@/shared/stores/uiStore';
-import { usePermission } from '@/constants/permissions';
+import { hasPermission, usePermission } from '@/constants/permissions';
 import { routes } from '@/constants/routes';
-import { SoftDeleteState } from '@/shared/types/api.types';
+import { AppError, SoftDeleteState } from '@/shared/types/api.types';
 import { buildSortParam, parseSortParam } from '@/shared/utils/sort';
 import type { SortState, RowSelectionState } from '@/shared/components/table/types';
 import type { MultiSelectOption } from '@/shared/components/ui/MultiSelectDropdown';
@@ -21,7 +22,12 @@ import { useBrandOptions, useCategoryOptions } from '../hooks/useCatalogOptions'
 import { useReindexProductSearch } from '../hooks/useReindexProductSearch';
 import { ProductTable } from '../components/ProductTable';
 import { ProductFiltersDrawer } from '../components/ProductFiltersDrawer';
-import type { ProductListParams } from '../types/product.types';
+import { ProductBulkStatusResults } from '../components/ProductBulkStatusResults';
+import type {
+  ProductBulkStatus,
+  ProductBulkStatusResult,
+  ProductListParams,
+} from '../types/product.types';
 import { resolveProductListQuery } from '../utils/productListQuery';
 
 const DEFAULT_FILTERS: ProductListParams = {
@@ -38,33 +44,64 @@ const DEFAULT_FILTERS: ProductListParams = {
   deletedState: SoftDeleteState.ACTIVE,
 };
 
-type BulkAction = 'publish' | 'deactivate' | 'delete';
+type BulkAction = 'publish' | 'archive' | 'delete';
+
+const STATUS_ACTIONS = {
+  PUBLISHED: {
+    action: 'publish',
+    label: 'Xuất bản',
+    description: 'Sản phẩm đã chọn sẽ hiển thị cho khách hàng.',
+  },
+  ARCHIVED: {
+    action: 'archive',
+    label: 'Lưu trữ',
+    description: 'Sản phẩm đã lưu trữ sẽ được ẩn khỏi cửa hàng.',
+  },
+} as const;
 
 export function ProductListPage() {
   const navigate = useNavigate();
   const { confirm } = useConfirmDialog();
   const canReindex = usePermission('products', 'maintenance');
-  const [filters, setFilters, resetFilters] = useTableFilters<ProductListParams>(DEFAULT_FILTERS, {
-    booleanKeys: ['featured'],
-    numberKeys: ['minPrice', 'maxPrice'],
-  });
+  const canWriteProducts = usePermission('products', 'write');
+  const canDeleteProducts = usePermission('products', 'delete');
+  const [urlFilters, setFilters, resetFilters] = useTableFilters<ProductListParams>(
+    DEFAULT_FILTERS,
+    {
+      booleanKeys: ['featured'],
+      numberKeys: ['minPrice', 'maxPrice'],
+    },
+  );
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [pendingBulk, setPendingBulk] = useState<BulkAction | null>(null);
+  const [pendingBulk, setPendingBulk] = useState<{
+    action: BulkAction;
+    retryingId?: string;
+  } | null>(null);
+  const [statusResult, setStatusResult] = useState<ProductBulkStatusResult | null>(null);
+  const bulkLocked = useRef(false);
 
-  const rawKeyword = filters.keyword ?? '';
+  const rawKeyword = urlFilters.keyword ?? '';
   const debouncedKeyword = useDebounce(rawKeyword, 300);
-  const resolvedQuery = resolveProductListQuery(filters, debouncedKeyword);
+  const resolvedQuery = resolveProductListQuery(urlFilters, debouncedKeyword);
+  const filters = { ...urlFilters, status: resolvedQuery.request.status };
   const sort = parseSortParam(resolvedQuery.sort);
   const trimmedKeyword = rawKeyword.trim();
   const isKeywordDebouncing = trimmedKeyword !== (resolvedQuery.keyword ?? '');
 
-  const { data, isLoading, isFetching, isError, refetch } = useProducts(resolvedQuery.request);
+  const { data, isLoading, isFetching, isError, error, refetch } = useProducts(resolvedQuery.request);
   const bulkUpdateStatus = useBulkUpdateProductStatus();
   const bulkDelete = useBulkDeleteProducts();
   const reindexProductSearch = useReindexProductSearch();
   const { data: categoriesData } = useCategoryOptions();
   const { data: brandsData } = useBrandOptions();
+
+  useEffect(() => {
+    if (data && !isFetching && !isError && !isKeywordDebouncing) {
+      const lastPage = Math.max(data.totalPages - 1, 0);
+      if (filters.page > lastPage) setFilters({ page: lastPage });
+    }
+  }, [data, filters.page, isError, isFetching, isKeywordDebouncing, setFilters]);
 
   const selectedIds = Object.entries(rowSelection)
     .filter(([, value]) => value)
@@ -83,64 +120,66 @@ export function ProductListPage() {
     setFilters({ sort: buildSortParam(newSort), page: 0 });
   };
 
-  const handleBulkPublish = async () => {
-    if (selectedIds.length === 0) return;
-    const ok = await confirm({
-      title: `Publish ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
-      description: 'Selected products will be visible to customers.',
-      confirmLabel: 'Publish',
-    });
-    if (!ok) return;
+  const handleBulkStatus = async (status: ProductBulkStatus, retryingId?: string) => {
+    if (!canWriteProducts || bulkLocked.current) return;
+    const ids = retryingId ? [retryingId] : selectedIds;
+    if (ids.length === 0) return;
 
-    setPendingBulk('publish');
+    const { action, label, description } = STATUS_ACTIONS[status];
+    bulkLocked.current = true;
     try {
-      const result = await bulkUpdateStatus.mutateAsync({ ids: selectedIds, status: 'PUBLISHED' });
-      setRowSelection({});
-      if (result.failed > 0) {
-        toast.warning(`${result.succeeded} published, ${result.failed} failed.`);
-      } else {
-        toast.success(`${result.succeeded} product${result.succeeded > 1 ? 's' : ''} published.`);
+      if (!retryingId) {
+        const ok = await confirm({
+          title: `${label} ${ids.length} sản phẩm?`,
+          description,
+          confirmLabel: label,
+        });
+        if (!ok) return;
       }
+      if (!hasPermission('products', 'write')) return;
+
+      setPendingBulk({ action, retryingId });
+      const result = await bulkUpdateStatus.mutateAsync({ ids, status });
+      const succeeded = new Set(
+        result.outcomes.filter((outcome) => outcome.succeeded).map((outcome) => outcome.id),
+      );
+      setRowSelection((selection) =>
+        Object.fromEntries(
+          Object.entries(selection).filter(([id, checked]) => checked && !succeeded.has(id)),
+        ),
+      );
+      const [retriedOutcome] = result.outcomes;
+      setStatusResult((previous) =>
+        retryingId && previous
+          ? {
+              ...previous,
+              outcomes: previous.outcomes.map((outcome) =>
+                outcome.id === retryingId ? retriedOutcome : outcome,
+              ),
+            }
+          : result,
+      );
+    } catch {
+      toast.error('Không thể cập nhật trạng thái sản phẩm. Vui lòng thử lại.');
     } finally {
       setPendingBulk(null);
-    }
-  };
-
-  const handleBulkDeactivate = async () => {
-    if (selectedIds.length === 0) return;
-    const ok = await confirm({
-      title: `Deactivate ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
-      description: 'Deactivated products will no longer be visible to customers.',
-      confirmLabel: 'Deactivate',
-    });
-    if (!ok) return;
-
-    setPendingBulk('deactivate');
-    try {
-      const result = await bulkUpdateStatus.mutateAsync({ ids: selectedIds, status: 'INACTIVE' });
-      setRowSelection({});
-      if (result.failed > 0) {
-        toast.warning(`${result.succeeded} deactivated, ${result.failed} failed.`);
-      } else {
-        toast.success(`${result.succeeded} product${result.succeeded > 1 ? 's' : ''} deactivated.`);
-      }
-    } finally {
-      setPendingBulk(null);
+      bulkLocked.current = false;
     }
   };
 
   const handleBulkDelete = async () => {
-    if (selectedIds.length === 0) return;
-    const ok = await confirm({
-      title: `Delete ${selectedIds.length} product${selectedIds.length > 1 ? 's' : ''}?`,
-      description: 'This action cannot be undone.',
-      confirmLabel: 'Delete',
-      variant: 'destructive',
-    });
-    if (!ok) return;
-
-    setPendingBulk('delete');
+    if (!canDeleteProducts || bulkLocked.current || selectedIds.length === 0) return;
+    bulkLocked.current = true;
     try {
+      const ok = await confirm({
+        title: `Xóa ${selectedIds.length} sản phẩm?`,
+        description: 'Sản phẩm đã chọn sẽ bị xóa khỏi danh sách đang sử dụng.',
+        confirmLabel: 'Xóa',
+        variant: 'destructive',
+      });
+      if (!ok || !hasPermission('products', 'delete')) return;
+
+      setPendingBulk({ action: 'delete' });
       const result = await bulkDelete.mutateAsync(selectedIds);
       setRowSelection({});
       if (result.failed > 0) {
@@ -148,12 +187,13 @@ export function ProductListPage() {
       } else {
         toast.success(
           result.succeeded === 1
-            ? 'Product deleted successfully.'
+            ? 'Đã xóa sản phẩm.'
             : 'Products deleted successfully.',
         );
       }
     } finally {
       setPendingBulk(null);
+      bulkLocked.current = false;
     }
   };
 
@@ -178,12 +218,15 @@ export function ProductListPage() {
     }
   };
 
+  if (error instanceof AppError && error.code === 'FORBIDDEN') {
+    return <AdminLayout><ForbiddenState /></AdminLayout>;
+  }
+
   return (
     <AdminLayout>
-      <div className="min-w-0 space-y-6 p-6">
+      <div className="min-w-0 space-y-5">
         <PageHeader
-          title="Products"
-          description="Manage your product catalog."
+          title="Sản phẩm"
           actions={
             <>
               {canReindex ? (
@@ -193,25 +236,38 @@ export function ProductListPage() {
                   leftIcon={<RefreshCw className="h-4 w-4" />}
                   isLoading={reindexProductSearch.isPending}
                 >
-                  Reindex Search
+                  Lập lại chỉ mục
                 </Button>
               ) : (
-                <Tooltip content="Requires Admin role">
+                <Tooltip content="Cần quyền quản trị">
                   <span>
                     <Button
                       variant="secondary"
                       disabled
                       leftIcon={<RefreshCw className="h-4 w-4" />}
                     >
-                      Reindex Search
+                      Lập lại chỉ mục
                     </Button>
                   </span>
                 </Tooltip>
               )}
+              <Button onClick={() => navigate(routes.products.create)} leftIcon={<Plus className="size-4" aria-hidden />}>
+                Tạo sản phẩm
+              </Button>
             </>
           }
         />
 
+        {statusResult && (
+          <ProductBulkStatusResults
+            result={statusResult}
+            onRetry={
+              canWriteProducts ? (id) => void handleBulkStatus(statusResult.status, id) : undefined
+            }
+            pending={pendingBulk !== null}
+            retryingId={pendingBulk?.retryingId}
+          />
+        )}
         <ProductTable
           data={data}
           isLoading={isLoading}
@@ -228,10 +284,10 @@ export function ProductListPage() {
           brandOptions={brandOptions}
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}
-          onBulkPublish={() => void handleBulkPublish()}
-          onBulkArchive={() => void handleBulkDeactivate()}
-          onBulkDelete={() => void handleBulkDelete()}
-          pendingBulk={pendingBulk}
+          onBulkPublish={canWriteProducts ? () => void handleBulkStatus('PUBLISHED') : undefined}
+          onBulkArchive={canWriteProducts ? () => void handleBulkStatus('ARCHIVED') : undefined}
+          onBulkDelete={canDeleteProducts ? () => void handleBulkDelete() : undefined}
+          pendingBulk={pendingBulk?.action ?? null}
           onCreateNew={() => navigate(routes.products.create)}
         />
       </div>
