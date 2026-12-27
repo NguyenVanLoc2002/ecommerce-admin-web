@@ -4,7 +4,7 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
 import { staffPermissionService } from '@/features/users/services/staffPermissionService';
 import { backendCode, forbidden, idPattern, LoyaltyIntentError } from '../lib/loyaltyModel';
-import { canCommand, isManager, readSafeOperationsRecovery, safeRecovery, type SafeOperationsRecovery } from '../lib/loyaltyOperationsModel';
+import { canCommand, isManager, readSafeOperationsRecovery, safeRecovery, safeRevision, type SafeOperationsRecovery } from '../lib/loyaltyOperationsModel';
 import { readLoyaltyPendingRecovery, sendLoyaltyIntent } from '../lib/loyaltyIntent';
 import { loyaltyOperationsService } from '../services/loyaltyOperationsService';
 import type { OperationsCommand, ReportFilter, ReportPageInput } from '../types/loyaltyOperations.types';
@@ -113,6 +113,7 @@ export function useOperationsMutation(id: string) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['loyalty', sessionKey] });
   return useMutation({
     mutationFn: async (input: OperationsCommand) => {
+      if (!safeRevision(input.body.revision)) throw new LoyaltyIntentError('Phiên bản không thể biểu diễn chính xác. Chưa gửi yêu cầu.');
       const actor = await verifiedActor(sessionKey);
       const cap = await loyaltyOperationsService.capabilities();
       if (operationsActor() !== sessionKey || !canCommand(cap, input, useAuthStore.getState().role)) {

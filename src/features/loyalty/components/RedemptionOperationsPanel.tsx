@@ -11,7 +11,7 @@ import {
   useOperationsRecovery, useRedemptionOperations,
 } from '../hooks/useLoyaltyOperations';
 import {
-  assignmentLabel, canCommand, destinationPreparation, opsActionLabels, prepLabel, recoverCommand,
+  assignmentLabel, canCommand, destinationPreparation, operationsHistoryLabel, opsActionLabels, prepLabel, recoverCommand, safeRevision,
   visibleOperationsActions, type SafeOperationsRecovery,
 } from '../lib/loyaltyOperationsModel';
 import { backendCode, forbidden, loyaltyErrorText } from '../lib/loyaltyModel';
@@ -67,7 +67,7 @@ export function RedemptionOperationsPanel({ id }: { id: string }) {
     }
   }, [selection, authorized, ops.isError, checkRecovery]);
 
-  const actions = visibleOperationsActions(state?.allowedActions, cap, role);
+  const actions = safeRevision(state?.revision) ? visibleOperationsActions(state?.allowedActions, cap, role) : [];
   const pending = recovery.pending;
   const allowRecovery = pending && canCommand(cap, recoverCommand(pending, ''), role);
   return <section data-frame="LOY-107" data-testid="loy-operations-panel" aria-labelledby="loy-operations-title"
@@ -88,7 +88,7 @@ export function RedemptionOperationsPanel({ id }: { id: string }) {
         </div>
         <div><dt className="text-muted">Trạng thái chuẩn bị</dt><dd data-testid="loy-preparation" className="mt-1 font-medium text-ink">{prepLabel(state.preparation)}</dd></div>
         <div className="min-w-0"><dt className="text-muted">Chu kỳ</dt><dd className="mt-1 break-all font-medium">{state.cycleId ?? 'Không rõ (UNKNOWN)'}</dd></div>
-        <div><dt className="text-muted">Phiên bản phân công</dt><dd data-testid="loy-operations-revision" className="mt-1 font-medium tabular-nums">{state.revision}</dd></div>
+        <div><dt className="text-muted">Phiên bản phân công</dt><dd data-testid="loy-operations-revision" className="mt-1 font-medium tabular-nums">{safeRevision(state.revision) ? state.revision : 'Vượt giới hạn số chính xác'}</dd></div>
       </dl>
       <p className="rounded-md border border-primary-200 bg-primary-50 p-3 text-sm text-primary-700">
         Phân công không cấp thêm quyền. Trạng thái ACCEPTED vẫn là điểm bắt đầu bàn giao; không cần sẵn sàng mới được bàn giao.
@@ -106,6 +106,7 @@ export function RedemptionOperationsPanel({ id }: { id: string }) {
         {actions.map(action => <Button size="sm" variant="secondary" key={action} data-testid={'loy-action-' + action}
           disabled={!recovery.verified} onClick={() => open({ kind: 'new', action, revision: state.revision })}>
           {opsActionLabels[action]}</Button>)}
+        {state && !safeRevision(state.revision) && <p role="alert" className="text-sm text-danger-700">Phiên bản không thể biểu diễn chính xác. Không gửi lệnh thay đổi.</p>}
         {actions.length === 0 && cap && <span className="text-sm text-muted">Không có thao tác phân công hoặc chuẩn bị được phép ở trạng thái hiện tại.</span>}
       </div>}
       <Button size="sm" variant="ghost" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>
@@ -208,7 +209,7 @@ function OperationsHistoryList({ id }: { id: string }) {
   return <section className="min-w-0 space-y-3 border-t border-line pt-3" aria-label="Lịch sử phân công và chuẩn bị">
     {data.items.length === 0 ? <EmptyState title="Chưa ghi nhận lịch sử phân công và chuẩn bị" /> : <ol className="divide-y divide-line">
       {data.items.map(row => <li key={row.revision} className="min-w-0 break-words py-3 text-sm space-y-2">
-        <p className="font-medium">{opsActionLabels[row.action as OperationsAction] ?? row.action} · Phiên bản {row.revision}</p>
+        <p className="font-medium">{operationsHistoryLabel(row.action)} · Phiên bản {row.revision}</p>
         <p className="text-xs text-muted">{formatDateTimeSeconds(row.occurredAt)} · Mã người thao tác {row.actorId ?? 'Không rõ'} · Phạm vi {row.scope}</p>
         {row.reason && <p>Lý do: {row.reason}</p>}
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">

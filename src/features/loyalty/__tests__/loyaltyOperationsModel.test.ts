@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assignmentLabel, canCommand, prepLabel, readSafeOperationsRecovery, recoverCommand, reportFilterError,
-  safeRecovery, signedPoints, vietnamReportDefaults, visibleOperationsActions,
+  assignmentCoverage, assignmentLabel, canCommand, operationsHistoryLabel, prepLabel, readSafeOperationsRecovery, recoverCommand, reportFilterError,
+  safeRecovery, safeRevision, signedPoints, vietnamReportDefaults, visibleOperationsActions,
 } from '../lib/loyaltyOperationsModel';
 import type { OperationsCommand } from '../types/loyaltyOperations.types';
 
@@ -42,10 +42,21 @@ describe('LOY-A1/B1/C1 Admin contract', () => {
     expect(reportFilterError({ fromDate: '2026-02-30', toDate: '2026-03-01' })).toContain('hợp lệ');
     expect(reportFilterError({ fromDate: '2026-01-01', toDate: '2026-01-01', rewardId: 'not-id' })).toContain('UUID');
   });
+  it('distinguishes known unassigned provenance, coverage and lifecycle history events', () => {
+    expect(assignmentCoverage(3, 0)).toContain('đầy đủ');
+    expect(assignmentCoverage(3, 1)).toContain('PARTIAL');
+    expect(assignmentCoverage(0, 3)).toContain('NOT_AVAILABLE');
+    expect(assignmentCoverage(undefined, 3)).toContain('NOT_AVAILABLE');
+    expect(assignmentCoverage(0, 0)).toBe('Không có sự kiện trong kỳ');
+    expect(operationsHistoryLabel('REASSIGN')).toBe('Đổi người phụ trách');
+    expect(operationsHistoryLabel('CREATE_CYCLE')).toBe('Khởi tạo chu kỳ');
+  });
   it('renders signed canonical ledger points and explicit unknown without fabricated zero', () => {
     expect(signedPoints(-80)).toBe('−80');
     expect(signedPoints(80)).toBe('+80');
     expect(signedPoints(0)).toBe('0');
     expect(signedPoints(null)).toBe('Không có dữ liệu');
+    expect(signedPoints(Number.MAX_SAFE_INTEGER + 1)).toBe('Vượt giới hạn số chính xác');
+    expect(safeRevision(Number.MAX_SAFE_INTEGER + 1)).toBe(false);
   });
 });

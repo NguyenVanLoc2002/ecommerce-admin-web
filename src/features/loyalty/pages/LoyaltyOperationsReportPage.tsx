@@ -15,8 +15,8 @@ import { useLoyaltyCapabilities } from '../hooks/useLoyalty';
 import {
   useOperationsActor, useOperationsCapabilities, useReportRows, useReportSnapshot,
 } from '../hooks/useLoyaltyOperations';
-import { backendCode, eventLabel, forbidden, hasLoyaltyPermission, pointText, redemptionLabel } from '../lib/loyaltyModel';
-import { assignmentLabel, isManager, reportError, reportFilterError, signedPoints, vietnamReportDefaults } from '../lib/loyaltyOperationsModel';
+import { backendCode, eventLabel, forbidden, hasLoyaltyPermission, redemptionLabel } from '../lib/loyaltyModel';
+import { assignmentCoverage, assignmentLabel, isManager, reportCount, reportError, reportFilterError, signedPoints, vietnamReportDefaults } from '../lib/loyaltyOperationsModel';
 import type { ReportFilter, ReportRow, ReportSection, ReportSnapshot, ReportSummary } from '../types/loyaltyOperations.types';
 import type { RedemptionStatus } from '../types/loyalty.types';
 
@@ -183,22 +183,23 @@ function ReportContent({ refreshPermission }: { refreshPermission: () => void })
 function SummaryCards({ summary }: { summary: ReportSummary }) {
   return <section className="grid min-w-0 gap-4 md:grid-cols-2" aria-label="Tổng hợp theo cùng ảnh chụp">
     <Metric icon={<Gift className="size-4" />} title="Lượt tiếp nhận trong kỳ">
-      <Fact label="Canonical redemption ID" value={pointText(summary.acceptedCount)} testid="loy-summary-accepted" />
+      <Fact label="Canonical redemption ID" value={reportCount(summary.acceptedCount)} testid="loy-summary-accepted" />
       <p className="text-xs text-muted">Tính theo acceptedAt, không tính quà thay thế là lượt mới.</p>
     </Metric>
     <Metric icon={<History className="size-4" />} title="Khối lượng xử lý đã ghi nhận">
-      <Fact label="Tổng sự kiện" value={pointText(summary.recordedWorkloadCount)} testid="loy-summary-workload" />
+      <Fact label="Tổng sự kiện" value={reportCount(summary.recordedWorkloadCount)} testid="loy-summary-workload" />
       <dl className="grid grid-cols-2 gap-2 text-xs">
-        <div><dt className="text-muted">Bàn giao lần đầu</dt><dd>{pointText(summary.fulfilledCount)}</dd></div>
-        <div><dt className="text-muted">Bàn giao thay thế</dt><dd>{pointText(summary.replacementFulfilledCount)}</dd></div>
-        <div><dt className="text-muted">Biết người phụ trách</dt><dd>{pointText(summary.workloadAssignmentKnownCount)}</dd></div>
-        <div><dt className="text-muted">Không rõ người phụ trách</dt><dd>{pointText(summary.workloadAssignmentUnknownCount)}</dd></div>
+        <div><dt className="text-muted">Bàn giao lần đầu</dt><dd>{reportCount(summary.fulfilledCount)}</dd></div>
+        <div><dt className="text-muted">Bàn giao thay thế</dt><dd>{reportCount(summary.replacementFulfilledCount)}</dd></div>
+        <div><dt className="text-muted">Có bằng chứng phân công (kể cả chưa phân công)</dt><dd>{reportCount(summary.workloadAssignmentKnownCount)}</dd></div>
+        <div><dt className="text-muted">Không rõ phân công</dt><dd>{reportCount(summary.workloadAssignmentUnknownCount)}</dd></div>
       </dl>
+      <p className="text-xs font-medium text-muted" data-testid="loy-summary-assignment-coverage">{assignmentCoverage(summary.workloadAssignmentKnownCount, summary.workloadAssignmentUnknownCount)}</p>
       <MetricBreakdown values={summary.workloadByAction} label={eventLabel} />
       <p className="text-xs text-muted">Theo quyền và event occurredAt được ghi nhận, không phải thời điểm thực tế nhận quà.</p>
     </Metric>
     <Metric icon={<ClipboardList className="size-4" />} title="Việc đang tồn tại thời điểm đối chiếu">
-      <Fact label="Lượt đang mở" value={pointText(summary.backlogCount)} testid="loy-summary-backlog" />
+      <Fact label="Lượt đang mở" value={reportCount(summary.backlogCount)} testid="loy-summary-backlog" />
       <MetricBreakdown values={summary.backlogByStatus} label={value => redemptionLabel(value as RedemptionStatus)} />
       <details className="min-w-0 border-t border-line pt-2">
         <summary className="cursor-pointer text-sm font-medium">Nhóm theo người phụ trách</summary>
@@ -242,7 +243,7 @@ const assigneeGroupLabel = (key: string) => key === 'UNKNOWN' ? 'Không rõ (UNK
 function MetricBreakdown({ values, label }: { values?: Record<string, number>; label: (key: string) => string }) {
   return values ? <dl className="space-y-1 border-t border-line pt-2 text-xs">
     {Object.entries(values).map(([key, value]) => <div key={key} className="flex justify-between gap-2">
-      <dt className="min-w-0 break-all text-muted">{label(key)}</dt><dd className="shrink-0">{pointText(value)}</dd>
+      <dt className="min-w-0 break-all text-muted">{label(key)}</dt><dd className="shrink-0">{reportCount(value)}</dd>
     </div>)}
   </dl> : <p className="text-xs text-muted">Không có dữ liệu phân nhóm.</p>;
 }

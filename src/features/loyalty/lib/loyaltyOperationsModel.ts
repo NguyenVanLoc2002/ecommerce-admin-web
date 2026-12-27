@@ -14,6 +14,20 @@ export const opsActionLabels: Record<OperationsAction, string> = {
   READY: 'Đánh dấu sẵn sàng', REOPEN: 'Mở lại chuẩn bị',
 };
 
+const lifecycleHistoryLabels: Record<string, string> = {
+  CREATE_CYCLE: 'Khởi tạo chu kỳ', REPLACE_CYCLE: 'Khởi tạo chu kỳ thay thế', REASSIGN: 'Đổi người phụ trách',
+};
+export const operationsHistoryLabel = (action: string) =>
+  lifecycleHistoryLabels[action] ?? opsActionLabels[action as OperationsAction] ?? action;
+
+export function assignmentCoverage(known: number | null | undefined, unknown: number | null | undefined) {
+  if (known == null || unknown == null || !Number.isSafeInteger(known) || !Number.isSafeInteger(unknown) || known < 0 || unknown < 0) return 'Không có dữ liệu độ phủ (NOT_AVAILABLE)';
+  if (known === 0 && unknown === 0) return 'Không có sự kiện trong kỳ';
+  if (unknown === 0) return 'Độ phủ phân công: đầy đủ';
+  if (known === 0) return 'Độ phủ phân công: không có bằng chứng (NOT_AVAILABLE)';
+  return 'Độ phủ phân công: một phần (PARTIAL)';
+}
+
 export const destinationPreparation = (action: OperationsAction): Preparation | undefined =>
   action === 'PREPARE' || action === 'REOPEN' ? 'PREPARING' : action === 'READY' ? 'READY' : undefined;
 
@@ -32,8 +46,11 @@ export const visibleOperationsActions = (
   return (a === 'PREPARE' || a === 'READY') && capabilities?.preparationWrite === true;
 });
 
+export const safeRevision = (value: number | null | undefined) => value != null && Number.isSafeInteger(value) && value >= 0;
+export const reportCount = (value: number | null | undefined) =>
+  value == null ? 'Không có dữ liệu' : !safeRevision(value) ? 'Vượt giới hạn số chính xác' : pointText(value);
 export const signedPoints = (value: number | null | undefined) =>
-  value == null ? 'Không có dữ liệu' : value > 0 ? '+' + pointText(value) : value < 0 ? '−' + pointText(-value) : pointText(0);
+  value == null ? 'Không có dữ liệu' : !Number.isSafeInteger(value) ? 'Vượt giới hạn số chính xác' : value > 0 ? '+' + pointText(value) : value < 0 ? '−' + pointText(-value) : pointText(0);
 
 export function vietnamReportDefaults(now = Date.now()): Required<Pick<ReportFilter, 'fromDate' | 'toDate'>> {
   const to = new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);

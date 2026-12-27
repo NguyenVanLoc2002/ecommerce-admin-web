@@ -45,7 +45,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
     session.data.roles.includes(tokenRole);
   const canEditCode = (code: string) => canEditOverrides &&
     (!code.startsWith('shipping.policy.') || tokenRole === 'SUPER_ADMIN') &&
-    (!code.startsWith('loyalty.') || (tokenRole === 'SUPER_ADMIN' && session.data?.userId !== userId &&
+    (!['loyalty.assignment.manage', 'loyalty.preparation.write', 'loyalty.report.read'].includes(code) || (tokenRole === 'SUPER_ADMIN' && session.data?.userId !== userId &&
       !current?.roles.includes('CUSTOMER') && (
         current?.roles.some(role => role === 'ADMIN' || role === 'SUPER_ADMIN') ||
         code === 'loyalty.preparation.write' && current?.roles.includes('STAFF')
