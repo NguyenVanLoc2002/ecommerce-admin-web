@@ -1,0 +1,191 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {randomUUID} from 'node:crypto';
+const out=process.env.PILOT_OUT;
+const api='http://127.0.0.1:8080/api/v1', A='http://127.0.0.1:4174', C='http://127.0.0.1:4173';
+const log=(name,method,path,status)=>fs.appendFileSync(out+'/http.tsv', [name,method,path,status].join('\t')+'\n');
+function account(role){return {email:process.env['E2E_'+role+'_EMAIL'],password:process.env['E2E_'+role+'_PASSWORD']}}
+async function call(role,method,path,status,body,key){
+  const headers={'Content-Type':'application/json'};
+  if(role) headers.Authorization='Bearer '+role;
+  if(key) headers['Idempotency-Key']=key;
+  const res=await fetch(api+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+  log('direct',method,path,res.status);
+  assert.equal(res.status,status,method+' '+path);
+  if(status>=400)return;
+  const json=await res.json(); return json.data;
+}
+async function login(role){const data=await call(null,'POST','/auth/login',200,account(role));assert.ok(data.tokens?.accessToken);return data.tokens.accessToken}
+async function seed(){
+  const token=await login('ADMIN');
+  let program=await call(token,'POST','/admin/loyalty/programs',201,{name:'Pilot QA program',provinceCodes:['79'],startsAt:new Date(Date.now()-864e5).toISOString(),endsAt:new Date(Date.now()+864e5).toISOString()},randomUUID());
+  await call(token,'PUT','/admin/loyalty/programs/'+program.id+'/publication',200,{version:program.version,published:true},randomUUID());
+  let reward=await call(token,'POST','/admin/loyalty/rewards',201,{programId:program.id,name:'Pilot QA gift',points:80,availableStock:2,customerLimit:2},randomUUID());
+  reward=await call(token,'PUT','/admin/loyalty/rewards/'+reward.id+'/publication',200,{version:reward.version,published:true},randomUUID());
+  fs.writeFileSync(out+'/fixture.json',JSON.stringify({programId:program.id,rewardId:reward.id,version:reward.version,addressId:process.env.PILOT_ADDRESS},null,2));
+}
+async function run(){
+ const f=JSON.parse(fs.readFileSync(out+'/fixture.json','utf8'));
+ const browser=await chromium.launch({headless:true});
+ const results=[];
+ let current='init';
+ async function step(name,fn){
+  current=name; const start=Date.now();
+  try{const v=await fn();results.push({name,status:'PASS',milliseconds:Date.now()-start}); return v}
+  catch(e){results.push({name,status:'FAIL',milliseconds:Date.now()-start});throw e}
+ }
+ const context=async(role,admin)=>{
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Ho_Chi_Minh'});
+  const page=await ctx.newPage();
+  page.on('response',r=>{try{const u=new URL(r.url()); if(u.origin==='http://127.0.0.1:8080'&&u.pathname.startsWith('/api/v1/'))log(role,r.request().method(),u.pathname.replace('/api/v1',''),r.status())}catch{}});
+  await page.goto((admin?A:C)+'/login');
+  await page.getByLabel(admin?'Email address':'Địa chỉ email',{exact:false}).fill(account(role).email);
+  await page.getByLabel(admin?'Password':'Mật khẩu',{exact:false}).first().fill(account(role).password);
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/v1/auth/login')&&r.request().method()==='POST');
+  await page.getByRole('button',{name:admin?'Sign in':'Đăng nhập',exact:true}).click();
+  assert.equal((await response).status(),200);
+  await page.waitForURL(u=>!u.pathname.includes('/login'));
+  return page;
+ }
+ const shot=async(page,label)=>{await page.screenshot({path:out+'/'+label+'.png',fullPage:true});const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);assert.equal(overflow,false,'page horizontal overflow '+label)};
+ const waitVisible=async(loc)=>loc.waitFor({state:'visible',timeout:30000});
+ const receipt=async(page,path,status,fn)=>{
+  const p=page.waitForResponse(r=>r.url().endsWith('/api/v1'+path)&&r.request().method()==='POST');
+  await fn();const res=await p;assert.equal(res.status(),status);return (await res.json()).data;
+ }
+ const redeem=async(c,label,lost=false)=>{
+  await c.goto(C+'/profile/loyalty');
+  const choose=c.getByTestId('loyalty-reward-'+f.rewardId);
+  await waitVisible(choose);await choose.getByRole('button',{name:'Chọn quà',exact:true}).click();
+  await waitVisible(c.getByText(/Shop chịu phí giao trong vùng thí điểm/));
+  await c.locator('#loyalty-address').selectOption(f.addressId);
+  await c.getByText('Tôi xác nhận một quà vật lý với giá điểm trên.',{exact:true}).click();
+  let r;
+  if(lost){
+   let observed,originalKey;
+   const pattern='**/api/v1/loyalty/redemptions';
+   const handler=async route=>{if(route.request().method()!=='POST')return route.fallback(); const real=await route.fetch(); originalKey=route.request().headers()['idempotency-key']; assert.equal(real.status(),201); observed=(await real.json()).data; log('lost-response','POST','/loyalty/redemptions',real.status()); await route.abort('failed');};
+   await c.route(pattern,handler);await c.getByTestId('loyalty-confirm').click(); await waitVisible(c.getByTestId('loyalty-retry')); await c.unroute(pattern,handler);
+   const retry=c.waitForRequest(q=>q.url().endsWith('/api/v1/loyalty/redemptions')&&q.method()==='POST');
+   r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-retry').click()); assert.equal(r.redemptionId,observed.redemptionId);assert.ok(originalKey);assert.equal((await retry).headers()['idempotency-key'],originalKey);
+  }else r=await receipt(c,'/loyalty/redemptions',201,()=>c.getByTestId('loyalty-confirm').click());
+  assert.ok(r.redemptionId);
+  await c.waitForURL('**/profile/loyalty/redemptions/'+r.redemptionId);
+  await waitVisible(c.getByTestId('loyalty-redemption-id'));
+  assert.ok((await c.getByTestId('loyalty-redemption-id').innerText()).includes(r.redemptionId));
+  await shot(c,label);
+  return r.redemptionId;
+ }
+ const adminAction=async(page,id,label,document,received=false,restock=false)=>{
+  await page.goto(A+'/loyalty/redemptions/'+id);
+  await waitVisible(page.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));
+  assert.ok((await page.getByText(id,{exact:true}).first().innerText()).includes(id));
+  await page.getByRole('button',{name:label,exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('Lý do',{exact:false}).fill('synthetic pilot verified operation');
+  await dialog.getByLabel('Mã chứng từ',{exact:false}).fill(document);
+  if(received){
+   const now=new Date(Date.now()+7*3600000).toISOString().slice(0,16);
+   await dialog.locator('input[type=datetime-local]').fill(now);
+  }
+  if(restock)await dialog.getByText('Đã kiểm tra và xác nhận nhập lại quà',{exact:true}).click();
+  await dialog.getByRole('button',{name:'Xem lại',exact:true}).click();
+  const r=await receipt(page,'/admin/loyalty/redemptions/'+id+'/actions',200,()=>dialog.getByRole('button',{name:'Xác nhận',exact:true}).click());
+  assert.equal(r.redemptionId,id);await dialog.waitFor({state:'hidden'});
+  return r;
+ }
+ try {
+  const c=await step('Customer actual UI login',()=>context('CUSTOMER',false));
+  const a=await step('Admin actual UI login',()=>context('ADMIN',true));
+  const w=await step('Warehouse actual UI login',()=>context('WAREHOUSE',true));
+  const s=await step('Support actual UI login',()=>context('SUPPORT',true));
+  const token=await login('CUSTOMER'), adminToken=await login('ADMIN'), otherToken=await login('OTHER'), deniedToken=await login('DENIED');
+  const first=await step('Customer redeem actual UI 201',()=>redeem(c,'01-customer-accepted',true));
+  await step('Admin reads same redemptionId and ledger',async()=>{
+   await a.goto(A+'/loyalty/redemptions/'+first);
+   await waitVisible(a.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));
+   await waitVisible(a.getByText(first,{exact:true}).first());await shot(a,'02-admin-accepted');
+   await a.getByRole('button',{name:'Sổ điểm',exact:true}).click();
+   await waitVisible(a.getByText(first,{exact:true}).first());await shot(a,'03-admin-ledger');
+  });
+  await step('Owner isolation and denied STAFF HTTP',async()=>{
+   const res=await fetch(api+'/loyalty/redemptions/'+first,{headers:{Authorization:'Bearer '+otherToken}});log('other','GET','/loyalty/redemptions/'+first,res.status);assert.ok([403,404].includes(res.status));
+   await call(deniedToken,'GET','/admin/loyalty/redemptions/'+first,403);
+  });
+  await step('Customer cancel actual UI and immutable readback',async()=>{
+   await c.getByTestId('loyalty-cancel').click();
+   await c.locator('#loyalty-reason').fill('synthetic pre-handover cancel');
+   const r=await receipt(c,'/loyalty/redemptions/'+first+'/cancel',200,()=>c.getByTestId('loyalty-action-confirm').click());
+   assert.equal(r.status,'CANCELLED'); await c.reload(); await waitVisible(c.getByTestId('loyalty-redemption-id')); await shot(c,'04-customer-cancelled');
+   const actual=await call(adminToken,'GET','/admin/loyalty/redemptions/'+first,200);
+   assert.equal(actual.status,'CANCELLED');
+  });
+  const second=await step('Customer second redemption actual UI',()=>redeem(c,'05-customer-second-accepted'));
+  await step('Support capabilities and warehouse action actual UI',async()=>{
+   await s.goto(A+'/loyalty/redemptions/'+second);
+   await waitVisible(s.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));
+   await waitVisible(s.getByRole('button',{name:'Hủy lượt đổi',exact:true}));
+   assert.equal(await s.getByRole('button',{name:'Bắt đầu bàn giao',exact:true}).count(),0);
+   await shot(s,'06-support-authorized');
+   const hand=await adminAction(w,second,'Bắt đầu bàn giao','PILOT-QA-HANDOVER');
+   assert.equal(hand.status,'HANDOVER_PENDING');
+  });
+  await step('Warehouse records real receipt actual UI',async()=>{
+   // datetime-local precision: wait for at least one complete second after acceptance for a valid receipt
+   await new Promise(r=>setTimeout(r,61000-Date.now()%60000));
+   const done=await adminAction(w,second,'Xác nhận khách nhận quà','PILOT-QA-RECEIPT',true);
+   assert.equal(done.status,'FULFILLED');
+   await w.reload();await waitVisible(w.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));await shot(w,'07-warehouse-fulfilled');
+  });
+  await step('Customer sees fulfillment and claims actual UI',async()=>{
+   await c.goto(C+'/profile/loyalty/redemptions/'+second);
+   await waitVisible(c.getByTestId('loyalty-claim'));await shot(c,'08-customer-fulfilled');
+   await c.getByTestId('loyalty-claim').click();
+   await c.locator('#claim-type').selectOption('DEFECTIVE');
+   await c.locator('#loyalty-reason').fill('synthetic defective item');
+   await c.locator('#loyalty-document').fill('PILOT-QA-CLAIM');
+   const r=await receipt(c,'/loyalty/redemptions/'+second+'/claims',200,()=>c.getByTestId('loyalty-action-confirm').click());
+   assert.equal(r.redemptionId,second);
+  });
+  await step('Admin resolves refund and customer reads final state',async()=>{
+   const r=await adminAction(a,second,'Hoàn điểm','PILOT-QA-REFUND');
+   assert.equal(r.status,'REFUNDED');
+   await a.reload();await waitVisible(a.getByRole('heading',{name:'Chi tiết lượt đổi quà'}));await shot(a,'09-admin-refunded');
+   await c.goto(C+'/profile/loyalty/redemptions/'+second);
+   await waitVisible(c.getByTestId('loyalty-redemption-id'));await shot(c,'10-customer-refunded');
+   const read=await call(token,'GET','/loyalty/redemptions/'+second,200);assert.equal(read.status,'REFUNDED');
+   fs.writeFileSync(out+'/redemption-ids.json',JSON.stringify({cancelled:first,refunded:second},null,2));
+  });
+ }catch(e){
+  // Avoid raw errors that may contain typed credential values.
+  let detail=String(e?.message||'').slice(0,1500);
+  for(const [k,v] of Object.entries(process.env)) if(/PASSWORD|SECRET|TOKEN|EMAIL/.test(k)&&v?.length>3) detail=detail.split(v).join('[redacted]');
+  detail=detail.replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[redacted]');
+  fs.writeFileSync(out+'/failure.txt',current+' '+e?.name+'\n'+detail);
+  console.error('Pilot blocked/failed at stage:',current,e?.name||'Error');process.exitCode=1;
+ }finally{
+  await browser.close();
+  fs.writeFileSync(out+'/ui-results.json',JSON.stringify(results,null,2));
+ }
+}
+async function tiers(){
+ const f=JSON.parse(fs.readFileSync(out+'/fixture.json','utf8'));
+ const token=await login('ADMIN');
+ let reward=await call(token,'POST','/admin/loyalty/rewards',201,{programId:f.programId,name:'All tier pilot fixture',points:80,availableStock:4,customerLimit:1},randomUUID());
+ reward=await call(token,'PUT','/admin/loyalty/rewards/'+reward.id+'/publication',200,{version:reward.version,published:true},randomUUID());
+ const results=[];
+ for(const tier of ['BRONZE','SILVER','GOLD','DIAMOND']){
+  const auth=await login(tier);
+  const profile=await call(auth,'GET','/me',200);
+  assert.equal(profile.membership.tier,tier);
+  const id=process.env['PILOT_'+tier+'_ADDRESS'];
+  const r=await call(auth,'POST','/loyalty/redemptions',201,{rewardId:reward.id,rewardVersion:reward.version,addressId:id},randomUUID());
+  const next=await call(auth,'GET','/me',200);
+  assert.equal(next.membership.tier,tier);assert.equal(next.membership.qualifyingPoints,profile.membership.qualifyingPoints);
+  const cancelled=await call(auth,'POST','/loyalty/redemptions/'+r.redemptionId+'/cancel',200,{reason:'synthetic all-tier test'},randomUUID());
+  assert.equal(cancelled.availablePoints,500);results.push({tier,redemptionId:r.redemptionId,status:'PASS'});
+ }
+ fs.writeFileSync(out+'/all-tier-results.json',JSON.stringify(results,null,2));
+}
+if(process.argv[2]==='seed')await seed();else if(process.argv[2]==='tiers')await tiers();else await run();

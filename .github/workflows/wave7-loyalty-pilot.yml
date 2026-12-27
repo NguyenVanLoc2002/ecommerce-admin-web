@@ -1,0 +1,189 @@
+name: Wave7 Loyalty base pilot QA
+on:
+  push:
+    branches:
+      - qa/wave7-loyalty-base-pilot
+permissions:
+  contents: read
+env:
+  BACKEND_SHA: 2848d9d23422657ecbcdfbd6d624e77057f93e9a
+  ADMIN_SHA: fe0dac0e1bd911bdaed7c7c944453dba6e3fb568
+  CUSTOMER_SHA: 3b2ad4768501928d6d306c4ca7640cb4bdc28994
+  FIXTURE_SHA: c9f3bb6b285055eb9ac04088ea4d47021ec26b9a
+  BASELINE_SHA: 2c91a83dbd88716927fac85738effcf25b59f7e7
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+      - name: Run paired actual UI pilot
+        run: bash qa/loyalty-pilot/run.sh
+      - name: Upload filtered evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-pilot-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/loyalty-pilot
+          if-no-files-found: error
+          retention-days: 5
+  targeted-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Apply exact test-only #163 overlay, preserving application
+        run: |
+          set -euo pipefail
+          [[ $(git rev-parse HEAD) == "$BACKEND_SHA" ]]
+          [[ -z $(git status --porcelain) ]]
+          git fetch --no-tags origin "$FIXTURE_SHA"
+          testfile=src/test/java/com/locnguyen/ecommerce/integration/LoyaltyRedemptionIntegrationTest.java
+          [[ $(git diff --name-only "$BASELINE_SHA" "$FIXTURE_SHA") == "$testfile" ]]
+          git diff "$BASELINE_SHA" "$FIXTURE_SHA" -- "$testfile" | git apply -3
+          [[ $(git diff HEAD --name-only) == "$testfile" ]]
+          [[ -z $(git diff HEAD -- src/main pom.xml) ]]
+          mkdir -p "$RUNNER_TEMP/targeted"
+          printf '{"backend_application":"%s","fixture_overlay":"%s","admin":"%s","customer":"%s","only_changed_test":"%s"}\n' "$BACKEND_SHA" "$FIXTURE_SHA" "$ADMIN_SHA" "$CUSTOMER_SHA" "$testfile" > "$RUNNER_TEMP/targeted/manifest.json"
+          git diff HEAD -- "$testfile" > "$RUNNER_TEMP/targeted/fixture-overlay.diff"
+      - name: Actual MariaDB and Redis HTTP integration
+        run: |
+          set -euo pipefail
+          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest=LoyaltyRedemptionIntegrationTest,LoyaltyTimeTest test > "$RUNNER_TEMP/loyalty-test-private.log" 2>&1 || rc=$?
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, pathlib, os
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
+          for p in pathlib.Path('target/surefire-reports').glob('TEST-*Loyalty*Test.xml'):
+              r=E.parse(p).getroot()
+              for child in list(r):
+                  if child.tag != 'testcase': r.remove(child)
+                  else:
+                      for item in list(child):
+                          if item.tag in ('failure','error','skipped'):
+                              item.attrib.clear(); item.text='See private runner logs'
+                          else: child.remove(item)
+              E.ElementTree(r).write(out/p.name,encoding='utf-8',xml_declaration=True)
+          PY
+          (cd "$RUNNER_TEMP/targeted"; sha256sum * >SHA256SUMS)
+          exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-backend-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/targeted
+          if-no-files-found: error
+          retention-days: 5
+  exact-trio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-admin-web
+          ref: ${{ env.ADMIN_SHA }}
+          path: admin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-customer-web
+          ref: ${{ env.CUSTOMER_SHA }}
+          path: customer
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            customer/package-lock.json
+      - name: Exact trio existing regression + negative preflight
+        run: |
+          set -euo pipefail
+          for spec in "backend:$BACKEND_SHA" "admin:$ADMIN_SHA" "customer:$CUSTOMER_SHA"; do
+            [[ $(git -C "${spec%%:*}" rev-parse HEAD) == "${spec#*:}" ]]
+          done
+          export E2E_ADMIN_EMAIL=integration-admin@example.test
+          export E2E_CUSTOMER_EMAIL=integration-customer@example.test
+          export E2E_PRODUCT_SLUG=integration-shirt
+          E2E_ADMIN_PASSWORD="Aa1$(openssl rand -hex 20)"
+          E2E_CUSTOMER_PASSWORD="Aa1$(openssl rand -hex 20)"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          echo "::add-mask::$E2E_CUSTOMER_PASSWORD"
+          export E2E_ADMIN_PASSWORD E2E_CUSTOMER_PASSWORD
+          report="$RUNNER_TEMP/integration-evidence"
+          positive=0
+          timeout --signal=TERM --kill-after=90s 35m bash customer/ci/integration/run.sh customer backend admin "$report/positive" || positive=$?
+          negative=0
+          env -u E2E_PRODUCT_SLUG timeout --kill-after=5s 30s bash customer/ci/integration/run.sh customer backend admin "$report/missing-fixture" || negative=$?
+          [[ $negative == 2 ]]
+          cmp "$report/positive/manifest.json" "$report/missing-fixture/manifest.json"
+          grep -q $'^preflight\tFAIL\t2\t' "$report/missing-fixture/steps.tsv"
+          ! grep -q $'^provision\t' "$report/missing-fixture/steps.tsv"
+          exit "$positive"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-trio-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/integration-evidence/*/manifest.json
+            ${{ runner.temp }}/integration-evidence/*/steps.tsv
+            ${{ runner.temp }}/integration-evidence/*/backend.json
+            ${{ runner.temp }}/integration-evidence/*/admin.json
+            ${{ runner.temp }}/integration-evidence/*/customer.json
+          if-no-files-found: error
+          retention-days: 5
