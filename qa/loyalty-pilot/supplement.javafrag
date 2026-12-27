@@ -1,0 +1,97 @@
+
+    @Test
+    void pilotWrongItemReplacementReceiptSecondClaimAndRefundRemainSingleLedgerDebit() {
+        String admin = actor(RoleName.ADMIN);
+        Account customer = customer(200, 600, 0, "79");
+        Gift gift = gift(admin, 2, 1);
+        long orderCount = count("SELECT COUNT(*) FROM orders");
+        JsonNode accepted = data(redeem(customer, gift, key()), HttpStatus.CREATED);
+        String id = accepted.path("redemptionId").asText();
+        Instant firstReceipt = Instant.parse(accepted.path("acceptedAt").asText());
+        data(action(admin, id, "FULFILL", firstReceipt, false), HttpStatus.OK);
+        data(call(HttpMethod.POST, CUSTOMER + "/redemptions/" + id + "/claims",
+                customer.token(), key(), Map.of("reason", "Synthetic wrong item",
+                        "claimType", "WRONG_ITEM", "documentRef", "PILOT-WRONG-ITEM")), HttpStatus.OK);
+        JsonNode replaced = data(action(admin, id, "REPLACE", null, false), HttpStatus.OK);
+        assertThat(replaced.path("status").asText()).isEqualTo("REPLACEMENT_PENDING");
+        Instant replacementReceipt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        JsonNode replacementFulfilled = data(action(admin, id, "FULFILL_REPLACEMENT", replacementReceipt, false), HttpStatus.OK);
+        assertThat(replacementFulfilled.path("status").asText()).isEqualTo("FULFILLED");
+        assertThat(Instant.parse(replacementFulfilled.path("receivedAt").asText())).isEqualTo(replacementReceipt);
+        data(call(HttpMethod.POST, CUSTOMER + "/redemptions/" + id + "/claims",
+                customer.token(), key(), Map.of("reason", "Replacement defective",
+                        "claimType", "DEFECTIVE", "documentRef", "PILOT-SECOND-CLAIM")), HttpStatus.OK);
+        JsonNode refunded = data(action(admin, id, "REFUND", null, false), HttpStatus.OK);
+        assertThat(refunded.path("status").asText()).isEqualTo("REFUNDED");
+        assertThat(count("SELECT COUNT(*) FROM customer_membership_ledger WHERE redemption_id = ? AND source_type='REDEMPTION_DEBIT'", id)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM customer_membership_ledger WHERE redemption_id = ? AND source_type='REDEMPTION_REVERSAL'", id)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM loyalty_redemption_events WHERE redemption_id = ? AND action IN ('CLAIM_WRONG_ITEM','REPLACE','FULFILL_REPLACEMENT','CLAIM_DEFECTIVE','REFUND')", id)).isEqualTo(5);
+        assertThat(count("SELECT loyalty_points FROM customers WHERE id = ?", customer.customer())).isEqualTo(200);
+        assertThat(count("SELECT qualifying_points FROM customers WHERE id = ?", customer.customer())).isEqualTo(600);
+        assertThat(count("SELECT available_stock FROM loyalty_rewards WHERE id = ?", gift.id())).isZero();
+        assertThat(count("SELECT COUNT(*) FROM orders")).isEqualTo(orderCount);
+    }
+
+    @Test
+    void pilotReviewAndClaimWindowBracketsUseRealClock() {
+        String admin = actor(RoleName.ADMIN);
+        Gift gift = gift(admin, 3, 1);
+        Account review = customer(200, 600, 0, "79");
+        Account inside = customer(200, 600, 0, "79");
+        Account outside = customer(200, 600, 0, "79");
+        String reviewId = data(redeem(review, gift, key()), HttpStatus.CREATED).path("redemptionId").asText();
+        // Deliberate synthetic timestamp fixture, not backfill or production state mutation.
+        jdbc.update("UPDATE loyalty_redemptions SET accepted_at=DATE_ADD(DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 7 DAY), INTERVAL 60 SECOND) WHERE id=?", reviewId);
+        assertThat(data(call(HttpMethod.GET, ADMIN + "/redemptions/" + reviewId, admin, null, null), HttpStatus.OK).path("reviewRequired").asBoolean()).isFalse();
+        jdbc.update("UPDATE loyalty_redemptions SET accepted_at=DATE_SUB(DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 7 DAY), INTERVAL 60 SECOND) WHERE id=?", reviewId);
+        assertThat(data(call(HttpMethod.GET, ADMIN + "/redemptions/" + reviewId, admin, null, null), HttpStatus.OK).path("reviewRequired").asBoolean()).isTrue();
+        String inId = data(redeem(inside, gift, key()), HttpStatus.CREATED).path("redemptionId").asText();
+        String outId = data(redeem(outside, gift, key()), HttpStatus.CREATED).path("redemptionId").asText();
+        jdbc.update("UPDATE loyalty_redemptions SET accepted_at=DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 16 DAY) WHERE id IN (?,?)", inId, outId);
+        data(action(admin, inId, "FULFILL", Instant.now().minus(14, ChronoUnit.DAYS).plusSeconds(60).truncatedTo(ChronoUnit.MICROS), false), HttpStatus.OK);
+        data(action(admin, outId, "FULFILL", Instant.now().minus(14, ChronoUnit.DAYS).minusSeconds(60).truncatedTo(ChronoUnit.MICROS), false), HttpStatus.OK);
+        var proof = Map.of("reason", "Synthetic boundary", "claimType", "DAMAGED", "documentRef", "PILOT-CLAIM-BOUNDARY");
+        data(call(HttpMethod.POST, CUSTOMER + "/redemptions/" + inId + "/claims", inside.token(), key(), proof), HttpStatus.OK);
+        expect(call(HttpMethod.POST, CUSTOMER + "/redemptions/" + outId + "/claims", outside.token(), key(), proof),
+                HttpStatus.UNPROCESSABLE_ENTITY, "LOYALTY_CLAIM_WINDOW_EXPIRED");
+        assertThat(count("SELECT COUNT(*) FROM loyalty_redemption_events WHERE redemption_id = ? AND action='CLAIM_DAMAGED'", outId)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM loyalty_redemption_events WHERE redemption_id = ? AND action='CLAIM_DAMAGED'", inId)).isEqualTo(1);
+    }
+
+    @Test
+    void pilotExceptionalRefundAuthorityIsSeparateFromOrdinaryAdmin() {
+        String admin = actor(RoleName.ADMIN);
+        String superAdmin = actor(RoleName.SUPER_ADMIN);
+        Account customer = customer(200, 600, 0, "79");
+        Gift gift = gift(admin, 1, 1);
+        JsonNode accepted = data(redeem(customer, gift, key()), HttpStatus.CREATED);
+        String id = accepted.path("redemptionId").asText();
+        data(action(admin, id, "FULFILL", Instant.parse(accepted.path("acceptedAt").asText()), false), HttpStatus.OK);
+        expect(action(admin, id, "EXCEPTIONAL_REFUND", null, false), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        assertThat(count("SELECT COUNT(*) FROM customer_membership_ledger WHERE redemption_id=?", id)).isEqualTo(1);
+        JsonNode result = data(action(superAdmin, id, "EXCEPTIONAL_REFUND", null, false), HttpStatus.OK);
+        assertThat(result.path("status").asText()).isEqualTo("REFUNDED");
+        assertThat(count("SELECT COUNT(*) FROM customer_membership_ledger WHERE redemption_id=?", id)).isEqualTo(2);
+        assertThat(count("SELECT loyalty_points FROM customers WHERE id=?", customer.customer())).isEqualTo(200);
+    }
+
+    @Test
+    void pilotConcurrentAccrualAndRedemptionPreserveAvailableAndQualifying() throws Exception {
+        String admin = actor(RoleName.ADMIN);
+        Account account = customer(100, 600, 0, "79");
+        Gift gift = gift(admin, 2, 2);
+        UUID orderId = UUID.randomUUID();
+        insertOrder(jdbc, orderId.toString(), account.customer(), "QC-" + orderId);
+        long orderCount = count("SELECT COUNT(*) FROM orders");
+        UUID customerId = UUID.fromString(account.customer());
+        List<Boolean> results = race(
+                () -> redeem(account, gift, key()).getStatusCode() == HttpStatus.CREATED,
+                () -> transactions.execute(tx -> orderLedger.record(customers.findById(customerId).orElseThrow(),
+                        orderId, "test-order-v1", Source.ORDER_COMPLETED, orderId.toString(), 70,
+                        BigDecimal.valueOf(700000), new OrderDocument("ORDER", orderId.toString(), null))));
+        assertThat(results).containsExactly(true, true);
+        assertThat(count("SELECT loyalty_points FROM customers WHERE id = ?", account.customer())).isEqualTo(90);
+        assertThat(count("SELECT qualifying_points FROM customers WHERE id = ?", account.customer())).isEqualTo(670);
+        assertThat(count("SELECT COUNT(*) FROM customer_membership_ledger WHERE customer_id = ?", account.customer())).isEqualTo(2);
+        assertThat(count("SELECT COUNT(*) FROM orders")).isEqualTo(orderCount);
+    }

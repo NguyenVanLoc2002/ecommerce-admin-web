@@ -1,0 +1,91 @@
+name: Wave7 Loyalty base pilot supplemental QA
+on:
+  push:
+    branches:
+      - qa/wave7-loyalty-base-pilot-supplement
+permissions:
+  contents: read
+env:
+  BACKEND_SHA: 2848d9d23422657ecbcdfbd6d624e77057f93e9a
+  ADMIN_SHA: 79628e7e148cc0f3103c227cbb6bcedc4a7c865c
+  CUSTOMER_SHA: 3b2ad4768501928d6d306c4ca7640cb4bdc28994
+  FIXTURE_SHA: c9f3bb6b285055eb9ac04088ea4d47021ec26b9a
+  BASELINE_SHA: 2c91a83dbd88716927fac85738effcf25b59f7e7
+jobs:
+  targeted-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa-launcher
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NguyenVanLoc2002/ecommerce-backend
+          ref: ${{ env.BACKEND_SHA }}
+          path: backend
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: 'Apply exact test-only #163 overlay and supplemental fixture, preserving application'
+        run: |
+          set -euo pipefail
+          cd backend
+          [[ $(git rev-parse HEAD) == "$BACKEND_SHA" ]]
+          [[ -z $(git status --porcelain) ]]
+          git fetch --no-tags origin "$FIXTURE_SHA"
+          testfile=src/test/java/com/locnguyen/ecommerce/integration/LoyaltyRedemptionIntegrationTest.java
+          [[ $(git diff --name-only "$BASELINE_SHA" "$FIXTURE_SHA") == "$testfile" ]]
+          git diff "$BASELINE_SHA" "$FIXTURE_SHA" -- "$testfile" | git apply -3
+          [[ $(git diff HEAD --name-only) == "$testfile" ]]
+          [[ -z $(git diff HEAD -- src/main pom.xml) ]]
+          mkdir -p "$RUNNER_TEMP/targeted"
+          printf '{"backend_application":"%s","fixture_overlay":"%s","admin":"%s","customer":"%s","only_changed_test":"%s"}\n' "$BACKEND_SHA" "$FIXTURE_SHA" "$ADMIN_SHA" "$CUSTOMER_SHA" "$testfile" > "$RUNNER_TEMP/targeted/manifest.json"
+          python3 - "$testfile" ../qa-launcher/qa/loyalty-pilot/supplement.javafrag <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); source=p.read_bytes(); marker=b'    private long selectCount() {'
+          assert source.count(marker)==1
+          newline=b'\r\n' if b'\r\n' in source else b'\n'
+          addition=Path(sys.argv[2]).read_text().replace('\n',newline.decode()).encode()
+          p.write_bytes(source.replace(marker,addition+newline+marker))
+          PY
+          [[ $(git diff HEAD --name-only) == "$testfile" ]]
+          [[ -z $(git diff HEAD -- src/main pom.xml) ]]
+          git diff HEAD -- "$testfile" > "$RUNNER_TEMP/targeted/fixture-overlay.diff"
+      - name: Actual MariaDB and Redis HTTP integration
+        run: |
+          set -euo pipefail
+          cd backend
+          bash ./mvnw -B -ntp -Dapi.version=1.44 -Dtest='LoyaltyRedemptionIntegrationTest#pilot*,LoyaltyTimeTest' test > "$RUNNER_TEMP/loyalty-test-private.log" 2>&1 || rc=$?
+          python3 - <<'PY'
+          import xml.etree.ElementTree as E, pathlib, os
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'targeted'
+          for p in pathlib.Path('target/surefire-reports').glob('TEST-*Loyalty*Test.xml'):
+              r=E.parse(p).getroot()
+              for child in list(r):
+                  if child.tag != 'testcase': r.remove(child)
+                  else:
+                      for item in list(child):
+                          if item.tag in ('failure','error','skipped'):
+                              message=item.attrib.get("message","")
+                              item.attrib.clear(); item.text='See private runner logs'
+                              if message and not any(x in message.lower() for x in ("password","token","authorization","cookie")): item.set("message",message[:500])
+                          else: child.remove(item)
+              E.ElementTree(r).write(out/p.name,encoding='utf-8',xml_declaration=True)
+          PY
+          (cd "$RUNNER_TEMP/targeted"; sha256sum * >SHA256SUMS)
+          exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supplemental-backend-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/targeted
+          if-no-files-found: error
+          retention-days: 5
