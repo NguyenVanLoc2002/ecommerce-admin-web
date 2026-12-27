@@ -225,6 +225,7 @@ function SummaryCards({ summary }: { summary: ReportSummary }) {
         <div><dt className="text-muted text-xs">Hoàn điểm</dt><dd className="font-semibold tabular-nums">{signedPoints(summary.reversalPoints)}</dd></div>
         <div><dt className="text-muted text-xs">Ròng</dt><dd data-testid="loy-summary-net" className="font-semibold tabular-nums">{signedPoints(summary.netPoints)}</dd></div>
       </dl>
+      <p className="text-xs text-muted">Số bút toán ghi nhận: {reportCount(summary.ledgerEntryCount)}.</p>
       <p className="text-xs text-muted">Bút toán chuẩn, không nhân bản ledger hoặc cộng điểm xét hạng.</p>
     </Metric>
   </section>;

@@ -75,7 +75,7 @@ async function setup(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN', options: { u
       const body=route.request().postDataJSON() as ReportSnapshot['filter'];
       const report:ReportSnapshot={token:'fixture-token-'+reportPosts,asOf:at,expiresAt:new Date(Date.now()+300000).toISOString(),
         filter:{fromDate:body.fromDate,toDate:body.toDate,programId:body.programId??null,rewardId:body.rewardId??null},
-        summary:{acceptedCount:22,recordedWorkloadCount:24,fulfilledCount:2,replacementFulfilledCount:1,backlogCount:4,debitPoints:-1760,reversalPoints:80,netPoints:-1680,workloadAssignmentKnownCount:23,workloadAssignmentUnknownCount:1,workloadByAction:{FULFILL:2,FULFILL_REPLACEMENT:1},backlogByStatus:{ACCEPTED:4},backlogByAssignee:{UNASSIGNED:4},backlogByStatusAndAssignee:{ACCEPTED:{UNASSIGNED:4}}}};
+        summary:{acceptedCount:22,recordedWorkloadCount:24,fulfilledCount:2,replacementFulfilledCount:1,backlogCount:4,ledgerEntryCount:23,debitPoints:-1760,reversalPoints:80,netPoints:-1680,workloadAssignmentKnownCount:23,workloadAssignmentUnknownCount:1,workloadByAction:{FULFILL:2,FULFILL_REPLACEMENT:1},backlogByStatus:{ACCEPTED:4},backlogByAssignee:{UNASSIGNED:4},backlogByStatusAndAssignee:{ACCEPTED:{UNASSIGNED:4}}}};
       return ok(report);
     }
     if(path.endsWith('/rows')){

@@ -27,7 +27,7 @@ export interface Assignee { id: string; displayName: string }
 export interface OperationsHistory {
   revision: number;
   action: string;
-  scope: 'GLOBAL';
+  scope: 'GLOBAL' | 'LIFECYCLE';
   actorId: string | null;
   occurredAt: string;
   reason: string | null;
@@ -71,6 +71,7 @@ export interface ReportSummary {
   fulfilledCount: number;
   replacementFulfilledCount: number;
   backlogCount: number;
+  ledgerEntryCount: number;
   debitPoints: number;
   reversalPoints: number;
   netPoints: number;
