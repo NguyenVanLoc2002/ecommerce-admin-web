@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [dev, main]
+    branches: [dev, main, qa/f07-postmerge-exact]
 
 permissions:
   contents: read
@@ -17,6 +17,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Verify unchanged exact Admin application
+        run: |
+          git diff --exit-code b04897e10703b5328adc261116d8428f5bd8c99d HEAD -- . ':!.github/workflows/admin-ci.yml' ':!.github/workflows/f07-postmerge-exact-trio.yml' ':!ci/backend-ref'
+          test "$(cat ci/backend-ref)" = "2c91a83dbd88716927fac85738effcf25b59f7e7"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
