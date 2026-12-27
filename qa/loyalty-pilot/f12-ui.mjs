@@ -186,7 +186,7 @@ async function operation(page,id,action,options={}){
  await visible(dialog.getByRole('button',{name:'Kiểm tra lại đúng yêu cầu',exact:true}));
  await page.unroute(pattern,handler);
  // Close the retained uncertain dialog to exercise durable recovery UI.
- await dialog.getByRole('button',{name:'Đóng',exact:true}).click();await dialog.waitFor({state:'hidden'});
+ await dialog.getByText('Đóng',{exact:true}).click();await dialog.waitFor({state:'hidden'});
  await visible(page.getByTestId('loy-recover'));
  await page.getByTestId('loy-recover').click();
  await visible(dialog);
@@ -347,6 +347,7 @@ async function main(){
    assert.equal(revoked.allowed,false);
    await call(supportToken,'PUT',opsPath(f.first)+'/preparation',403,{revision:preparing.revision,preparation:'READY',reason},randomUUID());
    await openDetail(sp,f.first);await readMeta(sp,preparing);
+   await visible(sp.getByText('Không có thao tác phân công hoặc chuẩn bị được phép ở trạng thái hiện tại.',{exact:true}));
    assert.equal(await sp.getByTestId('loy-action-READY').count(),0);
    await grant(superToken,support,permission.prep,'ALLOW');
    await openDetail(sp,f.first);await visible(sp.getByTestId('loy-action-READY'));
