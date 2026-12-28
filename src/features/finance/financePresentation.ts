@@ -10,7 +10,7 @@ export const metricCopy: Record<MetricKey, [string, string]> = {
   COD_AWAITING_COLLECTION: ['COD chờ thu', 'Thuộc giá trị chưa thanh toán'],
   COD_RECONCILIATION: ['COD chờ đối soát', 'Chưa có nguồn đối soát có thẩm quyền'],
 };
-export const methodCopy = { ALL: 'Tất cả', COD: 'COD', ONLINE: 'Trực tuyến', EXCHANGE: 'Đổi hàng (không thu tiền)' } as const;
+export const methodCopy = { ALL: 'Tất cả', COD: 'Thu tiền khi giao hàng (COD)', ONLINE: 'Trực tuyến', EXCHANGE: 'Đổi hàng (không thu tiền)' } as const;
 export const primaryMetrics = ['RECORDED_COLLECTED', 'RECORDED_REFUNDED', 'NET_RECORDED'] as const;
 export const secondaryMetrics = ['ORDER_GROSS','CANCELLED_VALUE','OUTSTANDING','COD_AWAITING_COLLECTION','COD_RECONCILIATION'] as const;
 export function formatFinanceMoney(value: string | null | undefined) {

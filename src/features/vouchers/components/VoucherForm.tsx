@@ -113,7 +113,7 @@ export function VoucherForm({ voucher: initialVoucher, canWrite, canReadPromotio
           endDate,
         });
       }
-      toast.success(voucher ? 'Đã lưu thay đổi voucher.' : 'Đã tạo voucher.');
+      toast.success(voucher ? 'Đã lưu thay đổi mã giảm giá.' : 'Đã tạo mã giảm giá.');
       onSuccess();
     } catch (error) {
       const outcome = classifyVoucherWriteError(error);
@@ -151,9 +151,9 @@ export function VoucherForm({ voucher: initialVoucher, canWrite, canReadPromotio
       <form noValidate onSubmit={(event) => void openReview(event)} className="space-y-4">
         <fieldset disabled={!canWrite || commitBusy || blockedSave} className="grid min-w-0 items-start gap-4 min-[851px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-4">
-            <VoucherPanel title="Thông tin voucher">
+            <VoucherPanel title="Thông tin mã giảm giá">
               <div className="flex items-start gap-2">
-                <FormField className="min-w-0 flex-1" name="code" label="Mã voucher"
+                <FormField className="min-w-0 flex-1" name="code" label="Mã áp dụng"
                   autoComplete="off" disabled={isEditMode} placeholder="Ví dụ: LOCEN100"
                   hint={isEditMode ? 'Không đổi được mã sau khi tạo.' : 'Bỏ trống để hệ thống cấp mã tự động.'} />
                 {!isEditMode && (
@@ -232,7 +232,7 @@ export function VoucherForm({ voucher: initialVoucher, canWrite, canReadPromotio
           <div role="alert" className="space-y-2 rounded-md border border-line bg-surface p-3 text-sm">
             <p>{issue === 'unchanged' ? 'Chưa có thay đổi để lưu.' : voucherWriteMessages[issue]}</p>
             {blockedSave && <Button size="sm" type="button" variant="secondary" onClick={onReconcile}>
-              {voucher ? 'Tải lại bản ghi' : 'Đối chiếu danh sách voucher'}
+              {voucher ? 'Tải lại bản ghi' : 'Đối chiếu danh sách mã giảm giá'}
             </Button>}
           </div>
         )}
@@ -249,15 +249,15 @@ export function VoucherForm({ voucher: initialVoucher, canWrite, canReadPromotio
         <p className="text-sm text-muted">Các trường đã thay đổi sẽ không được lưu.</p>
       </Modal>
       <Modal open={review != null} onClose={() => setReview(null)} closeDisabled={commitBusy}
-        title={isEditMode ? 'Xác nhận lưu thay đổi' : 'Xác nhận tạo voucher'}
+        title={isEditMode ? 'Xác nhận lưu thay đổi' : 'Xác nhận tạo mã giảm giá'}
         footer={<>
           <Button type="button" variant="secondary" disabled={commitBusy} onClick={() => setReview(null)}>Quay lại chỉnh sửa</Button>
           <Button type="button" disabled={!canReview} isLoading={commitBusy} onClick={() => void confirm()}>
-            {isEditMode ? 'Lưu thay đổi' : 'Tạo voucher'}
+            {isEditMode ? 'Lưu thay đổi' : 'Tạo mã giảm giá'}
           </Button>
         </>}>
         {review && <VoucherFacts entries={[
-          ['Mã voucher', review.code || 'Tạo mã tự động'],
+          ['Mã áp dụng', review.code || 'Tạo mã tự động'],
           ['Khuyến mãi', voucher?.promotionName ?? pickedPromo?.name ?? '—'],
           ['Mức giảm hiện hành', voucherDiscount(context)],
           ['Thời gian hiệu lực (giờ Việt Nam)', `${formatDateTime(reviewWindow[0])} – ${formatDateTime(reviewWindow[1])}`],

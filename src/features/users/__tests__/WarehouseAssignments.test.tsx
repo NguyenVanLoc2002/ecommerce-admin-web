@@ -155,7 +155,7 @@ describe('Warehouse assignment review with a real query cache', () => {
           expect(document.querySelector('[role="dialog"]')).toBeNull();
           expect(host).toHaveTextContent('Đã cập nhật phân công kho.');
           expect(host).toHaveTextContent(
-            `Kho trong phạm vi nhìn thấy — ${assigned ? 'Chưa có kho' : 'Kho thử nghiệm'}`,
+            `Kho có thể truy cập — ${assigned ? 'Chưa có kho' : 'Kho thử nghiệm'}`,
           );
         }),
       );

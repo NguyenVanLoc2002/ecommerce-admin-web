@@ -75,7 +75,7 @@ const FIELD_LABELS: Record<string, string> = {
   sku: 'SKU',
   inventory_id: 'ID tồn kho',
   variant_id: 'ID biến thể',
-  warehouse_id: 'ID kho',
+  warehouse_id: 'Mã kho',
   on_hand: 'Tồn thực tế',
   reserved: 'Đang giữ',
   available: 'Khả dụng',

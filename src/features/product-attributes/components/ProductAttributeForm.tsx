@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect } from 'react';
 import { useFieldArray, useForm, FormProvider, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -104,22 +105,22 @@ export function ProductAttributeForm({
     } catch (error) {
       if (error instanceof AppError) {
         if (error.code === 'PRODUCT_ATTRIBUTE_CODE_ALREADY_EXISTS') {
-          setError('code', { message: 'This code already exists.' });
+          setError('code', { message: 'Mã thuộc tính đã tồn tại.' });
           return;
         }
 
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(normalizeFieldPath(field) as Path<ProductAttributeFormValues>, { message });
+            setError(normalizeFieldPath(field) as Path<ProductAttributeFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getAdminErrorMessage(error, 'Không thể lưu thuộc tính sản phẩm.') });
         return;
       }
 
-      setError('root.server', { message: 'Failed to save product attribute. Please try again.' });
+      setError('root.server', { message: 'Không lưu được thuộc tính. Vui lòng thử lại.' });
     }
   });
 

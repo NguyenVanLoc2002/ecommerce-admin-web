@@ -32,12 +32,12 @@ export function PendingReviewsPanel() {
   return (
     <div className="rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-        <h2 className="text-sm font-semibold text-gray-900">Pending Reviews</h2>
+        <h2 className="text-sm font-semibold text-gray-900">Đánh giá chờ duyệt</h2>
         <Link
           to={routes.reviews.list}
           className="flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
         >
-          View all
+          Xem tất cả
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>
@@ -50,7 +50,7 @@ export function PendingReviewsPanel() {
 
       {isError && (
         <ErrorCard
-          message="Failed to load pending reviews."
+          message="Không tải được đánh giá chờ duyệt."
           onRetry={() => void refetch()}
           className="py-10"
         />
@@ -60,7 +60,7 @@ export function PendingReviewsPanel() {
         <>
           {data?.items.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-gray-400">
-              No pending reviews — queue is clear.
+              Không có đánh giá nào đang chờ duyệt.
             </p>
           ) : (
             <ul className="divide-y divide-gray-100">

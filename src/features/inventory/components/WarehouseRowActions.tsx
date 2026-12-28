@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -34,7 +35,7 @@ export function WarehouseRowActions({ warehouse, onEdit }: WarehouseRowActionsPr
       toast.success('Đã xóa kho.');
     } catch (err) {
       if (err instanceof AppError) {
-        toast.error(err.message);
+        toast.error(getAdminErrorMessage(err, 'Không xóa được kho hàng.'));
       } else {
         toast.error('Không thể xóa kho. Vui lòng thử lại.');
       }

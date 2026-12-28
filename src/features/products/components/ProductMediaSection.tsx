@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -111,12 +112,12 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
       error.fieldErrors.forEach(({ field, message }) => {
         const fieldName = field === 'variantId' || field === 'mediaUrl' || field === 'mediaType'
           || field === 'sortOrder' || field === 'primary' ? field : 'root.server';
-        form.setError(fieldName, { message });
+        form.setError(fieldName, { message: getAdminFieldErrorMessage(message) });
       });
       return;
     }
     form.setError('root.server', {
-      message: error instanceof AppError ? error.message : 'Không lưu được hình ảnh hoặc video. Vui lòng thử lại.',
+      message: getAdminErrorMessage(error, 'Không lưu được hình ảnh hoặc video. Vui lòng thử lại.'),
     });
   };
 
@@ -192,7 +193,7 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
       await updateMedia.mutateAsync({ mediaId: item.id, body: { primary: true } });
       toast.success('Đã cập nhật ảnh chính.');
     } catch (error) {
-      toast.error(error instanceof AppError ? error.message : 'Không thể đặt ảnh chính.');
+      toast.error(getAdminErrorMessage(error, 'Không thể đặt ảnh chính.'));
     }
   };
 
@@ -208,7 +209,7 @@ export function ProductMediaSection({ productId, media, variants, disabled }: Pr
       await deleteMedia.mutateAsync(item.id);
       toast.success('Đã gỡ hình ảnh hoặc video.');
     } catch (error) {
-      toast.error(error instanceof AppError ? error.message : 'Không gỡ được hình ảnh hoặc video.');
+      toast.error(getAdminErrorMessage(error, 'Không gỡ được hình ảnh hoặc video.'));
     }
   };
 

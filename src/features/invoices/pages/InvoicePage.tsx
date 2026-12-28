@@ -150,7 +150,7 @@ export function InvoicePage() {
             }
             actions={
               <>
-                <CopyValueButton value={invoice.id} label="Sao chép ID hóa đơn" />
+                <CopyValueButton value={invoice.id} label="Sao chép mã hóa đơn" />
               </>
             }
           />

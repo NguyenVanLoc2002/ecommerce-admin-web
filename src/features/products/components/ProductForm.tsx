@@ -1,3 +1,4 @@
+import { getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -114,7 +115,7 @@ export function ProductForm({
     } catch (error) {
       if (error instanceof AppError && error.fieldErrors?.length) {
         error.fieldErrors.forEach(({ field, message }) => {
-          form.setError(field as keyof ProductFormValues, { message });
+          form.setError(field as keyof ProductFormValues, { message: getAdminFieldErrorMessage(message) });
         });
       }
     }
@@ -156,15 +157,15 @@ export function ProductForm({
                 name="name"
                 label="Tên sản phẩm"
                 required
-                placeholder="e.g. Classic White T-Shirt"
+                placeholder="Ví dụ: Áo thun trắng"
                 disabled={isSubmitting}
               />
               <FormField
                 name="slug"
-                label="Slug"
+                label="Đường dẫn định danh"
                 required
-                placeholder="classic-white-t-shirt"
-                hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới."
+                placeholder="ao-thun-trang"
+                hint="Phần định danh trong địa chỉ trang, tự tạo từ tên khi thêm mới."
                 disabled={isSubmitting}
               />
             </div>

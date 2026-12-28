@@ -17,7 +17,7 @@ export function BulkActionBar({ selectedCount, actions, className }: BulkActionB
       )}
     >
       <p className="text-sm font-medium text-primary-700">
-        {selectedCount} {selectedCount === 1 ? 'item' : 'items'} selected
+        Đã chọn {selectedCount.toLocaleString('vi-VN')} mục
       </p>
       <div className="flex items-center gap-2">{actions}</div>
     </div>

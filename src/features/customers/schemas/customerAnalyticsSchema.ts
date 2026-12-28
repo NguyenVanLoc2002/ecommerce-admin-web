@@ -9,20 +9,20 @@ const dateSchema = z
   .string()
   .date()
   .refine((value) => Number(value.slice(0, 4)) >= 1000, {
-    message: 'Enter a year from 1000 to 9999.',
+    message: 'Nhập năm từ 1000 đến 9999.',
   });
 const optionalDate = dateSchema.or(z.literal(''));
 const count = z
   .string()
-  .regex(/^\d{1,19}$/, 'Enter a whole number of at most 19 digits.')
+  .regex(/^\d{1,19}$/, 'Nhập số nguyên có tối đa 19 chữ số.')
   .refine(
     (value) => /^\d{1,19}$/.test(value) && BigInt(value) <= 9223372036854775807n,
-    'Order count is too large.',
+    'Số lượng đơn vượt giới hạn.',
   )
   .or(z.literal(''));
 const money = z
   .string()
-  .regex(/^\d{1,38}(\.\d{1,2})?$/, 'Enter up to 38 digits and 2 decimal places.')
+  .regex(/^\d{1,38}(\.\d{1,2})?$/, 'Nhập tối đa 38 chữ số và 2 chữ số thập phân.')
   .or(z.literal(''));
 
 function minorUnits(value: string) {
@@ -46,19 +46,19 @@ export const segmentFilterSchema = segmentFields.superRefine((filters, ctx) => {
       'lastPurchaseFrom',
       'lastPurchaseTo',
       (from: string, to: string) => from >= to,
-      'End date must be after the start date.',
+      'Ngày kết thúc phải sau ngày bắt đầu.',
     ],
     [
       'minSuccessfulPurchases',
       'maxSuccessfulPurchases',
       (min: string, max: string) => BigInt(min) > BigInt(max),
-      'Maximum orders must be at least the minimum.',
+      'Số đơn tối đa phải lớn hơn hoặc bằng số đơn tối thiểu.',
     ],
     [
       'minNetCollected',
       'maxNetCollected',
       (min: string, max: string) => minorUnits(min) > minorUnits(max),
-      'Maximum spend must be at least the minimum.',
+      'Chi tiêu tối đa phải lớn hơn hoặc bằng chi tiêu tối thiểu.',
     ],
   ] as const;
 
@@ -102,7 +102,7 @@ export const cohortFilterSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['to'],
-          message: 'Enter an end date after the start date.',
+          message: 'Chọn ngày kết thúc sau ngày bắt đầu.',
         });
       }
       return;
@@ -113,13 +113,13 @@ export const cohortFilterSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['from'],
-        message: 'Use the first day of the selected month or quarter.',
+        message: 'Chọn ngày đầu tiên của tháng hoặc quý.',
       });
     } else if (year === 9999 && month + (period === 'MONTH' ? 1 : 3) > 12) {
       ctx.addIssue({
         code: 'custom',
         path: ['from'],
-        message: 'The end of the period must be within year 9999.',
+        message: 'Ngày kết thúc kỳ phải nằm trong năm 9999 trở về trước.',
       });
     }
   });
@@ -140,7 +140,7 @@ export function cohortRequest({ period, from, to }: CohortFilters): RepeatPurcha
 }
 
 export const offerFilterSchema = z.object({
-  programId: z.string().trim().uuid('Enter a valid offer program UUID.').or(z.literal('')),
+  programId: z.string().trim().uuid('Mã chương trình ưu đãi chưa đúng định dạng.').or(z.literal('')),
   scope: z.enum(['PROGRAM', 'COHORT']),
 });
 export type OfferFilters = z.infer<typeof offerFilterSchema>;

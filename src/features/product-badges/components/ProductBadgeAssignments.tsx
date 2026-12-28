@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useState, type FormEvent } from 'react';
 import { CatalogTargetPicker } from '@/shared/components/catalog/CatalogTargetPicker';
 import { Button } from '@/shared/components/ui/Button';
@@ -37,7 +38,7 @@ export function ProductBadgeAssignments({ badge }: { badge: ProductBadge }) {
           <Button type="submit" disabled={!product || assign.isPending}>Gán nhãn</Button>
         </form>
       ) : null}
-      {assign.isError || unassign.isError ? <p role="alert" className="text-sm text-danger-700">{(assign.error ?? unassign.error)?.message || 'Không thể cập nhật nhãn.'}</p> : null}
+      {assign.isError || unassign.isError ? <p role="alert" className="text-sm text-danger-700">{getAdminErrorMessage(assign.error ?? unassign.error, 'Không thể cập nhật nhãn.')}</p> : null}
       {assign.isSuccess ? <p role="status" className="text-sm">Đã gán nhãn.</p> : null}
     </section>
   );

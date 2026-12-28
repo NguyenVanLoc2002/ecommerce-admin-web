@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -32,8 +33,8 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
   const handleDelete = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Delete variant?',
-      description: `"${variant.variantName}" (${variant.sku}) will be marked as deleted and hidden from active lists.`,
+      title: 'Xóa biến thể?',
+      description: `"${variant.variantName}" (${variant.sku}) sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang dùng.`,
       confirmLabel: 'Xóa',
       variant: 'destructive',
     });
@@ -41,16 +42,16 @@ export function VariantRowActions({ productId, variant, onEdit }: VariantRowActi
 
     try {
       await deleteVariant.mutateAsync(variant.id);
-      toast.success('Variant deleted successfully.');
+      toast.success('Đã xóa biến thể.');
     } catch (err) {
       if (err instanceof AppError) {
         if (err.code === 'CONFLICT') {
-          toast.error('Cannot delete variant with active inventory reservations.');
+          toast.error('Không thể xóa biến thể đang có hàng giữ chỗ.');
         } else {
-          toast.error(err.message);
+          toast.error(getAdminErrorMessage(err, 'Không xóa được biến thể.'));
         }
       } else {
-        toast.error('Failed to delete variant. Please try again.');
+        toast.error('Không xóa được biến thể. Vui lòng thử lại.');
       }
     }
   };

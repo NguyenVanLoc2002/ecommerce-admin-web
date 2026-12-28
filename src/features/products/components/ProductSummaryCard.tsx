@@ -43,7 +43,7 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
 
       <div className="rounded-lg border border-gray-200 bg-white p-5">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-          Product Details
+          Chi tiết sản phẩm
         </h2>
 
         <div className="mt-4 space-y-3">
@@ -52,10 +52,10 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
             label="Danh mục"
             value={categoryNames.length > 0 ? categoryNames.join(', ') : 'Chưa gán danh mục'}
           />
-          <DetailRow label="Biến thể" value={`${activeVariantCount} active of ${variantCount}`} />
-          <DetailRow label="Hình ảnh và video" value={`${mediaCount} item${mediaCount === 1 ? '' : 's'}`} />
+          <DetailRow label="Biến thể" value={`${activeVariantCount}/${variantCount} đang hoạt động`} />
+          <DetailRow label="Hình ảnh và video" value={`${mediaCount} tệp`} />
           <DetailRow label="Ngày tạo" value={formatDateTime(product.createdAt)} />
-          <DetailRow label="Updated" value={formatDateTime(product.updatedAt)} />
+          <DetailRow label="Cập nhật lần cuối" value={formatDateTime(product.updatedAt)} />
         </div>
       </div>
 
@@ -63,10 +63,10 @@ export function ProductSummaryCard({ product }: ProductSummaryCardProps) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-              Internal Reference
+              Mã tham chiếu nội bộ
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              Keep the UUID hidden by default, copy it only when needed for support or tracing.
+              Sao chép mã tham chiếu khi cần hỗ trợ hoặc tra cứu.
             </p>
           </div>
           <CopyValueButton value={product.id} label="Sao chép ID" />

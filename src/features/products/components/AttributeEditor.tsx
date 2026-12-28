@@ -29,7 +29,7 @@ export function AttributeEditor() {
                 <div className="flex-1 space-y-1">
                   <Input
                     {...register(`attributes.${index}.key`)}
-                    placeholder="e.g. Color"
+                    placeholder="Ví dụ: Màu sắc"
                     error={!!keyError}
                   />
                   {keyError?.message && (
@@ -39,7 +39,7 @@ export function AttributeEditor() {
                 <div className="flex-1 space-y-1">
                   <Input
                     {...register(`attributes.${index}.value`)}
-                    placeholder="e.g. White"
+                    placeholder="Ví dụ: Trắng"
                     error={!!valueError}
                   />
                   {valueError?.message && (
@@ -51,7 +51,7 @@ export function AttributeEditor() {
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => remove(index)}
-                  aria-label="Remove attribute"
+                  aria-label="Xóa thuộc tính"
                   className={cn('mt-0.5 text-gray-400 hover:text-danger-600')}
                 >
                   <Trash2 className="h-4 w-4" />

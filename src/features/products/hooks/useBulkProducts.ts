@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/constants/queryKeys';
 import { AppError } from '@/shared/types/api.types';
@@ -33,7 +34,7 @@ export function useBulkUpdateProductStatus() {
               succeeded: false,
               message:
                 error instanceof AppError
-                  ? error.message
+                  ? getAdminErrorMessage(error, 'Không thể hoàn tất thao tác với sản phẩm.')
                   : 'Không thể cập nhật trạng thái. Vui lòng thử lại.',
             });
           }

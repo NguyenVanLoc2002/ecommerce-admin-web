@@ -61,11 +61,11 @@ export function ReviewFiltersDrawer({
         </div>
         {invalidRange && <p id="review-rating-error" role="alert" className="text-sm text-danger-700">Điểm tối đa không được nhỏ hơn điểm tối thiểu.</p>}
         <label className="block space-y-1.5 text-sm">
-          <span>ID sản phẩm</span>
+          <span>Mã sản phẩm</span>
           <Input value={productId} pattern={UUID_PATTERN} onChange={(event) => setProductId(event.target.value)} />
         </label>
         <label className="block space-y-1.5 text-sm">
-          <span>ID khách hàng</span>
+          <span>Mã khách hàng</span>
           <Input value={customerId} pattern={UUID_PATTERN} onChange={(event) => setCustomerId(event.target.value)} />
         </label>
       </form>

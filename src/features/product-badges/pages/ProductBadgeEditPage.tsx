@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -47,7 +48,7 @@ export function ProductBadgeEditPage() {
         {id && query.isError ? <Button onClick={() => void query.refetch()} variant="secondary">Tải lại nhãn</Button> : null}
         {(!id || badge) ? <BadgeForm badge={badge} key={badge ? badge.id + ':' + badge.version : 'new'} pending={mutation.isPending}
           onSave={(body) => mutation.mutate(body, { onSuccess: (saved) => { if (!id) navigate(routes.productBadges.edit(saved.id), { replace: true }); } })} /> : null}
-        {mutation.isError ? <p role="alert" className="text-sm text-danger-700">{mutation.error.message}</p> : null}
+        {mutation.isError ? <p role="alert" className="text-sm text-danger-700">{getAdminErrorMessage(mutation.error, 'Không lưu được nhãn sản phẩm.')}</p> : null}
         {mutation.isSuccess ? <p role="status" className="text-sm">Đã lưu nhãn.</p> : null}
         {badge ? <ProductBadgeAssignments badge={badge} key={badge.id} /> : null}
       </div>

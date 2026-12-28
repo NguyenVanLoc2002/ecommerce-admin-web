@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -89,7 +90,7 @@ function FreeShippingForm({ policy }: { policy: FreeShippingPolicy }) {
         </Button>
         {save.isError ? (
           <p className="text-sm text-danger-600" role="alert">
-            {save.error instanceof AppError ? save.error.message : 'Không lưu được chính sách.'}
+            {getAdminErrorMessage(save.error, 'Không lưu được chính sách.')}
           </p>
         ) : null}
         {save.isError && save.error instanceof AppError && save.error.code === 'CONFLICT' ? (

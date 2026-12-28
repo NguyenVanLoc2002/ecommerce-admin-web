@@ -20,7 +20,7 @@ const ENTITY_TYPE_OPTIONS = [
   { value: 'ORDER', label: 'Đơn hàng' },
   { value: 'PRODUCT', label: 'Sản phẩm' },
   { value: 'STOCK', label: 'Tồn kho' },
-  { value: 'VOUCHER', label: 'Phiếu giảm giá' },
+  { value: 'VOUCHER', label: 'Mã giảm giá' },
   { value: 'PAYMENT', label: 'Thanh toán' },
   { value: 'REVIEW', label: 'Đánh giá' },
   { value: 'USER', label: 'Nhân viên' },

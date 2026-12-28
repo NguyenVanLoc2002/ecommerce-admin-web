@@ -54,7 +54,7 @@ describe('CarrierTable', () => {
       />,
     );
 
-    expect(markup).toContain('Tìm tên, mã hoặc URL gốc');
+    expect(markup).toContain('Tìm theo tên, mã hoặc địa chỉ máy chủ API');
     expect(markup).toContain('Tất cả loại');
     expect(markup).toContain('Tất cả trạng thái');
     expect(markup).toContain('Giao Hang Nhanh');

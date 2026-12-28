@@ -153,7 +153,7 @@ describe('ProductListPage bulk status', () => {
     await flush(() => button('Lưu trữ').click());
 
     await waitFor(() => expect(container.textContent).toContain('1 thành công · 1 lỗi'));
-    expect(container.textContent).toContain('Product not found');
+    expect(container.textContent).toContain('Không tìm thấy sản phẩm.');
     expect(
       container.querySelector('section[aria-label="Kết quả cập nhật sản phẩm"]')?.textContent,
     ).toContain('Charlie');

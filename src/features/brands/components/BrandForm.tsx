@@ -80,7 +80,7 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
             Hủy
           </Button>
           <Button type="submit" form="brand-form" isLoading={isSubmitting} disabled={isSubmitting || isUploading}>
-            {isSubmitting ? 'Đang lưu…' : isUploading ? 'Đang tải ảnh lên…' : isEditMode ? 'Lưu thay đổi' : 'Create brand'}
+            {isSubmitting ? 'Đang lưu…' : isUploading ? 'Đang tải ảnh lên…' : isEditMode ? 'Lưu thay đổi' : 'Tạo thương hiệu'}
           </Button>
         </>
       }
@@ -103,10 +103,10 @@ export function BrandForm({ open, onClose, brand, isSubmitting, onSubmit }: Bran
             />
             <FormField
               name="slug"
-              label="Slug"
+              label="Đường dẫn định danh"
               required
               placeholder="Ví dụ: locen-studio"
-              hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới."
+              hint="Phần định danh trong địa chỉ trang, tự tạo từ tên khi thêm mới."
               disabled={isSubmitting}
             />
             <FormField

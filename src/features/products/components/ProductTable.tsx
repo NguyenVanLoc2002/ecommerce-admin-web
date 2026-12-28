@@ -256,7 +256,7 @@ export function ProductTable({
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <TableToolbar searchPlaceholder="Tìm theo tên hoặc slug…" />
+        <TableToolbar searchPlaceholder="Tìm theo tên hoặc đường dẫn định danh…" />
         <SkeletonTable />
       </div>
     );
@@ -285,7 +285,7 @@ export function ProductTable({
         className="p-4 [&>div:first-child]:max-w-none"
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword, page: 0 })}
-        searchPlaceholder="Tìm theo tên hoặc slug…"
+        searchPlaceholder="Tìm theo tên hoặc đường dẫn định danh…"
         isSearching={isSearching}
         filters={
           <Button variant="secondary" size="sm" onClick={onOpenFilters} leftIcon={<SlidersHorizontal className="size-4" aria-hidden />}>

@@ -348,5 +348,5 @@ function toVariantOption(variant: ProductVariant): SelectOption {
 }
 
 function formatProductLabel(name: string, activeVariantCount: number): string {
-  return `${name} (${activeVariantCount} active variants)`;
+  return `${name} (${activeVariantCount} biến thể đang hoạt động)`;
 }

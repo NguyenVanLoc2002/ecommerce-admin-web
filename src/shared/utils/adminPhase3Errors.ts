@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import type { AppError } from '@/shared/types/api.types';
 
 export const PHASE3_ADMIN_ERROR_MESSAGES: Record<string, string> = {
@@ -53,7 +54,7 @@ const CONCURRENCY_ERROR_CODES = new Set([
 ]);
 
 export function getPhase3AdminErrorMessage(error: AppError, fallbackMessage: string) {
-  return PHASE3_ADMIN_ERROR_MESSAGES[error.code] ?? error.message ?? fallbackMessage;
+  return getWave3AdminErrorMessage(error, getAdminErrorMessage(error, fallbackMessage));
 }
 
 // Wave 3's dialogs and toasts should not expose untranslated server messages.

@@ -30,11 +30,11 @@ export function LoyaltyProgramsPage() {
   ];
   const ready = !query.isError && query.data;
   return <div className="space-y-5">
-    <PageHeader title="Chương trình Loyalty" description="Quản lý chương trình, phạm vi và thời gian áp dụng." actions={ready &&
+    <PageHeader title="Chương trình tích điểm" description="Quản lý chương trình, phạm vi và thời gian áp dụng." actions={ready &&
       <Button leftIcon={<Plus className="size-4" />} onClick={() => setEdit({})}>Tạo chương trình</Button>} />
     <LoyaltyTabs />
     {!ready ? <LoyaltyReadState error={query.error} retry={() => void query.refetch()} /> : <>
-      <DataTable columns={columns} data={ready.items} getRowId={(row) => row.id} emptyState={<EmptyState title="Chưa có chương trình Loyalty" />} />
+      <DataTable columns={columns} data={ready.items} getRowId={(row) => row.id} emptyState={<EmptyState title="Chưa có chương trình tích điểm" />} />
       <Pagination pagination={ready} onPageChange={(page) => paging.update({ page })} onPageSizeChange={(size) => paging.update({ size, page: 0 })} />
       {edit && <ProgramEditor id={edit.id} close={() => setEdit(undefined)} />}
       {publication && <PublicationModal kind="program" record={publication} close={() => setPublication(undefined)} refresh={() => void query.refetch()} />}

@@ -373,7 +373,7 @@ function AdjustmentDialog({ customer, actorId, dialog, onClose, onSuccess }: {
             </form>
           </FormProvider>
         )}
-        {!accepting && <p className="text-sm text-gray-600">Một Super Admin khác phải duyệt đề nghị trước khi ghi sổ.</p>}
+        {!accepting && <p className="text-sm text-gray-600">Một quản trị viên cấp cao khác phải duyệt đề nghị trước khi ghi sổ.</p>}
         {submitError && <p role="alert" className="break-words text-sm text-danger-700">{submitError}</p>}
       </div>
     </Modal>

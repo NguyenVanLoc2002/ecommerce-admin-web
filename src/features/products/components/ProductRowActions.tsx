@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, MoreHorizontal, Pencil, Layers, Trash2 } from 'lucide-react';
@@ -40,7 +41,7 @@ export function ProductRowActions({ product }: ProductRowActionsProps) {
       toast.success('Đã xóa sản phẩm.');
     } catch (err) {
       if (err instanceof AppError) {
-        toast.error(err.message);
+        toast.error(getAdminErrorMessage(err, 'Không xóa được sản phẩm.'));
       } else {
         toast.error('Không xóa được sản phẩm. Vui lòng thử lại.');
       }

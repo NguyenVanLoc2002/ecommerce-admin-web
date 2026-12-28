@@ -22,7 +22,7 @@ const PROVIDER_META = {
   paypal: {
     label: 'PayPal',
     description:
-      'Xem cấu hình xác thực, thanh toán, webhook và thời gian chờ của PayPal.',
+      'Xem cấu hình xác thực, thanh toán, thông báo tự động và thời gian chờ của PayPal.',
   },
 } as const;
 

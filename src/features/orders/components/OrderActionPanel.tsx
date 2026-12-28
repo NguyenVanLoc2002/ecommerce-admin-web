@@ -15,7 +15,7 @@ const ACTIONS = {
   confirm: { title: 'Xác nhận đơn hàng?', label: 'Xác nhận đơn', detail: 'Khách sẽ nhận thông báo xác nhận.', icon: CheckCircle2 },
   process: { title: 'Chuyển sang đang xử lý?', label: 'Bắt đầu xử lý', detail: 'Đơn được chuyển sang bước chuẩn bị.', icon: ArrowRight },
   deliver: { title: 'Ghi nhận đã giao?', label: 'Ghi nhận đã giao', detail: 'Chỉ xác nhận khi khách đã nhận hàng.', icon: PackageCheck },
-  complete: { title: 'Hoàn tất đơn hàng?', label: 'Hoàn tất đơn', detail: 'Backend sẽ ghi nhận hoàn tất và xử lý phần tồn đang giữ theo đơn. Đây không phải thao tác hoàn tiền.', icon: CheckCircle2 },
+  complete: { title: 'Hoàn tất đơn hàng?', label: 'Hoàn tất đơn', detail: 'hệ thống sẽ ghi nhận hoàn tất và xử lý phần tồn đang giữ theo đơn. Đây không phải thao tác hoàn tiền.', icon: CheckCircle2 },
 };
 
 const CANCEL_LABEL = { PENDING: 'Đang chờ kết quả hủy', UNKNOWN: 'Chưa xác định kết quả hủy', CONFIRMED: 'Đã xác nhận hủy', REJECTED: 'Không xác nhận hủy' };

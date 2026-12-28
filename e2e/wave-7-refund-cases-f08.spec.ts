@@ -384,7 +384,7 @@ async function openEmbedded(page: Page) {
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(
-    page.getByRole('heading', { name: 'Hoàn tiền ngoài đổi trả', exact: true }),
+    page.getByRole('heading', { name: 'Hoàn tiền ngoài quy trình đổi trả', exact: true }),
   ).toBeVisible();
 }
 async function openCreate(page: Page) {
@@ -404,7 +404,7 @@ async function fillCreate(dialog: ReturnType<Page['getByRole']>) {
 async function openCase(page: Page) {
   await page.goto('/refund-cases/' + caseId);
   await expect(
-    page.getByRole('heading', { name: 'Hoàn tiền ngoài đổi trả', exact: true }),
+    page.getByRole('heading', { name: 'Hoàn tiền ngoài quy trình đổi trả', exact: true }),
   ).toBeVisible();
 }
 

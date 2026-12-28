@@ -181,7 +181,7 @@ describe('Staff detail routes', () => {
   async function chooseInherit() {
     const select = await vi.waitFor(() => {
       const element = container.querySelector<HTMLSelectElement>(
-        'select[aria-label="Ghi đè quyền brand.read"]',
+        'select[aria-label="Thiết lập riêng cho quyền Xem thương hiệu"]',
       );
       expect(element).toBeEnabled();
       if (!element) throw new Error('Missing permission selector');
@@ -210,8 +210,8 @@ describe('Staff detail routes', () => {
       return Promise.resolve({ ...account, roles: ['STAFF'], status: 'ACTIVE' });
     });
     await render(`${detailUrl}?tab=permissions`, actorRole);
-    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
-    const control = container.querySelector('select[aria-label="Ghi đè quyền shipping.policy.read"]');
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem thương hiệu"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem chính sách vận chuyển"]');
     if (actorRole === 'SUPER_ADMIN') expect(control).toBeEnabled();
     else expect(control).toBeNull();
   });
@@ -237,8 +237,8 @@ describe('Staff detail routes', () => {
       return Promise.resolve({ ...account, roles: [targetRole], status: 'ACTIVE' });
     });
     await render(`${detailUrl}?tab=permissions`, actorRole);
-    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
-    const control = container.querySelector('select[aria-label="Ghi đè quyền shipment.exceptions.read"]');
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem thương hiệu"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem vận đơn cần xử lý"]');
     if (allowed) expect(control).toBeEnabled();
     else expect(control).toBeNull();
   });
@@ -266,9 +266,9 @@ describe('Staff detail routes', () => {
       return Promise.resolve({ ...account, roles: [targetRole], status: 'ACTIVE' });
     });
     await render(`${detailUrl}?tab=permissions`, actorRole);
-    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeEnabled());
-    const control = container.querySelector('select[aria-label="Ghi đè quyền payment.refund.cases.read"]');
-    const finance = container.querySelector('select[aria-label="Ghi đè quyền finance.read"]');
+    await vi.waitFor(() => expect(container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem thương hiệu"]')).toBeEnabled());
+    const control = container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem yêu cầu hoàn tiền ngoài quy trình đổi trả"]');
+    const finance = container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem báo cáo tài chính và chi tiết giao dịch"]');
     if (allowed) { expect(control).toBeEnabled(); expect(finance).toBeEnabled(); }
     else { expect(control).toBeNull(); expect(finance).toBeNull(); }
   });
@@ -345,14 +345,45 @@ describe('Staff detail routes', () => {
     expect(get.mock.calls.filter(([path]) => path === `${accountApi}/permissions`)).toHaveLength(2);
   });
 
+  it('finds the Vietnamese permission by name or original code and translates filter options', async () => {
+    const audited = { ...permissionView.permissions[0], code: 'audit.read' };
+    get.mockImplementation((path: string) => {
+      if (path === `${accountApi}/permissions`) {
+        return Promise.resolve({ ...permissionView, permissions: [...permissionView.permissions, audited] });
+      }
+      if (path === '/admin/permissions/me') return Promise.resolve({ ...permissionView, roles: ['ADMIN'] });
+      return Promise.resolve(account);
+    });
+    await render(`${detailUrl}?tab=permissions`);
+    const search = await vi.waitFor(() => {
+      const input = container.querySelector<HTMLInputElement>('input[aria-label="Tìm theo tên hoặc mã quyền"]');
+      if (!input) throw new Error('Missing permission search input');
+      return input;
+    });
+    const permissionRows = () => [...container.querySelectorAll('th[scope="row"]')];
+    expect(permissionRows()).toHaveLength(2);
+    expect(container.querySelector('select[aria-label="Nhóm quyền"]')).toHaveTextContent('Quản trị');
+    expect(container.querySelector('select[aria-label="Nguồn quyền"]')).toHaveTextContent('Ghi đè từ chối');
+    const valueProperty = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    for (const term of ['nhật ký', 'nhat ky', 'audit.read']) {
+      await actUi(() => {
+        valueProperty?.set?.call(search, term);
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(permissionRows()).toHaveLength(1);
+      expect(permissionRows()[0]).toHaveTextContent('Xem nhật ký thao tác');
+      expect(permissionRows()[0]).toHaveTextContent('audit.read');
+    }
+  });
+
   it('renders server decisions on your own account without role or override editing', async () => {
     simulatePermissionReads();
     await render(`${detailUrl}?tab=permissions`, 'SUPER_ADMIN');
     await actUi(() => useAuthStore.setState({ user: { id: account.id, roles: ['SUPER_ADMIN'] } }));
     await vi.waitFor(() => expect(container).toHaveTextContent('Ghi đè từ chối'));
-    expect(container).toHaveTextContent('Vai trò cấp quyền: Admin, Staff');
+    expect(container).toHaveTextContent('Vai trò cấp quyền: Quản trị viên, Nhân viên');
     expect(container).not.toHaveTextContent('Sửa vai trò');
-    expect(container.querySelector('select[aria-label="Ghi đè quyền brand.read"]')).toBeNull();
+    expect(container.querySelector('select[aria-label="Thiết lập riêng cho quyền Xem thương hiệu"]')).toBeNull();
   });
 
   it.each(['ADMIN', 'SUPER_ADMIN'] as const)(
@@ -367,10 +398,10 @@ describe('Staff detail routes', () => {
         expect(detail).toHaveTextContent(label);
       }
       expect([...container.querySelectorAll('dl ul li')].map((role) => role.textContent)).toEqual([
-        'Super Admin',
-        'Admin',
-        'Staff',
-        'Customer',
+        'Quản trị viên cấp cao',
+        'Quản trị viên',
+        'Nhân viên',
+        'Khách hàng',
       ]);
       expect(document.querySelector('[role="dialog"]')).toBeNull();
       expect(container.querySelector('a[href="/users"]')).toBeInTheDocument();
@@ -502,7 +533,7 @@ describe('Staff detail routes', () => {
     await enterReason('Approved account change');
     await actUi(() => dialogButton('Mở khóa tài khoản').click());
     const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).toHaveTextContent('Cannot remove the last active SUPER_ADMIN');
+    expect(dialog).toHaveTextContent('Phải có ít nhất một quản trị viên cấp cao đang hoạt động.');
     expect(dialog?.querySelector('textarea')).toHaveValue('Approved account change');
   });
 
@@ -568,7 +599,7 @@ describe('Staff detail routes', () => {
     await actUi(() => button('Lưu thay đổi').click());
     await vi.waitFor(() =>
       expect(document.querySelector('[role="dialog"]')).toHaveTextContent(
-        'This phone is already in use.',
+        'Số điện thoại đã được sử dụng.',
       ),
     );
     expect(patch).toHaveBeenCalledExactlyOnceWith(accountApi, { phoneNumber: '0987654321' });

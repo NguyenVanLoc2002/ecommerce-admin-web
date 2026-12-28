@@ -86,7 +86,7 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, snapshots,
       attempt.current = { fingerprint, key: crypto.randomUUID() };
     }
     void review({ action: 'reserve', selection, key: attempt.current.key },
-      'Yêu cầu giữ hàng đổi?', `Số lượng: ${quantity}. Backend sẽ kiểm tra điều kiện và giữ tồn nếu đủ điều kiện.`);
+      'Yêu cầu giữ hàng đổi?', `Số lượng: ${quantity}. hệ thống sẽ kiểm tra điều kiện và giữ hàng nếu đủ điều kiện.`);
   }
 
   async function review(operation: Parameters<typeof submitReturnExchange>[1], title: string, description: string) {
@@ -124,7 +124,7 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, snapshots,
               {canWrite && request.status === 'INSPECTED' && exchange.status === 'RESERVED' && (
                 <Button disabled={mutation.isPending || checking} onClick={() =>
                   void review({ action: 'replacement', exchangeId: exchange.id }, 'Tạo đơn thay thế?',
-                    'Kiểm tra lượt giữ trước khi tạo đơn. Backend sẽ ghi nhận kết quả thực tế.')}>Tạo đơn thay thế</Button>
+                    'Kiểm tra lượt giữ trước khi tạo đơn. hệ thống sẽ ghi nhận kết quả thực tế.')}>Tạo đơn thay thế</Button>
               )}
               {canWrite && exchange.status !== 'CANCELLED' && exchange.status !== 'REPLACEMENT_CREATED' && (
                 <Button variant="secondary" disabled={mutation.isPending || checking} onClick={() => void review(
@@ -150,10 +150,10 @@ export function ReturnExchangePanel({ detail, canWrite, canReadOrder, snapshots,
                 })}
               </select>
             </label>
-            <label className="block">ID biến thể thay thế
+            <label className="block">Mã biến thể thay thế
               <input className="block w-full rounded border p-1" name="variantId" pattern={uuidPattern} required />
             </label>
-            <label className="block">ID kho
+            <label className="block">Mã kho
               <input className="block w-full rounded border p-1" name="warehouseId" pattern={uuidPattern} required />
             </label>
             <label className="block">Số lượng (tối đa {selected.quantity})

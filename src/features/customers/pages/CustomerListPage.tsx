@@ -60,7 +60,7 @@ function CustomerListContent({ canWrite, recheckWrite }: CustomerAccess) {
 
   const { data, isLoading, isError, error, isFetching, refetch } = useCustomers(queryParams);
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
-    resource: 'Customer',
+    resource: 'Khách hàng',
     queryKey: queryKeys.customers.list(queryParams),
     displayedPage: data,
     isError,

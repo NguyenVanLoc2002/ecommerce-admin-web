@@ -37,7 +37,7 @@ export function CategoryListPage() {
   const { data, isLoading, isError, refetch } = useCategories(queryParams);
   const updateCategory = useUpdateCategory();
   const { listHeading, onSaved, onListRefreshed } = useListWriteFeedback({
-    resource: 'Danh mục',
+    resource: 'Danh mục sản phẩm',
     queryKey: queryKeys.categories.list(queryParams),
     displayedPage: data,
     isError,
@@ -59,7 +59,7 @@ export function CategoryListPage() {
     <AdminLayout>
       <div className="min-w-0 space-y-5">
         <div ref={listHeading} tabIndex={-1} aria-label="Danh sách danh mục">
-          <PageHeader title="Danh mục" description="Quản lý cây danh mục sản phẩm." />
+          <PageHeader title="Danh mục sản phẩm" description="Quản lý cây danh mục sản phẩm." />
         </div>
         {!access.isLoading && !access.canWrite && (
           <p role="status" className="text-sm text-muted">

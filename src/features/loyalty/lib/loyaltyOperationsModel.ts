@@ -18,7 +18,7 @@ const lifecycleHistoryLabels: Record<string, string> = {
   CREATE_CYCLE: 'Khởi tạo chu kỳ', REPLACE_CYCLE: 'Khởi tạo chu kỳ thay thế', REASSIGN: 'Đổi người phụ trách',
 };
 export const operationsHistoryLabel = (action: string) =>
-  lifecycleHistoryLabels[action] ?? opsActionLabels[action as OperationsAction] ?? action;
+  lifecycleHistoryLabels[action] ?? opsActionLabels[action as OperationsAction] ?? 'Thao tác chưa xác định';
 
 export function assignmentCoverage(known: number | null | undefined, unknown: number | null | undefined) {
   if (known == null || unknown == null || !Number.isSafeInteger(known) || !Number.isSafeInteger(unknown) || known < 0 || unknown < 0) return 'Không có dữ liệu độ phủ (NOT_AVAILABLE)';

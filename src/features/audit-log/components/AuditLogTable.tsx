@@ -74,7 +74,7 @@ function getEntityLabel(entityType: string): string {
     case 'PRODUCT':
       return 'Sản phẩm';
     case 'VOUCHER':
-      return 'Phiếu giảm giá';
+      return 'Mã giảm giá';
     case 'PAYMENT':
       return 'Thanh toán';
     default:
@@ -89,7 +89,7 @@ function getEntityActionLabel(entityType: string): string {
     case 'PRODUCT':
       return 'Xem sản phẩm';
     case 'VOUCHER':
-      return 'Xem phiếu';
+      return 'Xem mã giảm giá';
     case 'PAYMENT':
       return 'Xem thanh toán';
     default:

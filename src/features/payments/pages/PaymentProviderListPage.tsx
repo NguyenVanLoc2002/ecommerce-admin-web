@@ -1,3 +1,4 @@
+import { paymentEnvironmentLabel } from '../utils/paymentIntegrationForm';
 import { ChevronRight, CreditCard } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/constants/routes';
@@ -42,7 +43,7 @@ function buildMomoSummary(integration: MomoPaymentIntegration): PaymentProviderS
   return {
     providerCode: 'momo',
     providerName: 'MoMo',
-    environment: integration.environment?.trim() || 'Chưa thiết lập',
+    environment: paymentEnvironmentLabel(integration.environment),
     enabled: integration.enabled,
     secretsSaved: `${secretsSaved} / 3`,
     webhookReady: Boolean(integration.ipnUrl),
@@ -69,7 +70,7 @@ function buildPaypalSummary(integration: PaypalPaymentIntegration): PaymentProvi
   return {
     providerCode: 'paypal',
     providerName: 'PayPal',
-    environment: integration.environment?.trim() || 'Chưa thiết lập',
+    environment: paymentEnvironmentLabel(integration.environment),
     enabled: integration.enabled,
     secretsSaved: `${secretsSaved} / 2`,
     webhookReady: Boolean(integration.webhookId),
@@ -100,7 +101,7 @@ function SummaryTable({
               <th className="px-4 py-3">Môi trường</th>
               <th className="px-4 py-3">Trạng thái</th>
               <th className="px-4 py-3">Thông tin đã lưu</th>
-              <th className="px-4 py-3">Webhook / IPN</th>
+              <th className="px-4 py-3">Thông báo tự động (Webhook/IPN)</th>
               <th className="px-4 py-3">Cấu hình</th>
               <th className="px-4 py-3">Lần kiểm tra kết nối gần nhất</th>
               <th className="px-4 py-3 text-right">Thao tác</th>
@@ -178,7 +179,7 @@ export function PaymentProviderListPage() {
       <div className="space-y-4 sm:space-y-6 sm:p-6">
         <PageHeader
           title="Đối tác thanh toán"
-          description="Quản lý thông tin xác thực, cấu hình thanh toán, webhook và IPN của đối tác."
+          description="Quản lý thông tin xác thực, cấu hình thanh toán, thông báo thanh toán tự động của đối tác."
         />
 
         {providers.length > 0 && !hasError && !isLoading && (
@@ -200,7 +201,7 @@ export function PaymentProviderListPage() {
                 hint: 'Đã có thông tin xác thực và các trường phản hồi bắt buộc.',
               },
               {
-                label: 'Đã cấu hình webhook / IPN',
+                label: 'Đã thiết lập nhận thông báo',
                 value: String(webhookReadyProviders),
                 hint: 'Dựa trên cấu hình đã lưu, không phải kết quả kiểm tra kết nối.',
               },

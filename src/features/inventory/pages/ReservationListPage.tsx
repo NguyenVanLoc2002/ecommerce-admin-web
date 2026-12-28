@@ -46,31 +46,31 @@ export function ReservationListPage() {
     access?.warehouseIds.map((id) => ({ id, name: warehouseNames.get(id) ?? id })) ?? [];
   const errorCode = reservations.error instanceof AppError ? reservations.error.code : undefined;
   const errorMessage = denied
-    ? 'Bạn không có quyền xem giữ tồn tại kho đã chọn.'
+    ? 'Bạn không có quyền xem hàng giữ chỗ tại kho đã chọn.'
     : errorCode === 'BAD_REQUEST'
       ? 'Bộ lọc hoặc trang không hợp lệ. Kiểm tra ID và trạng thái hoặc đặt lại bộ lọc.'
       : reservations.error
-        ? 'Không thể tải dữ liệu giữ tồn. Vui lòng thử lại.'
+        ? 'Không thể tải dữ liệu hàng giữ chỗ. Vui lòng thử lại.'
         : undefined;
 
   return (
     <AdminLayout>
       <div className="space-y-6 p-6">
         <PageHeader
-          title="Giữ tồn"
+          title="Hàng giữ chỗ"
         />
 
         {checkingAccess ? (
-          <div role="status" aria-label="Đang kiểm tra quyền xem giữ tồn">
+          <div role="status" aria-label="Đang kiểm tra quyền xem hàng giữ chỗ">
             <SkeletonTable rows={8} />
           </div>
         ) : accessError ? (
           <ErrorCard
-            message="Không thể xác minh quyền xem giữ tồn."
+            message="Không thể xác minh quyền xem hàng giữ chỗ."
             onRetry={() => void recheckAccess()}
           />
         ) : !canRead ? (
-          <ErrorCard message="Bạn không có quyền xem giữ tồn." />
+          <ErrorCard message="Bạn không có quyền xem hàng giữ chỗ." />
         ) : (
           <ReservationTable
             data={reservations.data ?? undefined}

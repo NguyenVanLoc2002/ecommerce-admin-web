@@ -1,3 +1,4 @@
+import { getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -82,7 +83,7 @@ export function ShipmentEditModal({
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(field as Path<CreateShipmentFormValues>, { message });
+            setError(field as Path<CreateShipmentFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
