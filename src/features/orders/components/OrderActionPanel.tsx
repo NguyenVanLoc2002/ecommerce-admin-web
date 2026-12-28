@@ -9,6 +9,7 @@ import { useOrderAction } from '../hooks/useUpdateOrderStatus';
 import { useCancellationOperation } from '../hooks/useCancellationOperation';
 import type { CancellationOperation } from '../services/orderService';
 import type { Order, OrderAction } from '../types/order.types';
+import { canRequestOrderCancellation, nextOrderAction, type OrderWriteGrant } from '../utils/orderActions';
 import { CancelOrderModal } from './CancelOrderModal';
 
 const ACTIONS = {
@@ -20,31 +21,18 @@ const ACTIONS = {
 
 const CANCEL_LABEL = { PENDING: 'Đang chờ kết quả hủy', UNKNOWN: 'Chưa xác định kết quả hủy', CONFIRMED: 'Đã xác nhận hủy', REJECTED: 'Không xác nhận hủy' };
 type NoteMode = 'request' | 'reconcile-confirmed' | 'reconcile-active';
-type WriteGrant = 'order.write' | 'order.write.restricted';
-
-// Some Backend preconditions (a live stock hold and paidAt for a partial refund) are not part
-// of OrderResponse. UI must not invent them; the server authorizes and validates every resubmit.
-function nextAction(order: Order): Exclude<OrderAction, 'cancel'> | undefined {
-  const onlinePaid = order.paymentMethod !== 'ONLINE' || order.paymentStatus === 'PAID';
-  if (order.status === 'PENDING' && order.paymentMethod === 'COD') return 'confirm';
-  if (order.status === 'AWAITING_PAYMENT' && order.paymentMethod === 'ONLINE' && onlinePaid) return 'confirm';
-  if (order.status === 'CONFIRMED' && onlinePaid) return 'process';
-  if (order.status === 'SHIPPED' && onlinePaid) return 'deliver';
-  if (order.status === 'DELIVERED' && (onlinePaid || order.paymentStatus === 'PARTIALLY_REFUNDED')) return 'complete';
-  return undefined;
-}
-
 function blocksOrderProgress(operation: CancellationOperation | null | undefined) {
   return operation != null && operation.status !== 'REJECTED';
 }
 
-export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckGrant, relatedActions }: {
+export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckGrant, relatedActions, onBusyChange }: {
   order: Order;
   refetch: () => void;
   canWrite: boolean;
   canCancel: boolean;
-  recheckGrant: (grant: WriteGrant) => Promise<boolean>;
+  recheckGrant: (grant: OrderWriteGrant) => Promise<boolean>;
   relatedActions?: React.ReactNode;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const { confirm } = useConfirmDialog();
   const orderAction = useOrderAction(order.id);
@@ -56,9 +44,9 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
   const confirming = useRef(false);
   const operation = cancellation.data;
   const hasOngoingCancellation = operation?.status === 'PENDING' || operation?.status === 'UNKNOWN';
-  const action = canWrite && !blocksOrderProgress(operation) ? nextAction(order) : undefined;
+  const action = canWrite && !blocksOrderProgress(operation) ? nextOrderAction(order) : undefined;
   const mayRequestCancel = canCancel && cancellation.isSuccess && !operation &&
-    ['PENDING', 'AWAITING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'SHIPPED'].includes(order.status);
+    canRequestOrderCancellation(order.status);
   const mayReconcile = canCancel && operation?.status === 'UNKNOWN';
 
   function onFailure(error: unknown, fallback: string) {
@@ -73,10 +61,11 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
     }
   }
 
-  async function withGrant(kind: OrderAction | 'reconcile', grant: WriteGrant, run: () => Promise<void>, fallback: string) {
+  async function withGrant(kind: OrderAction | 'reconcile', grant: OrderWriteGrant, run: () => Promise<void>, fallback: string) {
     if (gate.current) return;
     gate.current = true;
     setPending(kind);
+    onBusyChange?.(true);
     setErrorMessage(undefined);
     try {
       if (!await recheckGrant(grant)) {
@@ -89,6 +78,7 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
     } finally {
       gate.current = false;
       setPending(null);
+      onBusyChange?.(false);
     }
   }
 
@@ -155,7 +145,8 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
         {mayRequestCancel && <Button size="sm" variant="secondary" onClick={() => { setErrorMessage(undefined); setNoteMode('request'); }}
           leftIcon={<XCircle className="size-4" aria-hidden />} disabled={disabled}>Yêu cầu hủy đơn</Button>}
         {relatedActions}
-        {!action && !mayRequestCancel && !relatedActions &&
+        {cancellation.isPending && <p role="status" className="text-sm text-gray-600">Đang kiểm tra yêu cầu hủy…</p>}
+        {cancellation.isSuccess && !action && !mayRequestCancel && !operation && !relatedActions &&
           <p className="text-sm text-gray-600">Không có thao tác khả dụng cho trạng thái và quyền hiện tại.</p>}
       </div>
       {operation && <div role="status" className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
