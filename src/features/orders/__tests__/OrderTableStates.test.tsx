@@ -70,7 +70,7 @@ describe('OrderTable density and accessibility', () => {
     expect(markup).toContain('Đang vận chuyển');
     expect(markup).toContain('98.765.437.100');
     expect(markup).toContain('dateTime="2026-12-18T08:29:00Z"');
-    expect(markup).toContain('aria-label="Chi tiết đơn LC-FIX-10479"');
+    expect(markup).toContain('aria-label="Thao tác đơn LC-FIX-10479"');
     expect(markup).toContain('href="/orders/order-fixture"');
   });
 
