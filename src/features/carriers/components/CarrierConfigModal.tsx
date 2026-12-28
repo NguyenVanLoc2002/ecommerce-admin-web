@@ -84,7 +84,7 @@ export function CarrierConfigModal({
     clearErrors();
 
     if (!canWrite || access.isFetching) return;
-    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa webhook' };
+    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa xác thực thông báo' };
     const fields = Object.keys(names) as Array<keyof typeof names>;
     for (const key of fields)
       if (modes[key] === 'replace' && !values[key]?.trim()) {
@@ -168,7 +168,7 @@ export function CarrierConfigModal({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <SecretState label="Khóa API" saved={carrier?.hasApiKey ?? false} />
               <SecretState label="Khóa bí mật" saved={carrier?.hasSecretKey ?? false} />
-              <SecretState label="Khóa webhook" saved={carrier?.hasWebhookSecret ?? false} />
+              <SecretState label="Khóa xác thực thông báo" saved={carrier?.hasWebhookSecret ?? false} />
             </div>
 
             <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
@@ -205,7 +205,7 @@ export function CarrierConfigModal({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <CredentialField
                 name="webhookSecret"
-                label="Khóa webhook"
+                label="Khóa xác thực thông báo"
                 mode={modes.webhookSecret ?? 'keep'}
                 change={(mode) => setModes((prev) => ({ ...prev, webhookSecret: mode }))}
                 canClear={false}
@@ -213,7 +213,7 @@ export function CarrierConfigModal({
               />
               <FormField
                 name="baseUrl"
-                label="URL gốc"
+                label="Địa chỉ máy chủ API"
                 placeholder="Ví dụ https://api.example.test"
                 disabled={isSubmitting}
               />

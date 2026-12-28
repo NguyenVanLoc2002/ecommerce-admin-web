@@ -123,7 +123,7 @@ function DataMessage({ status,onRetry }: {status:'loading'|'limit'|'error'|'stal
 }
 function ReportNote({summary}:{summary:Summary}) {
   return <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-    <span>Ảnh chụp báo cáo · {timeLabel(summary.asOf)} · Phạm vi toàn hệ thống</span>
+    <span>Dữ liệu báo cáo tại thời điểm đối chiếu · {timeLabel(summary.asOf)} · Phạm vi toàn hệ thống</span>
     <span>Theo thời điểm ghi nhận thu và hoàn · Giờ Việt Nam</span>
   </div>;
 }
@@ -226,7 +226,7 @@ export function FinanceOverview() {
         <DateControl label="Từ ngày" value={draft.fromDate} onChange={fromDate=>setDraft({...draft,fromDate})}/>
         <DateControl label="Đến ngày" value={draft.toDate} onChange={toDate=>setDraft({...draft,toDate})}/>
         <label className="finance-field"><span>Phương thức</span><select aria-label="Phương thức" value={draft.method}
-          onChange={e=>setDraft({...draft,method:e.target.value as Method})}><option value="ALL">Tất cả</option><option value="COD">COD</option><option value="ONLINE">Trực tuyến</option></select></label>
+          onChange={e=>setDraft({...draft,method:e.target.value as Method})}><option value="ALL">Tất cả</option><option value="COD">Thu tiền khi giao hàng (COD)</option><option value="ONLINE">Trực tuyến</option></select></label>
         <Button type="submit" disabled={!!issue} leftIcon={<Filter size={15} aria-hidden/>}>Áp dụng</Button>
         <span className="finance-zone text-xs text-muted">Giờ Việt Nam</span>
         {issue&&<p role="alert" className="finance-filter-error text-sm text-danger-700">{issue}</p>}
@@ -308,7 +308,7 @@ export function FinanceTransactions() {
   return <AdminLayout>
     <div className="finance-page" data-frame="FIN-102">
       <Link className={`inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 ${linkStyle}`} to={back}><ArrowLeft size={16} aria-hidden/>Về tổng quan tài chính</Link>
-      <PageHeader title={metricCopy[metric][0]} description="Giao dịch theo chỉ số và kỳ đã chọn."/>
+      <PageHeader title={metricCopy[metric][0]} description="Chi tiết giao dịch của chỉ số và kỳ đã chọn."/>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-xs text-muted">
         <span className="flex items-center gap-1.5"><CalendarDays size={15} aria-hidden/>{day?dateLabel(day):dateLabel(filter.fromDate)+' – '+dateLabel(filter.toDate)}</span>
         <span>{methodCopy[group??filter.method]}</span><span>Phạm vi toàn hệ thống</span><span>Giờ Việt Nam</span>

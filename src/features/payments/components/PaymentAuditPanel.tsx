@@ -44,8 +44,8 @@ export function PaymentAuditPanel({ paymentId, actorKey }: { paymentId: string; 
 
   return (
     <section className="min-w-0 space-y-3 rounded-lg border border-line bg-surface p-4" aria-labelledby={`${id}-title`} data-frame="REF-100">
-      <h2 id={`${id}-title`} className="font-semibold text-gray-900">Tra cứu hoàn tiền và webhook</h2>
-      <p className="text-sm text-gray-600">Dữ liệu chỉ đọc. Webhook đã xử lý không tự xác nhận đã hoàn tiền.</p>
+      <h2 id={`${id}-title`} className="font-semibold text-gray-900">Tra cứu hoàn tiền và thông báo từ đối tác</h2>
+      <p className="text-sm text-gray-600">Chỉ xem dữ liệu. Đã xử lý thông báo và đã hoàn tiền là hai trạng thái riêng.</p>
       <Button type="button" size="sm" variant="secondary" aria-controls={`${id}-refunds`} aria-expanded={showRefunds} onClick={() => setShowRefunds((open) => !open)}>Lịch sử hoàn tiền</Button>
       <div id={`${id}-refunds`} hidden={!showRefunds}>
         {showRefunds && (refunds.isError ? <QueryFailure error={refunds.error} retry={() => void refunds.refetch()} />
@@ -60,12 +60,12 @@ export function PaymentAuditPanel({ paymentId, actorKey }: { paymentId: string; 
                 </li>)}
               </ul>)}
       </div>
-      <Button type="button" size="sm" variant="secondary" aria-controls={`${id}-webhooks`} aria-expanded={showWebhooks} onClick={() => setShowWebhooks((open) => !open)}>Lịch sử webhook</Button>
+      <Button type="button" size="sm" variant="secondary" aria-controls={`${id}-webhooks`} aria-expanded={showWebhooks} onClick={() => setShowWebhooks((open) => !open)}>Lịch sử thông báo tự động</Button>
       <div id={`${id}-webhooks`} hidden={!showWebhooks}>
         {showWebhooks && (webhooks.isError ? <QueryFailure error={webhooks.error} retry={() => void webhooks.refetch()} />
-          : webhooks.isFetching ? <p role="status" className="text-sm">Đang tải webhook…</p>
-            : !webhooks.data?.length ? <p className="text-sm text-gray-600">Chưa có webhook cho khoản thanh toán này.</p>
-              : <ul className="max-h-64 space-y-2 overflow-y-auto" tabIndex={0} aria-label="Các webhook">
+          : webhooks.isFetching ? <p role="status" className="text-sm">Đang tải thông báo từ đối tác…</p>
+            : !webhooks.data?.length ? <p className="text-sm text-gray-600">Chưa nhận được thông báo từ đối tác cho khoản thanh toán này.</p>
+              : <ul className="max-h-64 space-y-2 overflow-y-auto" tabIndex={0} aria-label="Thông báo từ đối tác">
                 {webhooks.data.map((item) => <li key={item.id} className="break-words rounded border border-line p-2 text-sm">
                   <p className="font-medium">{item.provider || 'Nhà cung cấp không xác định'} · {label(webhookLabels, item.status)}</p>
                   <p>{item.signatureValid === true ? 'Chữ ký hợp lệ' : item.signatureValid === false ? 'Chữ ký không hợp lệ' : 'Chưa xác minh chữ ký'}</p>

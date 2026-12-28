@@ -145,7 +145,7 @@ export function ReturnOperations({ detail, canWrite, canReadOrder, canReadPaymen
                 <label className="text-sm">Mã vận đơn hoàn <input className="block w-full rounded border px-2" name="trackingNumber" maxLength={200} /></label>
               </div>
             )}
-            {isInspection && <label className="block text-sm">ID kho nhập lại <input className="block w-full rounded border px-2" name="warehouseId" /></label>}
+            {isInspection && <label className="block text-sm">Mã kho nhận lại hàng <input className="block w-full rounded border px-2" name="warehouseId" /></label>}
             <label className="block text-sm">Lý do <textarea className="block w-full rounded border p-2" name="note" maxLength={1000} required /></label>
             <Button type="submit" isLoading={mutation.isPending}>Xem lại {isInspection ? 'kết quả kiểm hàng' : 'biên nhận'}</Button>
           </fieldset>

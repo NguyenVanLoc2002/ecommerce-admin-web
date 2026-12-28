@@ -11,7 +11,7 @@ export function useReturnDecision(entry: OrderReturn) {
     mutationFn: (request: { action: ReturnDecision; reason: string; key: string; deliveredAt?: string }) =>
       decideOrderReturn(entry, request.action, request.reason, request.key, request.deliveredAt),
     onSuccess: (result) => {
-      toast.success(`Trạng thái đổi trả: ${returnStatusLabels[result.status] ?? result.status}.`);
+      toast.success(`Trạng thái đổi trả: ${returnStatusLabels[result.status] ?? 'Trạng thái chưa xác định'}.`);
     },
     onSettled: async () => {
       await Promise.all([

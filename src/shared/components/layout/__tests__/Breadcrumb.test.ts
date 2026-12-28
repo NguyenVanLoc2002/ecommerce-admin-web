@@ -7,7 +7,7 @@ describe('buildCrumbs', () => {
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
       'Trang quản trị',
-      'Danh mục hàng',
+      'Danh mục hàng hóa',
       'Sản phẩm',
       'Đang tải…',
     ]);
@@ -20,7 +20,7 @@ describe('buildCrumbs', () => {
 
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
       'Trang quản trị',
-      'Danh mục hàng',
+      'Danh mục hàng hóa',
       'Sản phẩm',
       'Routine Running Shorts 116',
     ]);
@@ -34,9 +34,9 @@ describe('buildCrumbs', () => {
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
       'Trang quản trị',
       'Tiếp thị',
-      'Voucher',
+      'Mã giảm giá',
       'SPRING20',
-      'Lịch sử sử dụng',
+      'Lịch sử sử dụng mã giảm giá',
     ]);
   });
 

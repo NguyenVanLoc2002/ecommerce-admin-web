@@ -17,7 +17,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 800], [1024, 768
     await page.setViewportSize({ width, height });
     const { requests } = await fixtureApi(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     await expect(page.getByText('LC-1001', { exact: true })).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await page.evaluate(() => document.fonts.check('600 14px "Be Vietnam Pro"', 'Tổng quan'))).toBe(true);
@@ -85,9 +85,9 @@ test('login preserves the deep URL, restores the session and signs out', async (
   const { requests } = await fixtureApi(page, 'SUPER_ADMIN', false);
   await page.goto('/brands?page=2');
   await expect(page).toHaveURL(/\/login\?redirect=%2Fbrands%3Fpage%3D2/);
-  await page.getByLabel('Email address').fill('review@example.test');
+  await page.getByLabel('Địa chỉ email').fill('review@example.test');
   await page.locator('input[name="password"]').fill('Synthetic-password123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(page).toHaveURL(/\/brands\?page=2/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
@@ -112,12 +112,12 @@ test('a failed login shows a localized form error that disappears after a succes
   }), { times: 1 });
 
   await page.goto('/brands');
-  await page.getByLabel('Email address').fill('review@example.test');
+  await page.getByLabel('Địa chỉ email').fill('review@example.test');
   await page.locator('input[name="password"]').fill('Synthetic-password123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
   const loginError = page.getByText('Không thể đăng nhập. Vui lòng thử lại.', { exact: true });
   await expect(loginError).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(page.getByRole('heading', { name: 'Thương hiệu', exact: true })).toBeVisible();
   await expect(loginError).toHaveCount(0);
   await expect(page.getByText('Service unavailable', { exact: true })).toHaveCount(0);

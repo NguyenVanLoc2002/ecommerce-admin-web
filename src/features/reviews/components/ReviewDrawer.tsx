@@ -156,7 +156,7 @@ export function ReviewDrawer({
               <>
                 {canModerate && (
                   <p className="hidden text-xs text-gray-600 md:block">
-                    Khi khung chi tiết có focus: <kbd>A</kbd> để duyệt, <kbd>R</kbd> để từ chối.
+                    Khi khung chi tiết đang được chọn, nhấn <kbd>A</kbd> để duyệt hoặc <kbd>R</kbd> để từ chối.
                   </p>
                 )}
                 <ReviewDetail review={review} />

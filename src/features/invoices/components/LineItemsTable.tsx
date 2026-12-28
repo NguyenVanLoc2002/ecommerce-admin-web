@@ -30,7 +30,7 @@ export function LineItemsTable({ items }: LineItemsTableProps) {
                 <th className="px-4 py-2.5 text-right text-xs font-medium text-gray-500">
                   Giá áp dụng
                 </th>
-                <th className="px-4 py-2.5 text-right text-xs font-medium text-gray-500">SL</th>
+                <th className="px-4 py-2.5 text-right text-xs font-medium text-gray-500">Số lượng</th>
                 <th className="px-4 py-2.5 text-right text-xs font-medium text-gray-500">Thành tiền</th>
               </tr>
             </thead>

@@ -16,6 +16,12 @@ import {
   type StaffPermissions,
 } from '../types/staffPermission.types';
 import type { AdminUser } from '../types/user.types';
+import {
+  normalizePermissionSearch,
+  staffPermissionCopy,
+  staffPermissionSourceLabel,
+} from '../staffPermissionLabels';
+import { StaffPermissionName } from './StaffPermissionName';
 import { UserRoleBadge } from './UserBadges';
 import { PermissionResult, PermissionSource } from './StaffPermissionDecision';
 import { StaffPermissionChangeDialog, type PermissionChange } from './StaffPermissionChangeDialog';
@@ -32,7 +38,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
     refetchInterval: 15000,
   });
   const tokenRole = useAuthStore((state) => state.role);
-  const [filters, setFilters] = useState({ code: '', group: '', source: '', access: '' });
+  const [filters, setFilters] = useState({ search: '', group: '', source: '', access: '' });
   const [onlyOverrides, setOnlyOverrides] = useState(false);
   const [change, setChange] = useState<{ draft: PermissionChange; snapshot: StaffPermissions }>();
   const current = permissions.data;
@@ -80,14 +86,34 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
   }
 
   const decisions = permissions.data.permissions;
-  const rows = decisions.filter(
-    (row) =>
-      (!onlyOverrides || row.override != null) &&
-      row.code.toLowerCase().includes(filters.code.trim().toLowerCase()) &&
-      (!filters.group || row.code.split('.')[0] === filters.group) &&
-      (!filters.source || row.source === filters.source) &&
-      (!filters.access || String(row.allowed) === filters.access),
+  const search = normalizePermissionSearch(filters.search);
+  const entries = decisions.map((decision) => ({
+    decision,
+    copy: staffPermissionCopy(decision.code),
+  }));
+  const rows = entries.filter(
+    ({ decision, copy }) =>
+      (!onlyOverrides || decision.override != null) &&
+      (!search || normalizePermissionSearch(decision.code).includes(search) ||
+        normalizePermissionSearch(copy.label).includes(search)) &&
+      (!filters.group || copy.group === filters.group) &&
+      (!filters.source || decision.source === filters.source) &&
+      (!filters.access || String(decision.allowed) === filters.access),
   );
+  const groupOptions = [...new Set(entries.map(({ copy }) => copy.group))]
+    .sort((a, b) => a.localeCompare(b, 'vi'))
+    .map((group) => ({ value: group, label: group }));
+  const sourceOptions = [...new Set(decisions.map(({ source }) => source))]
+    .map((source) => ({ value: source, label: staffPermissionSourceLabel(source) }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+  const filterOptions = [
+    { key: 'group', label: 'Nhóm quyền', options: groupOptions },
+    { key: 'source', label: 'Nguồn quyền', options: sourceOptions },
+    { key: 'access', label: 'Quyền có hiệu lực', options: [
+      { value: 'true', label: 'Cho phép' },
+      { value: 'false', label: 'Từ chối' },
+    ] },
+  ] as const;
   const allowed = (permission: string) =>
     session.data?.permissions.some((item) => item.code === permission && item.allowed);
   const manage =
@@ -145,58 +171,43 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
       )}
       <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-900">Quyền toàn cục (GLOBAL)</h3>
-          <Checkbox label="Chỉ hiện ghi đè" checked={onlyOverrides} onChange={setOnlyOverrides} />
+          <h3 className="text-sm font-semibold text-gray-900">Quyền toàn hệ thống</h3>
+          <Checkbox label="Chỉ hiện quyền có thiết lập riêng" checked={onlyOverrides} onChange={setOnlyOverrides} />
         </div>
         <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
             className="min-w-0 rounded-lg border p-2"
-            aria-label="Mã quyền"
-            placeholder="Mã quyền"
-            value={filters.code}
-            onChange={(e) => setFilters({ ...filters, code: e.target.value })}
+            aria-label="Tìm theo tên hoặc mã quyền"
+            placeholder="Tìm theo tên hoặc mã quyền"
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
           />
-          {(['group', 'source', 'access'] as const).map((key) => {
-            const title = { group: 'Nhóm', source: 'Nguồn', access: 'Hiệu lực' }[key];
-            const options =
-              key === 'access'
-                ? ['true', 'false']
-                : [
-                    ...new Set(
-                      decisions.map((row) =>
-                        key === 'group' ? row.code.split('.')[0] : row.source,
-                      ),
-                    ),
-                  ].sort();
-            return (
-              <select
-                key={key}
-                className="min-w-0 rounded-lg border p-2"
-                aria-label={title}
-                value={filters[key]}
-                onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
-              >
-                <option value="">{title}</option>
-                {options.map((value) => (
-                  <option key={value} value={value}>
-                    {value === 'true' ? 'Cho phép' : value === 'false' ? 'Từ chối' : value}
-                  </option>
-                ))}
-              </select>
-            );
-          })}
+          {filterOptions.map(({ key, label, options }) => (
+            <select
+              key={key}
+              className="min-w-0 rounded-lg border p-2"
+              aria-label={label}
+              value={filters[key]}
+              onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
+            >
+              <option value="">{label}</option>
+              {options.map(({ value, label: optionLabel }) => (
+                <option key={value} value={value}>{optionLabel}</option>
+              ))}
+            </select>
+          ))}
         </div>
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-gray-600">
-            {onlyOverrides
-              ? 'Tài khoản này chưa có ghi đè quyền toàn cục.'
-              : 'Không có quyền GLOBAL phù hợp.'}
+            {onlyOverrides && !decisions.some(({ override }) => override != null)
+              ? 'Tài khoản này chưa có quyền toàn hệ thống được thiết lập riêng.'
+              : 'Không có quyền phù hợp với bộ lọc.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table
               className="w-full text-left text-sm text-gray-700"
-              aria-label="Quyền toàn cục (GLOBAL)"
+              aria-label="Quyền toàn hệ thống"
             >
               <thead className="bg-gray-50">
                 <tr>
@@ -204,27 +215,27 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                     Quyền
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Nguồn
+                    Nguồn quyền
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Ghi đè
+                    Thiết lập riêng cho tài khoản
                   </th>
                   <th scope="col" className="px-4 py-2.5 font-medium">
-                    Hiệu lực
+                    Quyền có hiệu lực
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {rows.map((row) => {
+                {rows.map(({ decision: row, copy }) => {
                   const mode = row.override ?? 'INHERIT';
                   const limited = row.source === 'ROLE_LIMIT' || row.source === 'OUTSIDE_SCOPE';
                   return (
                     <tr key={row.code}>
                       <th
                         scope="row"
-                        className="w-1/4 break-all px-4 py-3 text-xs font-semibold text-gray-900"
+                        className="w-2/5 min-w-44 px-4 py-3 align-top"
                       >
-                        {row.code}
+                        <StaffPermissionName code={row.code} showDescription />
                         {row.reviewRequired && (
                           <p className="mt-1 font-medium text-warning-700">Cần xem lại</p>
                         )}
@@ -235,7 +246,7 @@ export function StaffPermissionsTab({ user }: { user: AdminUser }) {
                       <td className="px-4 py-3">
                         {canEditCode(row.code) && (!limited || row.override) ? (
                           <Select
-                            aria-label={`Ghi đè quyền ${row.code}`}
+                            aria-label={`Thiết lập riêng cho quyền ${copy.description ? copy.label : row.code}`}
                             disabled={refreshing}
                             value={mode}
                             options={overrideModes.map((value) => ({

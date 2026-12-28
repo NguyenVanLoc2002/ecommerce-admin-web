@@ -20,15 +20,19 @@ export function formatMoney(amount: number | null | undefined, currency: 'VND' |
   return USD_FORMATTER.format(amount);
 }
 
+const COMPACT_DECIMAL = new Intl.NumberFormat(DISPLAY_LOCALE, {
+  maximumFractionDigits: 1,
+});
+
 export function formatMoneyCompact(amount: number): string {
   if (amount >= 1_000_000_000) {
-    return `${(amount / 1_000_000_000).toFixed(1)}B ₫`;
+    return `${COMPACT_DECIMAL.format(amount / 1_000_000_000)} tỷ ₫`;
   }
   if (amount >= 1_000_000) {
-    return `${(amount / 1_000_000).toFixed(1)}M ₫`;
+    return `${COMPACT_DECIMAL.format(amount / 1_000_000)} triệu ₫`;
   }
   if (amount >= 1_000) {
-    return `${(amount / 1_000).toFixed(0)}K ₫`;
+    return `${Math.round(amount / 1_000).toLocaleString(DISPLAY_LOCALE)} nghìn ₫`;
   }
   return formatMoney(amount);
 }

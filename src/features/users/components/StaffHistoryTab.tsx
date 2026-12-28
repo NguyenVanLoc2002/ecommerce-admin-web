@@ -6,6 +6,7 @@ import { Pagination } from '@/shared/components/table/Pagination';
 import { AppError } from '@/shared/types/api.types';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
+import { StaffPermissionName } from './StaffPermissionName';
 
 function toRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -87,7 +88,7 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
                   <td>{entry.actor || '—'}</td>
                   <td className="space-y-2">
                     {typeof record?.code === 'string' && (
-                      <p className="break-all font-medium">{record.code}</p>
+                      <StaffPermissionName code={record.code} />
                     )}
                     {typeof scope?.type === 'string' && (
                       <p className="break-words text-xs text-gray-500">
@@ -99,7 +100,14 @@ export function StaffHistoryTab({ userId }: { userId: string }) {
                       <p className="whitespace-pre-wrap break-words">Lý do — {record.reason}</p>
                     )}
                     {revokedCodes.length > 0 && (
-                      <p className="break-words">Ghi đè đã thu hồi: {revokedCodes.join(', ')}</p>
+                      <div>
+                        <p>Thiết lập riêng đã thu hồi</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-4">
+                          {revokedCodes.map((code) => (
+                            <li key={code}><StaffPermissionName code={code} /></li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                     <AuditLogChangesCell details={details} />
                   </td>

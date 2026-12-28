@@ -54,7 +54,7 @@ export const dashboardNavItem: SidebarNavItem = {
 export const sidebarNavGroups: SidebarNavGroup[] = [
   {
     id: 'catalog',
-    label: 'Danh mục hàng',
+    label: 'Danh mục hàng hóa',
     items: [
       {
         label: 'Sản phẩm',
@@ -82,7 +82,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         adminOnly: true,
       },
       {
-        label: 'Danh mục',
+        label: 'Danh mục sản phẩm',
         to: routes.categories.list,
         icon: Tag,
         matchPrefixes: [routes.categories.list],
@@ -120,7 +120,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         matchPrefixes: [routes.finance.summary],
       },
       {
-        label: 'Hoàn ngoài đổi trả',
+        label: 'Hoàn tiền ngoài quy trình đổi trả',
         to: routes.refundCases.list,
         icon: CreditCard,
         refundCaseRead: true,
@@ -133,7 +133,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         matchPrefixes: [routes.shipments.list],
       },
       {
-        label: 'Ngoại lệ vận đơn',
+        label: 'Vận đơn cần xử lý',
         to: routes.shippingExceptions.list,
         icon: AlertTriangle,
         exceptionRead: true,
@@ -158,7 +158,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         matchPrefixes: [routes.inventory.stock],
       },
       {
-        label: 'Giữ tồn',
+        label: 'Hàng giữ chỗ',
         to: routes.inventory.reservations,
         icon: ClipboardList,
         requiresReservationAccess: true,
@@ -184,7 +184,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
         matchPrefixes: [routes.promotions.list],
       },
       {
-        label: 'Voucher',
+        label: 'Mã giảm giá',
         to: routes.vouchers.list,
         icon: Ticket,
         marketingRead: 'voucher',
@@ -210,7 +210,7 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
       },
       ...(isLoyaltyPilotEnabled() ? [
         { label: 'Lượt đổi quà', to: routes.loyalty.redemptions, icon: Gift, matchPrefixes: [routes.loyalty.redemptions, routes.loyalty.reports] },
-        { label: 'Chương trình Loyalty', to: routes.loyalty.programs, icon: Gift, adminOnly: true },
+        { label: 'Chương trình tích điểm', to: routes.loyalty.programs, icon: Gift, adminOnly: true },
         { label: 'Quà đổi điểm', to: routes.loyalty.rewards, icon: Gift, adminOnly: true, matchPrefixes: [routes.loyalty.rewards] },
       ] : []),
     ],
@@ -220,13 +220,13 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
     label: 'Tích hợp',
     items: [
       {
-        label: 'Tuyến dự kiến giao hàng',
+        label: 'Quy tắc dự kiến thời gian giao hàng',
         to: routes.deliveryRules,
         icon: PackageCheck,
         adminOnly: true,
       },
       {
-        label: 'Lịch vận hành',
+        label: 'Lịch xử lý và giao hàng',
         to: routes.shippingCalendars,
         icon: PackageCheck,
         adminOnly: true,
@@ -286,12 +286,12 @@ export const sidebarNavGroups: SidebarNavGroup[] = [
 ];
 
 export const breadcrumbGroupLabels: Record<string, string> = {
-  products: 'Danh mục hàng',
-  'product-attributes': 'Danh mục hàng',
-  'product-badges': 'Danh mục hàng',
-  'size-guides': 'Danh mục hàng',
-  categories: 'Danh mục hàng',
-  brands: 'Danh mục hàng',
+  products: 'Danh mục hàng hóa',
+  'product-attributes': 'Danh mục hàng hóa',
+  'product-badges': 'Danh mục hàng hóa',
+  'size-guides': 'Danh mục hàng hóa',
+  categories: 'Danh mục hàng hóa',
+  brands: 'Danh mục hàng hóa',
   orders: 'Bán hàng',
   payments: 'Bán hàng',
   'refund-cases': 'Bán hàng',

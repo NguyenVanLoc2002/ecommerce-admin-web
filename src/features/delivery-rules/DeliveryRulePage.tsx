@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { carrierService } from '@/features/carriers/services/carrierService';
@@ -17,7 +18,7 @@ const errorText = (error: unknown) => {
   if (error instanceof AppError) {
     return error.code === 'FORBIDDEN'
       ? 'Tài khoản này chưa được phép truy cập cấu hình tuyến giao hàng.'
-      : error.message;
+      : getAdminErrorMessage(error, 'Không thể xử lý quy tắc giao hàng.');
   }
   return 'Không tải hoặc lưu được cấu hình tuyến giao hàng.';
 };
@@ -225,7 +226,7 @@ export function DeliveryRulePage() {
     <AdminLayout>
       <div className="space-y-5">
         <PageHeader
-          title="Tuyến dự kiến giao hàng"
+          title="Quy tắc dự kiến thời gian giao hàng"
           actions={
             list.isSuccess ? (
               <div className="flex flex-wrap gap-2">
@@ -314,7 +315,7 @@ export function DeliveryRulePage() {
                         Địa bàn / ngày làm việc
                       </th>
                       <th scope="col" className="px-4 py-3">
-                        Lịch vận hành
+                        Lịch xử lý và giao hàng
                       </th>
                       <th scope="col" className="px-4 py-3">
                         Hiệu lực
@@ -368,7 +369,7 @@ export function DeliveryRulePage() {
                         </td>
                         <td className="block min-w-0 [overflow-wrap:anywhere] lg:table-cell lg:max-w-44 lg:px-4 lg:py-3">
                           <span className="block text-xs text-gray-600 lg:hidden">
-                            Lịch vận hành
+                            Lịch xử lý và giao hàng
                           </span>
                           <span>
                             {calendars.data?.find((calendar) => calendar.id === rule.terms.calendarId)

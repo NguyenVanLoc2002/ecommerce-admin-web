@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useMemo } from 'react';
 import { useForm, FormProvider, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -213,12 +214,12 @@ export function VariantForm({
 
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(normalizeFieldPath(field) as Path<VariantFormValues>, { message });
+            setError(normalizeFieldPath(field) as Path<VariantFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getAdminErrorMessage(error, 'Không thể lưu biến thể.') });
         return;
       }
 
@@ -353,7 +354,7 @@ export function VariantForm({
                   <FormToggle
                     name="autoGenerateSku"
                     label="Tự tạo SKU"
-                    hint="SKU chính xác được Backend cấp khi lưu."
+                    hint="Hệ thống sẽ cấp SKU khi lưu."
                     disabled={isSubmitting}
                   />
                   <FormField

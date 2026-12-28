@@ -169,3 +169,50 @@ function assignSecret<
 function toNullableNumber(value: string): number | null {
   return value === '' ? null : Number(value);
 }
+
+const paymentEnvironmentLabels: Record<string, string> = {
+  sandbox: 'Thử nghiệm',
+  test: 'Thử nghiệm',
+  staging: 'Tiền phát hành',
+  production: 'Chính thức',
+  live: 'Chính thức',
+};
+
+export function paymentEnvironmentLabel(environment: string | null | undefined) {
+  const value = environment?.trim();
+  if (!value) return 'Chưa thiết lập';
+  const key = value.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(paymentEnvironmentLabels, key)
+    ? paymentEnvironmentLabels[key]
+    : value;
+}
+
+const paymentFieldLabels = new Map([
+  ['createUrl', 'Địa chỉ tạo giao dịch'],
+  ['redirectUrl', 'Địa chỉ chuyển hướng'],
+  ['ipnUrl', 'Địa chỉ nhận thông báo thanh toán'],
+  ['requestType', 'Loại yêu cầu'],
+  ['lang', 'Ngôn ngữ'],
+  ['baseUrl', 'Địa chỉ máy chủ API'],
+  ['returnUrl', 'Địa chỉ chuyển hướng khi thành công'],
+  ['cancelUrl', 'Địa chỉ chuyển hướng khi hủy'],
+  ['webhookId', 'Mã cấu hình thông báo'],
+  ['currency', 'Tiền tệ'],
+  ['brandName', 'Tên thương hiệu'],
+  ['locale', 'Ngôn ngữ và khu vực'],
+  ['userAction', 'Hành động của người mua'],
+  ['paymentMethodPreference', 'Tùy chọn phương thức thanh toán'],
+  ['shippingPreference', 'Tùy chọn giao hàng'],
+  ['conversionRateVndToUsd', 'Tỷ giá VND/USD'],
+  ['connectTimeoutMs', 'Thời gian chờ kết nối'],
+  ['readTimeoutMs', 'Thời gian chờ phản hồi'],
+  ['clearPartnerCode', 'Xóa mã đối tác'],
+  ['clearAccessKey', 'Xóa khóa truy cập'],
+  ['clearSecretKey', 'Xóa khóa bí mật'],
+  ['clearClientId', 'Xóa mã ứng dụng'],
+  ['clearClientSecret', 'Xóa khóa bí mật ứng dụng'],
+]);
+
+export function paymentFieldLabel(field: string) {
+  return paymentFieldLabels.get(field) ?? 'Trường cấu hình khác';
+}

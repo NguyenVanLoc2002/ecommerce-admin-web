@@ -309,10 +309,10 @@ function Queue({ keyPrefix }: { keyPrefix: string[] }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Ngoại lệ vận đơn"
+        title="Vận đơn cần xử lý"
         actions={
           <Link className={linkClass} to={routes.shippingExceptions.sla}>
-            Cấu hình SLA
+            Cấu hình thời hạn xử lý (SLA)
           </Link>
         }
       />
@@ -1048,9 +1048,9 @@ function Sla() {
       <Link to={routes.shippingExceptions.list} className={linkClass}>
         ← Về danh sách
       </Link>
-      <PageHeader title="Cấu hình SLA" />
+      <PageHeader title="Cấu hình thời hạn xử lý (SLA)" />
       <p className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-        Chính sách SLA chưa được cấu hình. Không có thời hạn, mức ưu tiên hoặc quy tắc mặc định.
+        Chưa thiết lập thời hạn xử lý. Không có thời hạn, mức ưu tiên hoặc quy tắc mặc định.
       </p>
       <section className={panel}>
         <h2 className={head}>Phạm vi quy tắc và lịch sử</h2>

@@ -176,8 +176,8 @@ function RefundCasesList({
     <section className={panel} aria-label="Danh sách yêu cầu hoàn">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Yêu cầu hoàn ngoài đổi trả</h2>
-          <p className="text-sm text-muted">Chỉ hiển thị dữ liệu từ Backend.</p>
+          <h2 className="font-semibold">Yêu cầu hoàn tiền ngoài quy trình đổi trả</h2>
+          <p className="text-sm text-muted">Chỉ hiển thị dữ liệu từ hệ thống.</p>
         </div>
         <label className="text-sm font-medium space-y-1 min-w-0 w-full sm:w-56">
           Trạng thái
@@ -465,7 +465,7 @@ function RefundFlow({
       if (result.result === 'success') {
         setMessage({
           type: 'success',
-          text: 'Đã nhận biên nhận từ Backend. Đang đọc lại trạng thái hiện tại.',
+          text: 'Đã nhận biên nhận từ hệ thống. Đang đọc lại trạng thái hiện tại.',
         });
         setDialog(undefined);
         onSelect?.(result.receipt.id);
@@ -517,7 +517,7 @@ function RefundFlow({
             id="refund-flow-heading"
             className="font-semibold focus-visible:outline-none"
           >
-            Hoàn tiền ngoài đổi trả
+            Hoàn tiền ngoài quy trình đổi trả
           </h2>
           <p className="text-sm text-muted">
             Quy trình ghi nhận thủ công · không gọi nhà cung cấp.
@@ -595,7 +595,7 @@ function RefundFlow({
         </p>
       )}
       <nav
-        aria-label="Bước hoàn ngoài đổi trả"
+        aria-label="Bước hoàn tiền ngoài quy trình đổi trả"
         className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 xl:grid-cols-5"
       >
         {steps.map((label, index) => (
@@ -660,7 +660,7 @@ function RefundFlow({
                   refundMoney(knownEligibility.heldAmount, knownEligibility.currency),
                 ],
                 [
-                  'Tối đa còn hoàn (Backend)',
+                  'Tối đa còn hoàn (hệ thống)',
                   refundMoney(knownEligibility.remainingAmount, knownEligibility.currency),
                 ],
                 ['Tiền tệ đối soát gốc', knownEligibility.settlementCurrency || 'Chưa có dữ liệu'],
@@ -737,11 +737,11 @@ function RefundFlow({
                   ...(step === 5
                     ? ([
                         [
-                          'Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)',
+                          'Thời điểm hệ thống ghi nhận bằng chứng thu tiền',
                           evidenceTime(record.collectionObservedAt),
                         ],
                         [
-                          'Thời điểm phê duyệt do Backend ghi nhận',
+                          'Thời điểm phê duyệt do hệ thống ghi nhận',
                           evidenceTime(record.approvedAt),
                         ],
                       ] as [string, React.ReactNode][])
@@ -757,7 +757,7 @@ function RefundFlow({
               {step === 3 && (
                 <p className="text-sm text-muted">
                   Người đề nghị không được tự duyệt. Có thể là người thực thi nếu được cấp quyền
-                  riêng. Hành động hợp lệ do Backend cung cấp.
+                  riêng. Hành động hợp lệ do hệ thống cung cấp.
                 </p>
               )}
               {step === 4 && (
@@ -841,11 +841,11 @@ function RefundFlow({
                             <KeyValues
                               rows={[
                                 [
-                                  'Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)',
+                                  'Thời điểm hệ thống ghi nhận bằng chứng thu tiền',
                                   evidenceTime(h.collectionObservedAt),
                                 ],
                                 [
-                                  'Thời điểm phê duyệt do Backend ghi nhận',
+                                  'Thời điểm phê duyệt do hệ thống ghi nhận',
                                   evidenceTime(h.approvedAt),
                                 ],
                                 ['Nguồn chứng từ', evidenceSourceLabel(h.evidenceSource)],
@@ -925,7 +925,7 @@ export function RefundCasesPanel({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? 'Ẩn hoàn ngoài đổi trả' : 'Xem hoàn ngoài đổi trả'}
+        {open ? 'Ẩn hoàn tiền ngoài quy trình đổi trả' : 'Xem hoàn tiền ngoài quy trình đổi trả'}
       </Button>
       {open && (
         <>
@@ -966,14 +966,14 @@ export function RefundCasesPage() {
   });
   useBreadcrumbLabel(
     id ? routes.refundCases.detail(id) : routes.refundCases.list,
-    id ? detail.data?.refundCode || 'Chi tiết yêu cầu hoàn' : 'Hoàn ngoài đổi trả',
+    id ? detail.data?.refundCode || 'Chi tiết yêu cầu hoàn' : 'Hoàn tiền ngoài quy trình đổi trả',
   );
   return (
     <AdminLayout>
       <div className="min-w-0 space-y-4 px-4 py-5 sm:px-6">
         <PageHeader
           title={
-            id ? detail.data?.refundCode || 'Chi tiết yêu cầu hoàn' : 'Hoàn tiền ngoài đổi trả'
+            id ? detail.data?.refundCode || 'Chi tiết yêu cầu hoàn' : 'Hoàn tiền ngoài quy trình đổi trả'
           }
           description="Các yêu cầu hoàn có thẩm quyền, chứng từ và lịch sử đối soát."
         />
@@ -997,7 +997,7 @@ export function RefundCasesPage() {
                 if (
                   !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
                 ) {
-                  setLookupError('Nhập đúng ID thanh toán (UUID), không phải mã hiển thị.');
+                  setLookupError('Nhập đúng Mã thanh toán (UUID), không phải mã hiển thị.');
                   return;
                 }
                 setLookupError('');
@@ -1005,19 +1005,19 @@ export function RefundCasesPage() {
                 setLookupCase(undefined);
               }}
             >
-              <h2 className="font-semibold">Tra cứu giao dịch theo ID thanh toán</h2>
+              <h2 className="font-semibold">Tra cứu giao dịch theo Mã thanh toán</h2>
               <p className="text-sm text-muted">
-                Dùng ID từ bản ghi được phép truy cập. Backend xác định quyền và hạn mức.
+                Dùng mã từ bản ghi bạn được phép truy cập. Hệ thống kiểm tra quyền và hạn mức của khoản thanh toán.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <label className="min-w-0 flex-1 text-sm font-medium space-y-1">
-                  ID thanh toán
+                  Mã thanh toán
                   <Input
                     value={lookupId}
                     onChange={(e) => setLookupId(e.target.value)}
                     autoComplete="off"
                     required
-                    placeholder="UUID thanh toán"
+                    placeholder="UUMã thanh toán"
                   />
                 </label>
                 <Button type="submit" variant="secondary">

@@ -173,7 +173,7 @@ instance.interceptors.response.use(
       } catch (refreshError) {
         drainQueue(null, refreshError);
         clearClientAuthState();
-        toast.warning('Session expired. Please sign in again.');
+        toast.warning('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         redirectToLogin();
         return Promise.reject(refreshError);
       } finally {

@@ -8,7 +8,7 @@ export const CUSTOMER_GENDER_VALUES = ['MALE', 'FEMALE', 'OTHER'] as const;
 const optionalTrimmedString = (max: number) =>
   z
     .string()
-    .max(max, `Must be at most ${max} characters`)
+    .max(max, `Không được quá ${max} ký tự.`)
     .optional()
     .transform((value) => {
       const trimmed = value?.trim();
@@ -23,7 +23,7 @@ const optionalPhoneNumber = z
     return trimmed ? trimmed : undefined;
   })
   .refine((value) => !value || PHONE_REGEX.test(value), {
-    message: 'Phone number must be in 0xxxxxxxxx or +84xxxxxxxxx format.',
+    message: 'Số điện thoại phải có dạng 0xxxxxxxxx hoặc +84xxxxxxxxx.',
   });
 
 const optionalIsoDate = z
@@ -34,12 +34,12 @@ const optionalIsoDate = z
     return trimmed ? trimmed : undefined;
   })
   .refine((value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value), {
-    message: 'Birth date must be in YYYY-MM-DD format.',
+    message: 'Ngày sinh phải theo định dạng năm-tháng-ngày (YYYY-MM-DD).',
   });
 
 const optionalUrl = z
   .string()
-  .max(500, 'Avatar URL must be at most 500 characters.')
+  .max(500, 'Đường dẫn ảnh đại diện không được quá 500 ký tự.')
   .optional()
   .transform((value) => {
     if (value === undefined) {
@@ -52,8 +52,8 @@ export const updateCustomerSchema = z.object({
   firstName: z
     .string()
     .trim()
-    .min(1, 'First name is required.')
-    .max(100, 'First name must be at most 100 characters.'),
+    .min(1, 'Vui lòng nhập tên.')
+    .max(100, 'Tên không được quá 100 ký tự.'),
   lastName: optionalTrimmedString(100),
   phoneNumber: optionalPhoneNumber,
   gender: z.enum(CUSTOMER_GENDER_VALUES).optional(),
@@ -64,7 +64,7 @@ export const updateCustomerSchema = z.object({
 
 export const updateCustomerStatusSchema = z.object({
   status: z.enum(CUSTOMER_STATUS_VALUES, {
-    required_error: 'Status is required.',
+    required_error: 'Vui lòng chọn trạng thái.',
   }),
 });
 

@@ -64,7 +64,7 @@ export function ReturnCase({
       <header className="min-w-0 space-y-2 border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="min-w-0 text-base font-semibold text-ink">Hồ sơ đổi trả</h3>
-          <Badge variant={returnStatusVariant(request.status)} dot>{returnStatusLabels[request.status] ?? request.status}</Badge>
+          <Badge variant={returnStatusVariant(request.status)} dot>{returnStatusLabels[request.status] ?? 'Trạng thái chưa xác định'}</Badge>
         </div>
         <p className="text-xs text-muted [overflow-wrap:anywhere]">Mã hồ sơ: {request.id} · Gửi lúc {formatDateTime(request.createdAt)}</p>
         <div className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">

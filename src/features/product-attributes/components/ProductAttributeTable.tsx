@@ -190,10 +190,10 @@ export function ProductAttributeTable({
               icon={<ListFilter className="h-10 w-10" />}
               title={
                 filters.deletedState === SoftDeleteState.DELETED
-                  ? 'No deleted product attributes found'
+                  ? 'Chưa có thuộc tính sản phẩm đã xóa'
                   : filters.deletedState === SoftDeleteState.ACTIVE
-                    ? 'No active product attributes found'
-                    : 'No product attributes found'
+                    ? 'Không có thuộc tính sản phẩm đang hoạt động'
+                    : 'Không có thuộc tính sản phẩm'
               }
               message="Điều chỉnh từ khóa hoặc bộ lọc loại thuộc tính."
             />

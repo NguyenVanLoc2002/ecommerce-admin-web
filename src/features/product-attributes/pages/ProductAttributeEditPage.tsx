@@ -41,7 +41,7 @@ export function ProductAttributeEditPage() {
     if (isDirty) {
       const confirmed = await confirm({
         title: 'Hủy thay đổi chưa lưu?',
-        description: 'Your product attribute changes have not been saved.',
+        description: 'Thay đổi thuộc tính sản phẩm chưa được lưu.',
         confirmLabel: 'Hủy thay đổi',
         variant: 'destructive',
       });

@@ -158,7 +158,7 @@ export function BrandTable({
         className: 'text-right',
         cell: ({ row }) => (
           row.original.sortOrder == null ? (
-            <span className="text-sm text-gray-400">Not set</span>
+            <span className="text-sm text-gray-400">Chưa đặt</span>
           ) : (
             <span className="text-sm font-semibold tabular-nums text-gray-700">
               {row.original.sortOrder}
@@ -231,10 +231,10 @@ export function BrandTable({
             title="Không tìm thấy thương hiệu"
             message={
               filters.deletedState === SoftDeleteState.DELETED
-                ? 'Deleted brands will appear here.'
+                ? 'Thương hiệu đã xóa sẽ xuất hiện tại đây.'
                 : filters.deletedState === SoftDeleteState.ALL
-                  ? 'Adjust your filters or add a new brand.'
-                  : 'Add brands to associate them with your products.'
+                  ? 'Hãy thay đổi bộ lọc hoặc tạo thương hiệu mới.'
+                  : 'Thêm thương hiệu để gắn với sản phẩm.'
             }
             action={canWrite ? { label: 'Tạo thương hiệu', onClick: onCreateNew } : undefined}
           />

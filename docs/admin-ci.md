@@ -23,7 +23,7 @@ rm -r "$cache"
 
 npm run lint
 npm run typecheck
-VITE_APP_TITLE='Fashion Shop Admin' npm run build
+VITE_APP_TITLE='Quản trị LOCEN STUDIO' npm run build
 ```
 
 Lint giữ `--max-warnings 0`. Nếu lint lỗi, tiếp tục typecheck, build, test và image để mỗi gate có kết quả riêng. Khi cần cập nhật lockfile, review diff của `npm install --package-lock-only`, gồm cả các gói optional theo OS/CPU, rồi kiểm tra lại với `npm ci` từ clone sạch.

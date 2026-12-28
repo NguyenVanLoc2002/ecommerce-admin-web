@@ -5,16 +5,16 @@ const optionalNumber = (label: string, min: number) =>
   z.preprocess(
     (value) => (value === '' || value == null ? null : Number(value)),
     z
-      .number({ invalid_type_error: `${label} must be a number` })
-      .min(min, `${label} must be ${min} or greater`)
+      .number({ invalid_type_error: `${label} phải là số.` })
+      .min(min, `${label} phải từ ${min} trở lên.`)
       .nullable(),
   );
 
 export const variantSchema = z
   .object({
-    sku: z.string().trim().max(100, 'SKU must be 100 characters or less').default(''),
+    sku: z.string().trim().max(100, 'SKU không được quá 100 ký tự.').default(''),
     autoGenerateSku: z.boolean().default(true),
-    barcode: z.string().trim().max(100, 'Barcode must be 100 characters or less').default(''),
+    barcode: z.string().trim().max(100, 'Mã vạch không được quá 100 ký tự.').default(''),
     autoGenerateBarcode: z.boolean().default(false),
     variantName: z
       .string()
@@ -24,20 +24,20 @@ export const variantSchema = z
     basePrice: z.preprocess(
       (value) => (value === '' || value == null ? undefined : Number(value)),
       z
-        .number({ required_error: 'Base price is required', invalid_type_error: 'Base price is required' })
-        .min(0, 'Base price must be 0 or greater'),
+        .number({ required_error: 'Vui lòng nhập giá gốc.', invalid_type_error: 'Vui lòng nhập giá gốc.' })
+        .min(0, 'Giá gốc phải từ 0 trở lên.'),
     ),
-    salePrice: optionalNumber('Sale price', 0),
-    compareAtPrice: optionalNumber('Compare at price', 0),
+    salePrice: optionalNumber('Giá bán', 0),
+    compareAtPrice: optionalNumber('Giá so sánh', 0),
     weightGram: z.preprocess(
       (value) => (value === '' || value == null ? null : Number(value)),
       z
-        .number({ invalid_type_error: 'Weight must be a number' })
-        .positive('Weight must be greater than 0')
+        .number({ invalid_type_error: 'Khối lượng phải là số.' })
+        .positive('Khối lượng phải lớn hơn 0.')
         .nullable(),
     ),
     status: z.nativeEnum(VariantStatus, {
-      errorMap: () => ({ message: 'Status is required' }),
+      errorMap: () => ({ message: 'Vui lòng chọn trạng thái.' }),
     }),
     attributeValueIds: z.array(z.string()).default([]),
   })
@@ -45,7 +45,7 @@ export const variantSchema = z
     if (!data.autoGenerateSku && !data.sku.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'SKU is required when auto-generate is disabled',
+        message: 'Vui lòng nhập SKU khi tắt chế độ tự tạo.',
         path: ['sku'],
       });
     }
@@ -53,7 +53,7 @@ export const variantSchema = z
     if (!data.autoGenerateVariantName && !data.variantName.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Variant name is required when auto-generate is disabled',
+        message: 'Vui lòng nhập tên biến thể khi tắt chế độ tự tạo.',
         path: ['variantName'],
       });
     }
@@ -61,7 +61,7 @@ export const variantSchema = z
     if (data.salePrice != null && data.salePrice > data.basePrice) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Sale price must be less than or equal to base price',
+        message: 'Giá bán phải nhỏ hơn hoặc bằng giá gốc.',
         path: ['salePrice'],
       });
     }
@@ -69,7 +69,7 @@ export const variantSchema = z
     if (data.compareAtPrice != null && data.compareAtPrice < data.basePrice) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Compare at price must be greater than or equal to base price',
+        message: 'Giá so sánh phải lớn hơn hoặc bằng giá gốc.',
         path: ['compareAtPrice'],
       });
     }

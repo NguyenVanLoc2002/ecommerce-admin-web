@@ -16,7 +16,7 @@ export function SafeImage({ src, alt, className, iconClassName = 'h-5 w-5' }: Sa
 
   if (!src || failed) {
     return (
-      <div role="img" aria-label={alt ? `${alt} image unavailable` : 'Image unavailable'} className={cn('flex items-center justify-center bg-gray-100 text-gray-400', className)}>
+      <div role="img" aria-label={alt ? `${alt} image unavailable` : 'Không tải được ảnh'} className={cn('flex items-center justify-center bg-gray-100 text-gray-400', className)}>
         <ImageOff className={iconClassName} aria-hidden />
       </div>
     );

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -31,8 +32,8 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
   const handleDelete = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Delete category?',
-      description: `"${category.name}" will be marked as deleted and hidden from active lists.`,
+      title: 'Xóa danh mục?',
+      description: `"${category.name}" sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang dùng.`,
       confirmLabel: 'Xóa',
       variant: 'destructive',
     });
@@ -43,7 +44,7 @@ export function CategoryRowActions({ category, onEdit }: CategoryRowActionsProps
       toast.success('Đã xóa danh mục.');
     } catch (err) {
       if (err instanceof AppError) {
-        toast.error(err.message);
+        toast.error(getAdminErrorMessage(err, 'Không xóa được danh mục sản phẩm.'));
       } else {
         toast.error('Không xóa được danh mục. Vui lòng thử lại.');
       }

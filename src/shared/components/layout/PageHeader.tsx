@@ -1,3 +1,4 @@
+import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { cn } from '@/shared/utils/cn';
 
 interface PageHeaderProps {
@@ -8,6 +9,8 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
+  usePageTitle(title);
+
   return (
     <div
       className={cn(

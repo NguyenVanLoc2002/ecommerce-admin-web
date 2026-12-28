@@ -14,7 +14,7 @@ type Mode = 'request' | 'reconcile-confirmed' | 'reconcile-active';
 const CONFIG = {
   request: {
     title: 'Yêu cầu hủy đơn',
-    description: 'Backend kiểm tra điều kiện hủy. Nếu hãng vận chuyển chưa trả kết quả, đơn vẫn hoạt động cho đến khi đối soát. Đơn đã thu tiền không tự động hoàn tiền.',
+    description: 'hệ thống kiểm tra điều kiện hủy. Nếu hãng vận chuyển chưa trả kết quả, đơn vẫn hoạt động cho đến khi đối soát. Đơn đã thu tiền không tự động hoàn tiền.',
     label: 'Lý do hủy',
     confirm: 'Gửi yêu cầu hủy',
     cancel: 'Giữ đơn hàng',

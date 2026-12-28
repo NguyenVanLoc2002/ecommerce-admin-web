@@ -6,12 +6,12 @@ const attributeValueSchema = z.object({
   value: z
     .string()
     .trim()
-    .min(1, 'Value is required')
-    .max(100, 'Value must be 100 characters or fewer'),
+    .min(1, 'Vui lòng nhập giá trị.')
+    .max(100, 'Giá trị không được quá 100 ký tự.'),
   displayValue: z
     .string()
     .trim()
-    .max(100, 'Display value must be 100 characters or fewer')
+    .max(100, 'Giá trị hiển thị không được quá 100 ký tự.')
     .optional(),
 });
 
@@ -21,14 +21,14 @@ export const productAttributeSchema = z
       .string()
       .trim()
       .min(1, 'Vui lòng nhập tên')
-      .max(100, 'Name must be 100 characters or fewer'),
+      .max(100, 'Tên không được quá 100 ký tự.'),
     code: z
       .string()
       .trim()
-      .min(1, 'Code is required')
-      .max(50, 'Code must be 50 characters or fewer'),
+      .min(1, 'Vui lòng nhập mã thuộc tính.')
+      .max(50, 'Mã thuộc tính không được quá 50 ký tự.'),
     type: z.nativeEnum(ProductAttributeType, {
-      errorMap: () => ({ message: 'Type is required' }),
+      errorMap: () => ({ message: 'Vui lòng chọn loại thuộc tính.' }),
     }),
     values: z.array(attributeValueSchema).default([]),
   })
@@ -45,12 +45,12 @@ export const productAttributeSchema = z
       if (duplicateIndex !== undefined) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Duplicate values are not allowed',
+          message: 'Các giá trị không được trùng nhau.',
           path: ['values', index, 'value'],
         });
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Duplicate values are not allowed',
+          message: 'Các giá trị không được trùng nhau.',
           path: ['values', duplicateIndex, 'value'],
         });
         return;

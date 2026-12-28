@@ -86,7 +86,7 @@ Sau đó điền giá trị vào `.env.local` (xem [§4 Environment Variables](#
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api/v1
 VITE_SITE_URL=http://localhost:5174
-VITE_APP_TITLE=Fashion Shop Admin
+VITE_APP_TITLE=Quản trị LOCEN STUDIO
 ```
 
 ### File `.env.production` (production build)
@@ -94,7 +94,7 @@ VITE_APP_TITLE=Fashion Shop Admin
 ```env
 VITE_API_BASE_URL=https://api.fashionshop.com/api/v1
 VITE_SITE_URL=https://admin.fashionshop.com
-VITE_APP_TITLE=Fashion Shop Admin
+VITE_APP_TITLE=Quản trị LOCEN STUDIO
 ```
 
 ### File `.env.example` (checked into git)
@@ -102,7 +102,7 @@ VITE_APP_TITLE=Fashion Shop Admin
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api/v1
 VITE_SITE_URL=http://localhost:5174
-VITE_APP_TITLE=Fashion Shop Admin
+VITE_APP_TITLE=Quản trị LOCEN STUDIO
 ```
 
 > **Lưu ý**: Không commit `.env.local` hay `.env.production`. Chỉ commit `.env.example`.

@@ -244,7 +244,7 @@ export function CarrierTable({
       <TableToolbar
         searchValue={filters.keyword ?? ''}
         onSearchChange={(keyword) => onFiltersChange({ keyword: keyword || undefined })}
-        searchPlaceholder="Tìm tên, mã hoặc URL gốc"
+        searchPlaceholder="Tìm theo tên, mã hoặc địa chỉ máy chủ API"
         filters={
           <>
             <Select

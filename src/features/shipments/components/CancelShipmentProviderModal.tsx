@@ -43,7 +43,7 @@ export function CancelShipmentProviderModal({
       open={open}
       onClose={onClose}
       title="Yêu cầu hủy vận đơn phía hãng?"
-      description={`${shipmentCode} · Vận đơn chưa được hủy cho tới khi có xác nhận phù hợp từ Backend.`}
+      description={`${shipmentCode} · Vận đơn chưa được hủy cho tới khi có xác nhận phù hợp từ hệ thống.`}
       size="md"
       closeOnBackdropClick={false}
       closeDisabled={isSubmitting}

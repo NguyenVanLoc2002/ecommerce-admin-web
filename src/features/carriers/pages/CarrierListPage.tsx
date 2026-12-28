@@ -104,7 +104,7 @@ export function CarrierListPage() {
       <div className="space-y-6 p-6">
         <PageHeader
           title="Đối tác vận chuyển"
-          description="Quản lý thông tin xác thực, cấu hình, webhook và trạng thái kết nối."
+          description="Quản lý thông tin xác thực, cấu hình nhận thông báo và trạng thái kết nối."
         />
 
         <IntegrationSummaryCards
@@ -125,7 +125,7 @@ export function CarrierListPage() {
               hint: 'Lần kiểm tra kết nối gần nhất thành công. Báo giá cần cấu hình riêng.',
             },
             {
-              label: 'Webhook sẵn sàng',
+              label: 'Đã thiết lập nhận thông báo',
               value: String(webhookReadyCount),
               hint: 'Đã lưu khóa để xác minh thông báo từ đối tác.',
             },

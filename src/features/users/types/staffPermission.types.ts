@@ -3,7 +3,7 @@ import type { AssignableAdminUserRole } from './user.types';
 export type OverrideMode = 'INHERIT' | 'ALLOW' | 'DENY';
 
 export const overrideLabels: Record<OverrideMode, string> = {
-  INHERIT: 'Kế thừa',
+  INHERIT: 'Theo vai trò',
   ALLOW: 'Cho phép',
   DENY: 'Từ chối',
 };

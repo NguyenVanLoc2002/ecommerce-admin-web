@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { formatDate, formatDateTimeSeconds } from '@/shared/utils/formatDate';
 import { Modal } from '@/shared/components/ui/Modal';
 import { formatPercent, parsePercent, validPeriods } from './rateInput';
@@ -37,7 +38,7 @@ function msg(error: unknown, action: 'read' | 'write' = 'read') {
       ? 'Bạn không có quyền thực hiện thay đổi cấu hình thuế này.'
       : 'Bạn không có quyền xem dữ liệu thuế này.';
   }
-  if (error instanceof AppError) return error.message;
+  if (error instanceof AppError) return getAdminErrorMessage(error, 'Không thể xử lý yêu cầu về thuế. Vui lòng thử lại.');
   return action === 'write'
     ? 'Không thể lưu cấu hình thuế. Kiểm tra kết nối hoặc thử lại.'
     : 'Không thể tải dữ liệu thuế. Kiểm tra kết nối hoặc thử tải lại.';
@@ -572,7 +573,7 @@ function OrderEstimate() {
         }}
       >
         <label className="flex-1 space-y-1 text-sm">
-          ID đơn hàng
+          Mã đơn hàng
           <input
             className={inputClass}
             pattern={uuidPattern}

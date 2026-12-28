@@ -233,7 +233,7 @@ export function ShipmentDetailPage() {
                 ? `Đơn #${shipment.orderCode} - ${shipment.carrier}`
                 : `Đơn #${shipment.orderCode}`
             }
-            actions={<CopyValueButton value={shipment.id} label="Sao chép ID vận đơn" />}
+            actions={<CopyValueButton value={shipment.id} label="Sao chép mã định danh vận đơn" />}
           />
         </div>
 

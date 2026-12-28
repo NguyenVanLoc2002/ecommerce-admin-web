@@ -25,7 +25,7 @@ export function ShipmentInfoCard({ shipment, order, bookingNoticeMode = shipment
 
       <div className="space-y-2.5">
         {shipment.carrierId && (
-          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="ID hãng vận chuyển">
+          <Row icon={<Hash className="h-4 w-4 text-gray-400" />} label="Mã hãng vận chuyển">
             <span className="font-mono text-xs text-gray-600">{shipment.carrierId}</span>
           </Row>
         )}

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useId, useRef } from 'react';
 import {
   Controller,
@@ -47,7 +48,7 @@ function showSaveError<T extends FieldValues>(
   for (const { field, message } of error.fieldErrors ?? []) {
     const name = readField(field);
     if (name) {
-      setError(name, { message });
+      setError(name, { message: getAdminFieldErrorMessage(message) });
       hasFieldError = true;
     }
   }
@@ -60,9 +61,9 @@ function showSaveError<T extends FieldValues>(
         : undefined;
   const name = duplicateField && readField(duplicateField);
   if (name) {
-    setError(name, { message: error.message || 'Giá trị này đã được sử dụng.' });
+    setError(name, { message: getAdminErrorMessage(error, 'Giá trị này đã được sử dụng.') });
   } else if (!hasFieldError) {
-    toast.error(error.message || 'Không thể lưu tài khoản nhân viên.');
+    toast.error(getAdminErrorMessage(error, 'Không thể lưu tài khoản nhân viên.'));
   }
 }
 

@@ -42,19 +42,19 @@ export function DashboardPage() {
   return (
     <AdminLayout>
       <PageHeader
-        title="Dashboard"
-        description="Overview of your store's performance today."
+        title="Tổng quan"
+        description="Theo dõi hoạt động của cửa hàng."
       />
 
       <div className="mt-6 animate-fade-in space-y-8">
         {/* Today's performance */}
-        <section aria-label="Today's metrics">
+        <section aria-label="Số liệu tổng hợp">
           <p className="mb-3 text-[11px] font-medium uppercase tracking-widest text-gray-400">
-            Today
+            Số liệu tổng hợp
           </p>
           <div className="grid grid-cols-2 gap-4">
             <KpiCard
-              title="Orders"
+              title="Tổng số đơn hàng"
               value={todayOrders.data?.totalItems ?? 0}
               icon={ShoppingCart}
               iconBg="bg-primary-50"
@@ -65,7 +65,8 @@ export function DashboardPage() {
               onRetry={() => void todayOrders.refetch()}
             />
             <KpiCard
-              title="Revenue"
+              title="Tiền đã thanh toán"
+              note="Giao dịch tạo hôm nay, tối đa 100 giao dịch"
               value={
                 todayPayments.isError
                   ? '—'
@@ -84,14 +85,14 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* Items needing attention */}
-        <section aria-label="Items needing attention">
+        {/* Mục cần xử lý */}
+        <section aria-label="Mục cần xử lý">
           <p className="mb-3 text-[11px] font-medium uppercase tracking-widest text-gray-400">
-            Needs attention
+            Cần xử lý
           </p>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <KpiCard
-              title="Pending Confirmation"
+              title="Đơn chờ xác nhận"
               value={pendingOrders.data?.totalItems ?? 0}
               icon={Clock}
               iconBg="bg-warning-50"
@@ -103,7 +104,7 @@ export function DashboardPage() {
               showPulse={(pendingOrders.data?.totalItems ?? 0) > 0}
             />
             <KpiCard
-              title="Pending Reviews"
+              title="Đánh giá chờ duyệt"
               value={pendingReviews.data?.totalItems ?? 0}
               icon={Star}
               iconBg="bg-warning-50"
@@ -114,7 +115,7 @@ export function DashboardPage() {
               onRetry={() => void pendingReviews.refetch()}
             />
             <KpiCard
-              title="Low Stock"
+              title="Tồn kho thấp"
               value={lowStock.data?.totalItems ?? 0}
               icon={AlertTriangle}
               iconBg="bg-danger-50"
@@ -126,7 +127,7 @@ export function DashboardPage() {
               showPulse={(lowStock.data?.totalItems ?? 0) > 0}
             />
             <KpiCard
-              title="Out for Delivery"
+              title="Vận đơn đang giao"
               value={outForDelivery.data?.totalItems ?? 0}
               icon={Truck}
               iconBg="bg-primary-50"

@@ -43,7 +43,7 @@ async function setup(page: Page, profile: 'STAFF' | 'ADMIN' = 'STAFF', options: 
 test('F11 granted STAFF reads list/detail/history with no write controls; current-session revoke hides protected content', async ({ page }) => {
   const fixture = await setup(page);
   await page.goto('/shipping-policy');
-  await expect(page.getByRole('heading', { name: 'Chính sách giao hàng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chính sách vận chuyển' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Chính sách vận chuyển' })).toBeVisible();
   await page.getByRole('button', { name: draft.title }).click();
   await expect(page.getByText(draft.content, { exact: true }).first()).toBeVisible();

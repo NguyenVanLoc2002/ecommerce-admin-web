@@ -41,7 +41,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-primary-600" />
-          <p className="mt-4 text-sm text-gray-600">Restoring admin session...</p>
+          <p className="mt-4 text-sm text-gray-600">Đang khôi phục phiên đăng nhập…</p>
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -72,7 +73,7 @@ export function CustomerFormModal({ open, onClose, customer, recheckWrite }: Cus
   const handleServerError = (appError: AppError) => {
     if (appError.fieldErrors?.length) {
       appError.fieldErrors.forEach(({ field, message }) => {
-        form.setError(field as keyof UpdateCustomerFormValues, { message });
+        form.setError(field as keyof UpdateCustomerFormValues, { message: getAdminFieldErrorMessage(message) });
       });
       return;
     }
@@ -93,11 +94,11 @@ export function CustomerFormModal({ open, onClose, customer, recheckWrite }: Cus
         break;
       case 'FORBIDDEN':
         toast.error(
-          appError.message || 'Bạn không có quyền sửa hồ sơ này.',
+          getAdminErrorMessage(appError, 'Bạn không có quyền sửa hồ sơ này.'),
         );
         break;
       default:
-        toast.error(appError.message || 'Không lưu được hồ sơ khách hàng.');
+        toast.error(getAdminErrorMessage(appError, 'Không lưu được hồ sơ khách hàng.'));
     }
   };
 

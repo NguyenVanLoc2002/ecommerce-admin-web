@@ -51,9 +51,9 @@ export function LoginForm() {
       >
         <FormField
           name="email"
-          label="Email address"
+          label="Địa chỉ email"
           type="email"
-          placeholder="you@example.com"
+          placeholder="nhanvien@example.test"
           required
           disabled={login.isPending}
           autoComplete="email"
@@ -61,7 +61,7 @@ export function LoginForm() {
 
         <FormField
           name="password"
-          label="Password"
+          label="Mật khẩu"
           type={showPassword ? 'text' : 'password'}
           placeholder="••••••••"
           required
@@ -73,7 +73,7 @@ export function LoginForm() {
               tabIndex={-1}
               onClick={() => setShowPassword((v) => !v)}
               className="pointer-events-auto text-gray-400 hover:text-gray-600"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -92,7 +92,7 @@ export function LoginForm() {
           isLoading={login.isPending}
           size="lg"
         >
-          {login.isPending ? 'Signing in…' : 'Sign in'}
+          {login.isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </Button>
       </form>
     </FormProvider>

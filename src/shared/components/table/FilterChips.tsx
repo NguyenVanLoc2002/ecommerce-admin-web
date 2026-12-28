@@ -22,7 +22,7 @@ export function FilterChips({
   onRemove,
   onReset,
   className,
-  resetLabel = 'Reset filters',
+  resetLabel = 'Đặt lại bộ lọc',
   removeLabel = (label) => `Remove ${label} filter`,
 }: FilterChipsProps) {
   if (chips.length === 0) return null;

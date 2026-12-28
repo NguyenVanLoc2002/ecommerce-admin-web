@@ -147,7 +147,7 @@ export function RefundCommandDialog({
         (!replay && (!eligibility?.eligible || compare == null || compare > 0))
       ) {
         setError(
-          'Số tiền phải dương, tối đa 2 chữ số thập phân, trong hạn mức Backend; không tự làm tròn.',
+          'Số tiền phải dương, tối đa 2 chữ số thập phân, trong hạn mức của hệ thống. Hãy nhập số tiền chính xác.',
         );
         return;
       }
@@ -445,12 +445,12 @@ export function RefundCommandDialog({
               </div>
               <div>
                 <dt className="font-medium">
-                  Backend quan sát bằng chứng thu tiền (không phải thời điểm thu thực tế)
+                  Thời điểm hệ thống ghi nhận bằng chứng thu tiền
                 </dt>
                 <dd>{evidenceTime(item.collectionObservedAt)}</dd>
               </div>
               <div>
-                <dt className="font-medium">Thời điểm phê duyệt do Backend ghi nhận</dt>
+                <dt className="font-medium">Thời điểm phê duyệt do hệ thống ghi nhận</dt>
                 <dd>{evidenceTime(item.approvedAt)}</dd>
               </div>
               <div>
@@ -503,7 +503,7 @@ export function RefundCommandDialog({
           <div className="space-y-2">
             <p className="text-sm text-muted">
               Chưa có thời điểm thu tiền thực tế đáng tin cậy kèm múi giờ từ nguồn hệ thống. Mốc
-              Backend quan sát chỉ chứng minh bằng chứng thu tiền đã tồn tại trước phê duyệt, không
+              Mốc ghi nhận của hệ thống chỉ chứng minh bằng chứng thu tiền đã tồn tại trước phê duyệt, không
               thay thế thời điểm giao dịch thực tế. Phải kiểm tra chứng từ nguồn; nếu thiếu hoặc mâu
               thuẫn, dừng xác minh, giữ nguyên chứng từ và hạn mức.
             </p>

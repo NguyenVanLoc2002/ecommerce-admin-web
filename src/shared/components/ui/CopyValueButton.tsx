@@ -11,7 +11,7 @@ interface CopyValueButtonProps {
 
 export function CopyValueButton({
   value,
-  label = 'Copy',
+  label = 'Sao chép',
   copiedLabel = 'Copied',
   className,
 }: CopyValueButtonProps) {

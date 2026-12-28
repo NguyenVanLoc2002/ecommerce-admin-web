@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 export const productMediaSchema = z.object({
-  mediaUrl: z.string().trim().url('Enter a valid URL.').max(500),
+  mediaUrl: z.string().trim().url('Vui lòng nhập đường dẫn hợp lệ.').max(500),
   mediaType: z.enum(['IMAGE', 'VIDEO']),
-  sortOrder: z.coerce.number().int().min(0, 'Sort order cannot be negative.'),
+  sortOrder: z.coerce.number().int().min(0, 'Thứ tự hiển thị phải từ 0 trở lên.'),
   primary: z.boolean(),
   variantId: z.string(),
 }).superRefine((values, context) => {
@@ -11,7 +11,7 @@ export const productMediaSchema = z.object({
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['primary'],
-      message: 'Only image media can be primary.',
+      message: 'Chỉ có thể chọn ảnh làm nội dung chính.',
     });
   }
 });

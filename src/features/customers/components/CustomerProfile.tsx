@@ -33,7 +33,7 @@ export function CustomerProfile({ customer, canReadOrders, membershipLink }: {
           <ProfileField label="Cập nhật gần nhất"><time dateTime={customer.updatedAt}>{formatDateTime(customer.updatedAt)}</time></ProfileField>
         </ProfileCard>
       </div>
-      <aside className="min-w-0 space-y-4" aria-label="Membership và đơn hàng gần nhất">
+      <aside className="min-w-0 space-y-4" aria-label="Hạng thành viên và đơn hàng gần nhất">
         <section className="overflow-hidden rounded-xl border border-line bg-white">
           <div className="space-y-3 bg-primary-50 p-4">
             <div className="flex items-center gap-3">

@@ -42,7 +42,7 @@ const movementTypeLabels: Record<string, string> = {
 };
 
 function movementTypeLabel(type: string) {
-  return movementTypeLabels[type] ?? type;
+  return movementTypeLabels[type] ?? 'Loại biến động chưa xác định';
 }
 
 const MOVEMENT_TYPE_OPTIONS = [
@@ -228,7 +228,7 @@ export function StockMovementsTable({
           <>
             {original.afterOnHand ?? '—'}
             {hasInconsistentOnHandBalance(original, onHandDelta(original)) && (
-              <p className="min-w-36 text-xs text-warning-700">Snapshot không khớp số lượng đã ghi nhận</p>
+              <p className="min-w-36 text-xs text-warning-700">Số liệu tại thời điểm lập bản ghi không khớp</p>
             )}
           </>
         ),

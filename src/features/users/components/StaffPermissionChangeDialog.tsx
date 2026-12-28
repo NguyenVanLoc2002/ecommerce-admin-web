@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useId, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
@@ -22,6 +23,7 @@ import {
   type StaffPermissions,
   type StaffRolePreview,
 } from '../types/staffPermission.types';
+import { StaffPermissionName } from './StaffPermissionName';
 import { PermissionResult, PermissionSource } from './StaffPermissionDecision';
 
 const schema = z.object({
@@ -79,18 +81,21 @@ export function StaffPermissionChangeDialog({
       setConflict(true);
     } else if (error instanceof AppError && error.code === 'FORBIDDEN') {
       setForbidden(true);
-      setError('root', { message: error.message || 'Máy chủ từ chối thay đổi này.' });
+      setError('root', { message: getAdminErrorMessage(error, 'Máy chủ từ chối thay đổi này.') });
     } else if (
       error instanceof AppError &&
       error.fieldErrors?.some(({ field }) => field === 'reason')
     ) {
       setError('reason', {
-        message: error.fieldErrors.find(({ field }) => field === 'reason')?.message,
+        message: getAdminFieldErrorMessage(
+          error.fieldErrors.find(({ field }) => field === 'reason')?.message,
+          'Lý do chưa hợp lệ. Hãy nhập tối đa 500 ký tự.',
+        ),
       });
     } else {
       setError('root', {
         message:
-          error instanceof AppError ? error.message : 'Không thể xử lý thay đổi. Vui lòng thử lại.',
+          getAdminErrorMessage(error, 'Không thể xử lý thay đổi. Vui lòng thử lại.'),
       });
     }
   }
@@ -241,9 +246,9 @@ export function StaffPermissionChangeDialog({
         )}
         {change.kind === 'override' && !preview && (
           <div className="space-y-2 text-sm text-gray-700">
-            <p className="break-all font-semibold">{change.row.code}</p>
+            <StaffPermissionName code={change.row.code} showDescription />
             <p>
-              Ghi đè: {overrideLabels[change.row.override ?? 'INHERIT']} →{' '}
+              Thiết lập riêng: {overrideLabels[change.row.override ?? 'INHERIT']} →{' '}
               {overrideLabels[change.mode]}
             </p>
           </div>
@@ -253,7 +258,7 @@ export function StaffPermissionChangeDialog({
             <PermissionDiff changes={[preview.result]} />
             {preview.result.after.reviewRequired && (
               <p className="rounded-md bg-warning-50 p-3 text-warning-800">
-                Cần xem xét ghi đè này.
+                Cần xem xét thiết lập quyền này.
               </p>
             )}
           </div>
@@ -304,18 +309,14 @@ function RolePreview({
 }) {
   return (
     <div className="space-y-3 text-sm text-gray-700">
-      <p>
-        Roles: {beforeRoles.map((role) => formatEnumLabel(role)).join(', ')} →{' '}
-        {afterRoles.map((role) => formatEnumLabel(role)).join(', ')}
-      </p>
+      <p>Vai trò hiện tại — {beforeRoles.map((role) => formatEnumLabel(role)).join(', ')}</p>
+      <p>Vai trò sau thay đổi — {afterRoles.map((role) => formatEnumLabel(role)).join(', ')}</p>
       {preview.reviewRequired.length > 0 && (
         <div className="rounded-md bg-warning-50 p-3 text-warning-800">
-          <h3 className="font-medium">Ghi đè cần xem xét</h3>
+          <h3 className="font-medium">Thiết lập quyền cần xem xét</h3>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {preview.reviewRequired.map((code) => (
-              <li key={code} className="break-all">
-                {code}
-              </li>
+              <li key={code}><StaffPermissionName code={code} /></li>
             ))}
           </ul>
         </div>
@@ -346,15 +347,15 @@ function PermissionDiff({ changes }: { changes: StaffRolePreview['changes'] }) {
         <tbody className="divide-y divide-gray-100">
           {changes.map(({ before, after }) => (
             <tr key={after.code}>
-              <th scope="row" className="break-all p-2 align-top text-xs font-semibold">
-                {after.code}
+              <th scope="row" className="p-2 align-top">
+                <StaffPermissionName code={after.code} />
               </th>
               {[before, after].map((row, index) => (
                 <td key={index} className="p-2 align-top">
                   <PermissionResult allowed={row.allowed} />
                   <PermissionSource decision={row} />
                   <p className="text-xs text-gray-500">
-                    Ghi đè: {overrideLabels[row.override ?? 'INHERIT']}
+                    Thiết lập riêng: {overrideLabels[row.override ?? 'INHERIT']}
                   </p>
                 </td>
               ))}

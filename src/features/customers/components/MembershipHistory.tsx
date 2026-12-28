@@ -131,7 +131,7 @@ const ledgerColumns = (canReadOrders: boolean): ColumnDef<MembershipLedgerEntry>
       <div className="min-w-32 space-y-1 break-words">
         {original.documentRef && <div>{original.documentRef}</div>}
         {original.documentType && (
-          <p className="text-xs text-gray-600">{formatEnumLabel(original.documentType)}</p>
+          <p className="text-xs text-gray-600" title={original.documentType ?? undefined}>{formatEnumLabel(original.documentType, 'Loại chứng từ chưa xác định')}</p>
         )}
         {original.orderId && canReadOrders && (
           <Link to={routes.orders.detail(original.orderId)} className={LINK_CLASS}>
@@ -213,7 +213,7 @@ export function MembershipHistory({ customerId, canReadOrders }: { customerId: s
   return (
     <section aria-labelledby="ledger-heading" className="min-w-0 space-y-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <h2 id="ledger-heading" className="text-base font-semibold">Sổ điểm Membership</h2>
+        <h2 id="ledger-heading" className="text-base font-semibold">Sổ điểm thành viên</h2>
         {!forbidden && !unavailable && (
           <Button variant="secondary" onClick={() => setFiltersOpen(true)} leftIcon={<ListFilter className="h-4 w-4" />}>
             Lọc sổ điểm{filtered ? ' · Đang lọc' : ''}
@@ -365,8 +365,8 @@ function RedemptionDetails({
           <dd>{redemption.targetAt ? formatMembershipTime(redemption.targetAt) : 'Chưa có dữ liệu'}</dd>
           <dt>Khách nhận quà</dt>
           <dd>{redemption.receivedAt ? formatMembershipTime(redemption.receivedAt) : 'Chưa có dữ liệu'}</dd>
-          <dt className="sr-only">Mở hồ sơ Loyalty</dt>
-          <dd className="col-span-2"><Link to={routes.loyalty.redemptionDetail(redemptionId)} className={LINK_CLASS}>Mở chi tiết Loyalty</Link></dd>
+          <dt className="sr-only">Mở lượt đổi quà</dt>
+          <dd className="col-span-2"><Link to={routes.loyalty.redemptionDetail(redemptionId)} className={LINK_CLASS}>Mở chi tiết lượt đổi quà</Link></dd>
         </dl>
       )}
     </Drawer>

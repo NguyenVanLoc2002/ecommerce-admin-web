@@ -1,3 +1,4 @@
+import { getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useState } from 'react';
 import { Controller, FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -174,7 +175,7 @@ export function CreateShipmentForm({
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(field as Path<CreateShipmentFormValues>, { message });
+            setError(field as Path<CreateShipmentFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
@@ -227,10 +228,10 @@ export function CreateShipmentForm({
             <h3 className="mb-4 text-sm font-semibold text-gray-900">Đơn cần giao</h3>
             <FormField
               name="orderId"
-              label="ID đơn"
+              label="Mã đơn hàng"
               required
               placeholder="Nhập UUID của đơn"
-              hint="ID đơn được đối chiếu với bản ghi đã tải."
+              hint="Mã đơn hàng được đối chiếu với bản ghi đã tải."
               disabled={isSubmitting || Boolean(defaultOrderId)}
             />
           </div>
