@@ -56,7 +56,7 @@ export function VariantPanel({ productId, productMedia = [] }: VariantPanelProps
 
     if (editingVariant) {
       await updateVariant.mutateAsync({ variantId: editingVariant.id, body: payload });
-      toast.success('Variant updated.');
+      toast.success('Đã cập nhật biến thể.');
     } else {
       await createVariant.mutateAsync(payload);
       toast.success('Đã thêm biến thể.');

@@ -12,7 +12,7 @@ export function IntegrationErrorAlert({
   title,
   message,
   onRetry,
-  retryLabel = 'Retry',
+  retryLabel = 'Thử lại',
 }: IntegrationErrorAlertProps) {
   return (
     <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-4 text-danger-900">

@@ -6,6 +6,7 @@ import { useCountUp } from '../hooks/useCountUp';
 interface KpiCardProps {
   title: string;
   value: string | number;
+  note?: string;
   icon: React.ElementType;
   iconBg?: string;
   iconColor?: string;
@@ -19,6 +20,7 @@ interface KpiCardProps {
 export function KpiCard({
   title,
   value,
+  note,
   icon: Icon,
   iconBg = 'bg-primary-50',
   iconColor = 'text-primary-600',
@@ -71,7 +73,7 @@ export function KpiCard({
               onRetry();
             }}
             className="rounded p-1 text-gray-400 hover:text-gray-600"
-            aria-label="Retry"
+            aria-label="Thử lại"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -83,6 +85,7 @@ export function KpiCard({
         <p className="mt-1.5 text-2xl font-semibold leading-none text-gray-900 tabular-nums">
           {display}
         </p>
+        {note && <p className="mt-1 text-xs text-gray-500">{note}</p>}
       </div>
     </div>
   );

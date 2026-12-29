@@ -67,8 +67,8 @@ export function useListWriteFeedback(options: ListWriteFeedbackOptions) {
     record: { id: string; status: string; sortOrder?: number | null },
     showOrder = false,
   ) {
-    const order = showOrder ? ` Sort order: ${record.sortOrder ?? 'Not set'}.` : '';
-    const saved = `${resource} status: ${formatEnumLabel(record.status)}.${order}`;
+    const order = showOrder ? ` Thứ tự hiển thị: ${record.sortOrder ?? 'Chưa đặt'}.` : '';
+    const saved = `Đã lưu. Trạng thái ${resource.toLocaleLowerCase('vi-VN')}: ${formatEnumLabel(record.status)}.${order}`;
     if (!isCurrentView()) {
       toast.success(saved);
       return;
@@ -76,12 +76,12 @@ export function useListWriteFeedback(options: ListWriteFeedbackOptions) {
 
     const refreshed = queryClient.getQueryState(queryKey);
     if (refreshed?.status === 'error') {
-      toast.info(`${saved} The list could not be refreshed. Use Retry to load the latest data.`);
+      toast.info(`${saved} Chưa tải lại được danh sách. Hãy chọn Thử lại.`);
     } else {
       const leftFilter = status && record.status !== status;
       toast.success(
         leftFilter
-          ? `${saved} The ${resource.toLowerCase()} no longer matches the current filter.`
+          ? `${saved} ${resource} vừa lưu không còn khớp bộ lọc hiện tại.`
           : saved,
       );
     }

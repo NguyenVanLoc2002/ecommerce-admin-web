@@ -25,7 +25,7 @@ import { getProductPreviewMedia, sortMedia } from '../utils/productMedia';
 
 function getPriceRange(product: Product): string {
   if (product.minPrice == null && product.maxPrice == null) {
-    return 'No price set';
+    return 'Chưa đặt giá';
   }
 
   if (product.minPrice == null || product.minPrice === product.maxPrice) {
@@ -168,8 +168,8 @@ export function ProductDetailPage() {
     },
     {
       label: hasPrimaryMedia && !hasAvailablePrimaryPreview
-        ? 'Primary preview unavailable'
-        : 'No primary media selected',
+        ? 'Không tải được ảnh chính'
+        : 'Chưa chọn ảnh chính',
       show: !hasPrimaryMedia || !hasAvailablePrimaryPreview,
       onAction: () => navigate(routes.products.edit(product.id)),
     },
@@ -485,7 +485,7 @@ export function ProductDetailPage() {
                   {media.length > 12 && (
                     <div className="mt-4 flex justify-end">
                       <Button variant="link" size="sm" onClick={() => navigate(routes.products.edit(product.id))}>
-                        View all media ({media.length})
+                        Xem tất cả ảnh và video ({media.length})
                       </Button>
                     </div>
                   )}

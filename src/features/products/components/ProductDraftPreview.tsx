@@ -59,7 +59,7 @@ export function ProductDraftPreview({ product, brands, categories }: ProductDraf
 
       <div className="mt-4">
         <p className="truncate text-base font-semibold text-gray-900">{draft.name || 'Sản phẩm chưa có tên'}</p>
-        <p className="mt-1 truncate text-sm text-gray-500">{draft.slug || 'Chưa có slug'}</p>
+        <p className="mt-1 truncate text-sm text-gray-500">{draft.slug || 'Chưa có đường dẫn định danh'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <StatusBadge type="product" status={draft.status} />
           {draft.featured && <Badge variant="warning">Nổi bật</Badge>}

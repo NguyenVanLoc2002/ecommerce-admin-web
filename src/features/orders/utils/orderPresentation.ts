@@ -62,11 +62,11 @@ export function orderStage(kind: 'order' | 'payment' | 'shipment', status: strin
     return { label: 'Chưa thu', variant: 'warning' };
   }
   const map = kind === 'order' ? order : kind === 'payment' ? payment : shipment;
-  return get<Display>(map, status) ?? { label: formatEnumLabel(status), variant: 'default' };
+  return get<Display>(map, status) ?? { label: formatEnumLabel(status, 'Trạng thái chưa xác định'), variant: 'default' };
 }
 
 export function orderPaymentMethod(methodCode: string): string {
-  return get<string>(method, methodCode) ?? formatEnumLabel(methodCode);
+  return get<string>(method, methodCode) ?? formatEnumLabel(methodCode, 'Phương thức chưa xác định');
 }
 
 export function visibleOrderAttention(summary?: {

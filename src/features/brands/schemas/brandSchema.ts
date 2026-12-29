@@ -11,7 +11,7 @@ export const brandSchema = z.object({
   slug: z
     .string()
     .trim()
-    .min(1, 'Vui lòng nhập slug')
+    .min(1, 'Vui lòng nhập đường dẫn định danh')
     .max(255)
     .regex(/^[a-z0-9-]+$/, 'Chỉ dùng chữ thường, số và dấu gạch ngang'),
   description: z.string().trim().default(''),

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { Modal } from '@/shared/components/ui/Modal';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,7 +30,7 @@ const localInput = (value: string) =>
 const fieldClass = 'block w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
 
 const errorMessage = (error: unknown) =>
-  isForbidden(error) ? 'Bạn không có quyền thực hiện yêu cầu này.' : error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION' ? 'Phiên bản đã thay đổi. Hãy tải lại và xem xét dữ liệu mới.' : error instanceof AppError ? error.message : 'Chưa xác minh được kết quả. Hãy kiểm tra dữ liệu đã lưu trước khi thao tác lại.';
+  isForbidden(error) ? 'Bạn không có quyền thực hiện yêu cầu này.' : error instanceof AppError && error.code === 'CONCURRENT_MODIFICATION' ? 'Phiên bản đã thay đổi. Hãy tải lại và xem xét dữ liệu mới.' : getAdminErrorMessage(error, 'Chưa xác minh được kết quả. Hãy kiểm tra dữ liệu đã lưu trước khi thao tác lại.');
 
 function Pager({
   page,
@@ -317,7 +318,7 @@ export function ShippingPolicyPage() {
     <AdminLayout>
       <div className="space-y-5">
         <PageHeader
-          title="Chính sách giao hàng"
+          title="Chính sách vận chuyển"
           actions={
             visible && capabilities.data?.canEdit ? (
               <Button type="button" onClick={() => select('new')}>
@@ -329,9 +330,9 @@ export function ShippingPolicyPage() {
         {capabilities.isPending || (capabilities.isFetching && !capabilities.isFetchedAfterMount) ? <p role="status">Đang kiểm tra quyền…</p> : null}
         {capabilities.isError ? <div role="alert" className="space-y-2"><p>{errorMessage(capabilities.error)}</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div> : null}
         {(dataDenied || readDenied || (capabilities.isSuccess && !capabilities.data.canRead)) ? (
-          <div role="alert" className="space-y-2"><p>Bạn chưa có quyền đọc chính sách giao hàng.</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div>
+          <div role="alert" className="space-y-2"><p>Bạn chưa có quyền đọc chính sách vận chuyển.</p><Button variant="secondary" onClick={() => window.location.reload()}>Tải lại trang</Button></div>
         ) : null}
-        {visible && !capabilities.data?.canEdit && !capabilities.data?.canPublish ? <p role="status" className="text-sm text-muted">Chỉ xem chính sách giao hàng.</p> : null}
+        {visible && !capabilities.data?.canEdit && !capabilities.data?.canPublish ? <p role="status" className="text-sm text-muted">Chỉ xem chính sách vận chuyển.</p> : null}
         {statusMessage ? <p role="status">{statusMessage}</p> : null}
         {visible ? (
           <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">

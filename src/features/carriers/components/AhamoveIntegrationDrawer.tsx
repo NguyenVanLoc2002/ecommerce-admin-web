@@ -1,3 +1,4 @@
+import { getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { CredentialField, type Mode } from '@/shared/components/integrations/CredentialField';
 import { useConfirmDialog } from '@/shared/hooks/useConfirmDialog';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
@@ -214,7 +215,7 @@ function ResultPanel({ result }: { result: AhamoveConnectionTestResponse }) {
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
-            URL gốc đã xác định
+            Địa chỉ máy chủ API đã xác định
           </p>
           <p className="mt-1 break-all text-sm text-gray-800">
             {result.resolvedBaseUrl ?? 'Chưa xác định'}
@@ -393,7 +394,7 @@ export function AhamoveIntegrationDrawer({
     clearErrors();
 
     if (!canWrite || access.isFetching) return;
-    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa webhook' };
+    const names = { apiKey: 'Khóa API', secretKey: 'Khóa bí mật', webhookSecret: 'Khóa xác thực thông báo' };
     const fields = Object.keys(names) as Array<keyof typeof names>;
     for (const key of fields)
       if (modes[key] === 'replace' && !values[key]?.trim()) {
@@ -431,7 +432,7 @@ export function AhamoveIntegrationDrawer({
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(field as Path<AhamoveIntegrationFormValues>, { message });
+            setError(field as Path<AhamoveIntegrationFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
@@ -494,12 +495,12 @@ export function AhamoveIntegrationDrawer({
       setTokenResponse(nextToken);
       setTokenModalOpen(true);
       setShowSetupInstructions(true);
-      toast.success('Đã tạo mã xác thực webhook.');
+      toast.success('Đã tạo mã xác thực thông báo.');
     } catch (error) {
       const message =
         error instanceof AppError
-          ? getPhase3AdminErrorMessage(error, 'Không tạo được mã xác thực webhook.')
-          : 'Không tạo được mã xác thực webhook.';
+          ? getPhase3AdminErrorMessage(error, 'Không tạo được mã xác thực thông báo.')
+          : 'Không tạo được mã xác thực thông báo.';
 
       toast.error(message);
     }
@@ -635,7 +636,7 @@ export function AhamoveIntegrationDrawer({
                     saved={integration?.hasSecretKey ?? carrier.hasSecretKey}
                   />
                   <SecretState
-                    label="Khóa webhook"
+                    label="Khóa xác thực thông báo"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
                     detail={integration?.maskedWebhookToken}
                   />
@@ -667,7 +668,7 @@ export function AhamoveIntegrationDrawer({
                 <div className="grid gap-4 md:grid-cols-2">
                   <CredentialField
                     name="webhookSecret"
-                    label="Khóa webhook"
+                    label="Khóa xác thực thông báo"
                     mode={modes.webhookSecret ?? 'keep'}
                     change={(mode) => setModes((prev) => ({ ...prev, webhookSecret: mode }))}
                     canClear={false}
@@ -675,10 +676,10 @@ export function AhamoveIntegrationDrawer({
                   />
                   <FormField
                     name="baseUrl"
-                    label="URL gốc"
+                    label="Địa chỉ máy chủ API"
                     placeholder="https://partner-apistg.ahamove.com"
                     disabled={isBusy}
-                    hint="Nhập URL gốc API AhaMove cho môi trường này."
+                    hint="Nhập địa chỉ máy chủ API AhaMove cho môi trường này."
                   />
                 </div>
 
@@ -794,7 +795,7 @@ export function AhamoveIntegrationDrawer({
 
               <Section
                 title="Trạng thái kết nối"
-                description="Kiểm tra kết nối bằng cấu hình đã lưu hoặc dùng khóa API, URL gốc và số điện thoại vừa nhập."
+                description="Kiểm tra kết nối bằng cấu hình đã lưu hoặc dùng khóa API, Địa chỉ máy chủ API và số điện thoại vừa nhập."
                 accent={<RefreshCw className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-3">
@@ -863,18 +864,18 @@ export function AhamoveIntegrationDrawer({
               </Section>
 
               <Section
-                title="Thiết lập webhook"
+                title="Thiết lập nhận thông báo (Webhook)"
                 description="Tạo mã xác thực đối tác và sao chép cấu hình cho AhaMove."
                 accent={<Webhook className="mt-1 h-4 w-4 text-gray-400" />}
               >
                 <div className="grid gap-3 md:grid-cols-2">
                   <SecretState
-                    label="Mã xác thực webhook"
+                    label="Mã xác thực thông báo"
                     saved={integration?.hasWebhookSecret ?? carrier.hasWebhookSecret}
                     detail={integration?.maskedWebhookToken}
                   />
                   <div className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800">
-                    Mã xác thực webhook phải trùng với giá trị tại cổng đối tác AhaMove.
+                    Mã xác thực thông báo phải trùng với giá trị tại cổng đối tác AhaMove.
                   </div>
                 </div>
 
@@ -901,13 +902,13 @@ export function AhamoveIntegrationDrawer({
                 {showSetupInstructions && webhookSetupQuery.isLoading && (
                   <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4 text-sm text-gray-600">
                     <Spinner size="sm" />
-                    Đang tải hướng dẫn cấu hình webhook…
+                    Đang tải hướng dẫn cấu hình nhận thông báo…
                   </div>
                 )}
 
                 {showSetupInstructions && webhookSetupQuery.isError && (
                   <IntegrationErrorAlert
-                    title="Không tải được cấu hình webhook."
+                    title="Không tải được cấu hình nhận thông báo."
                     message={getAhamoveLoadMessage(webhookSetupQuery.error)}
                     onRetry={() => void webhookSetupQuery.refetch()}
                   />
@@ -916,7 +917,7 @@ export function AhamoveIntegrationDrawer({
                 {showSetupInstructions && webhookSetupQuery.data && (
                   <div className="space-y-3">
                     <ValueRow
-                      label="URL webhook"
+                      label="Địa chỉ nhận thông báo (Webhook)"
                       value={webhookSetupQuery.data.webhookUrl}
                       action={
                         <CopyValueButton
@@ -966,7 +967,7 @@ export function AhamoveIntegrationDrawer({
       <Modal
         open={tokenModalOpen}
         onClose={() => setTokenModalOpen(false)}
-        title="Đã tạo mã xác thực webhook"
+        title="Đã tạo mã xác thực thông báo"
         description="Sao chép mã ngay. Hệ thống chỉ hiển thị giá trị đầy đủ một lần."
         size="lg"
         footer={

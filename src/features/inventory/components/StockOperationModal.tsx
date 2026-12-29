@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useId, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -202,7 +203,7 @@ export function StockOperationModal({
     } catch (error) {
       if (error instanceof StockIntentError) {
         if (error.canReconcile) setReconcileInput(review.input);
-        form.setError('root.server', { message: error.message });
+        form.setError('root.server', { message: getAdminErrorMessage(error, 'Không thể ghi nhận thay đổi tồn kho.') });
       } else if (error instanceof AppError && isConcurrencyErrorCode(error.code)) {
         setReview(undefined);
         setUncertain(false);

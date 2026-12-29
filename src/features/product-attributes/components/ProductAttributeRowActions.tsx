@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -41,8 +42,8 @@ export function ProductAttributeRowActions({
     setMenuOpen(false);
 
     const ok = await confirm({
-      title: 'Delete product attribute?',
-      description: `"${attribute.name}" will be marked as deleted and hidden from active lists.`,
+      title: 'Xóa thuộc tính sản phẩm?',
+      description: `"${attribute.name}" sẽ được đánh dấu đã xóa và ẩn khỏi danh sách đang dùng.`,
       confirmLabel: 'Xóa',
       variant: 'destructive',
     });
@@ -56,7 +57,7 @@ export function ProductAttributeRowActions({
       toast.success('Đã xóa thuộc tính.');
     } catch (error) {
       if (error instanceof AppError) {
-        toast.error(error.message);
+        toast.error(getAdminErrorMessage(error, 'Không thể xóa thuộc tính sản phẩm.'));
         return;
       }
 

@@ -14,7 +14,7 @@ describe('productAttributeSchema', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.issues.some((issue) => issue.message === 'Duplicate values are not allowed')).toBe(true);
+    expect(result.error?.issues.some((issue) => issue.message === 'Các giá trị không được trùng nhau.')).toBe(true);
   });
 
   it('accepts distinct values', () => {

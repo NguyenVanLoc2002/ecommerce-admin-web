@@ -12,7 +12,9 @@ import type { SortState } from '@/shared/components/table/types';
 import { useOrders } from '../hooks/useOrders';
 import { OrderTable } from '../components/OrderTable';
 import { OrderFiltersDrawer } from '../components/OrderFiltersDrawer';
-import type { OrderListParams } from '../types/order.types';
+import { OrderActionDialog } from '../components/OrderActionDialog';
+import type { OrderWriteGrant } from '../utils/orderActions';
+import type { OrderListParams, OrderSummary } from '../types/order.types';
 
 const DEFAULT_FILTERS: OrderListParams = {
   page: 0,
@@ -31,8 +33,16 @@ const DEFAULT_FILTERS: OrderListParams = {
 export function OrderListPage() {
   const permission = useStaffSessionPermissions();
   const grants = permission.isSuccess && permission.data.active ? permission.data.permissions : [];
-  const canViewReturns = grants.some(({ code, allowed }) => code === 'return.read' && allowed);
-  const canReadCustomers = grants.some(({ code, allowed }) => code === 'customer.read' && allowed);
+  const allows = (grant: string) => grants.some(({ code, allowed }) => code === grant && allowed);
+  const canWrite = allows('order.write');
+  const canCancel = allows('order.write.restricted');
+  const [orderToUpdate, setOrderToUpdate] = useState<OrderSummary | null>(null);
+
+  async function recheckGrant(grant: OrderWriteGrant) {
+    const next = await permission.refetch();
+    return next.isSuccess && next.data.active &&
+      next.data.permissions.some(({ code, allowed }) => code === grant && allowed);
+  }
   const [filters, setFilters, resetFilters] = useTableFilters<OrderListParams>(DEFAULT_FILTERS);
   const sort = parseSortParam(filters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -57,7 +67,7 @@ export function OrderListPage() {
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <PageHeader
           title="Đơn hàng"
-          actions={canViewReturns ? <Link className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50" to={routes.orders.returns}>Yêu cầu đổi trả</Link> : undefined}
+          actions={allows('return.read') ? <Link className="inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50" to={routes.orders.returns}>Yêu cầu đổi trả</Link> : undefined}
           description="Theo dõi trạng thái và việc cần xử lý của từng đơn."
         />
 
@@ -71,7 +81,11 @@ export function OrderListPage() {
           sort={sort}
           onSortChange={handleSortChange}
           onOpenFilters={() => setFiltersOpen(true)}
-          canReadCustomers={canReadCustomers}
+          canReadCustomers={allows('customer.read')}
+          canWrite={canWrite}
+          canCancel={canCancel}
+          canCreateShipment={allows('order.read') && allows('shipment.write')}
+          onOpenAction={setOrderToUpdate}
           errorMessage={error instanceof AppError && error.code === 'FORBIDDEN' ? 'Bạn không có quyền xem đơn hàng.' : undefined}
         />
       </div>
@@ -83,6 +97,9 @@ export function OrderListPage() {
         onApply={handleFiltersApply}
         onReset={resetFilters}
       />
+      {orderToUpdate && <OrderActionDialog key={orderToUpdate.id} order={orderToUpdate}
+        canWrite={canWrite} canCancel={canCancel} recheckGrant={recheckGrant}
+        onClose={() => setOrderToUpdate(null)} />}
     </AdminLayout>
   );
 }

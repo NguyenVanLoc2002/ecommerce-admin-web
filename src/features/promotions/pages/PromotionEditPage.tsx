@@ -85,7 +85,7 @@ export function PromotionEditPage() {
           <section className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5">
             <h2 className="mb-2 break-words font-semibold text-ink">{promotion.name}</h2>
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-              <span className="min-w-0 text-muted [overflow-wrap:anywhere]">ID: {promotion.id}</span>
+              <span className="min-w-0 text-muted [overflow-wrap:anywhere]">Mã khuyến mãi: {promotion.id}</span>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Sao chép ID khuyến mãi" onClick={() => void copyId()}>
                 <Copy className="h-4 w-4" />
               </Button>

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/components/ui/Button';
@@ -117,7 +118,7 @@ export function QuickEditPreview(props: QuickEditPreviewProps) {
         setNeedsRefresh(true);
         await loadCurrent();
       } else {
-        setErrorMessage(error instanceof AppError ? error.message : 'Không lưu được thay đổi.');
+        setErrorMessage(getAdminErrorMessage(error, 'Không lưu được thay đổi.'));
       }
     } finally {
       setSaving(false);

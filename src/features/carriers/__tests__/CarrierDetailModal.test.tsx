@@ -34,7 +34,7 @@ describe('CarrierDetailModal', () => {
       <CarrierDetailModal open carrier={carrier} onClose={vi.fn()} onConfigure={vi.fn()} />,
     );
 
-    expect(markup).toContain('Stored secrets');
+    expect(markup).toContain('Thông tin xác thực đã lưu');
     expect(markup).not.toContain('Advanced debug data');
     expect(markup).not.toContain('configJson');
   });

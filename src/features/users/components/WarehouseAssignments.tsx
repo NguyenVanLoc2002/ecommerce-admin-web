@@ -74,10 +74,10 @@ export function WarehouseAssignments({ actor, id }: { actor: string; id: string 
     <section className="space-y-3 rounded-xl border bg-white p-4 text-sm [overflow-wrap:anywhere]">
       <h3 className="font-semibold">Phân công kho</h3>
       <p>
-        {kind === 'STAFF_ACCESS' ? 'Phạm vi nhân viên' : 'Ủy quyền quản trị'} · {kind}
+        {kind === 'STAFF_ACCESS' ? 'Phạm vi kho của nhân viên' : 'Phạm vi kho được ủy quyền quản trị'}
       </p>
-      <p>Kho trong phạm vi nhìn thấy — {list(ids)}</p>
-      <p>Phân công không thay đổi quyền GLOBAL. Truy cập từng kho còn phụ thuộc quyền nghiệp vụ.</p>
+      <p>Kho có thể truy cập — {list(ids)}</p>
+      <p>Phân công xác định phạm vi theo kho. Quyền nghiệp vụ của tài khoản vẫn áp dụng tại từng kho.</p>
       {view.data.candidates === undefined && (
         <p>Chỉ có thể gỡ các kho được trả về. Chưa có danh sách kho được phép cấp thêm.</p>
       )}
@@ -166,9 +166,9 @@ export function WarehouseAssignments({ actor, id }: { actor: string; id: string 
               <strong>
                 {review.assigned ? 'Gán' : 'Gỡ'} kho {name(choice)}
               </strong>
-              <p>Trước (phạm vi nhìn thấy) — {list(ids)}</p>
+              <p>Trước (phạm vi truy cập) — {list(ids)}</p>
               <p>
-                Sau (phạm vi nhìn thấy) —{' '}
+                Sau (phạm vi truy cập) —{' '}
                 {list(review.assigned ? [...ids, choice] : ids.filter((key) => key !== choice))}
               </p>
               <p>Phiên bản {review.version}</p>

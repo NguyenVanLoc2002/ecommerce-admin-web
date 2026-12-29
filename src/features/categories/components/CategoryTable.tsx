@@ -256,7 +256,7 @@ export function CategoryTable({
                     toggleCollapsed(categoryId);
                   }}
                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-                  aria-label={isCollapsed ? 'Expand category' : 'Collapse category'}
+                  aria-label={isCollapsed ? 'Mở danh mục con' : 'Thu gọn danh mục con'}
                   aria-expanded={!isCollapsed}
                 >
                   {isCollapsed ? (
@@ -279,7 +279,7 @@ export function CategoryTable({
                   </p>
                   {row.original.depth > 0 && (
                     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">
-                      L{row.original.depth + 1}
+                      Cấp {row.original.depth + 1}
                     </span>
                   )}
                 </div>
@@ -289,11 +289,11 @@ export function CategoryTable({
                   </p>
                   {row.original.depth > 0 && row.original.parentName && (
                     <p className="truncate text-xs text-gray-400">
-                      under {row.original.parentName}
+                      Thuộc danh mục {row.original.parentName}
                     </p>
                   )}
                   {row.original.depth > 0 && !row.original.parentLoaded && (
-                    <p className="truncate text-xs text-gray-400">parent not loaded</p>
+                    <p className="truncate text-xs text-gray-400">Chưa tải được danh mục cha</p>
                   )}
                 </div>
               </div>
@@ -333,7 +333,7 @@ export function CategoryTable({
         className: 'text-right',
         cell: ({ row }) => (
           row.original.category.sortOrder == null ? (
-            <span className="text-sm text-gray-400">Not set</span>
+            <span className="text-sm text-gray-400">Chưa đặt</span>
           ) : (
             <span className="text-sm font-semibold tabular-nums text-gray-700">
               {row.original.category.sortOrder}
@@ -382,7 +382,7 @@ export function CategoryTable({
             htmlFor="category-search"
             className="mb-1 block px-1 text-[11px] font-medium uppercase tracking-wide text-gray-500"
           >
-            Search
+            Tìm kiếm
           </label>
           <Input
             id="category-search"
@@ -414,7 +414,7 @@ export function CategoryTable({
             htmlFor="category-record-scope-filter"
             className="px-1 text-[11px] font-medium uppercase tracking-wide text-gray-500"
           >
-            Record scope
+            Tình trạng bản ghi
           </label>
           <Select
             id="category-record-scope-filter"
@@ -447,10 +447,10 @@ export function CategoryTable({
             title="Không tìm thấy danh mục"
             message={
               filters.deletedState === SoftDeleteState.DELETED
-                ? 'Deleted categories will appear here.'
+                ? 'Danh mục đã xóa sẽ xuất hiện tại đây.'
                 : filters.deletedState === SoftDeleteState.ALL
-                  ? 'Adjust your filters or add a new category.'
-                  : 'Create your first category to organize your catalog.'
+                  ? 'Hãy thay đổi bộ lọc hoặc tạo danh mục mới.'
+                  : 'Tạo danh mục đầu tiên để sắp xếp sản phẩm.'
             }
             action={canWrite ? { label: 'Tạo danh mục', onClick: onCreateNew } : undefined}
           />

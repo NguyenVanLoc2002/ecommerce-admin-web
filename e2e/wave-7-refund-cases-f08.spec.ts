@@ -380,11 +380,11 @@ async function setup(
 
 async function openEmbedded(page: Page) {
   await page.goto('/payments/' + paymentId);
-  const toggle = page.getByRole('button', { name: 'Xem hoàn ngoài đổi trả' });
+  const toggle = page.getByRole('button', { name: 'Xem hoàn tiền ngoài quy trình đổi trả' });
   await expect(toggle).toBeVisible();
   await toggle.click();
   await expect(
-    page.getByRole('heading', { name: 'Hoàn tiền ngoài đổi trả', exact: true }),
+    page.getByRole('heading', { name: 'Hoàn tiền ngoài quy trình đổi trả', exact: true }),
   ).toBeVisible();
 }
 async function openCreate(page: Page) {
@@ -404,7 +404,7 @@ async function fillCreate(dialog: ReturnType<Page['getByRole']>) {
 async function openCase(page: Page) {
   await page.goto('/refund-cases/' + caseId);
   await expect(
-    page.getByRole('heading', { name: 'Hoàn tiền ngoài đổi trả', exact: true }),
+    page.getByRole('heading', { name: 'Hoàn tiền ngoài quy trình đổi trả', exact: true }),
   ).toBeVisible();
 }
 
@@ -416,8 +416,8 @@ test('F08 REF-100 preserved; REF-101–105 reference states and independent read
   await page.goto('/payments/' + paymentId);
   await expect(page.locator('[data-frame="REF-100"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('REF-100.png') });
-  await page.getByRole('button', { name: 'Xem hoàn ngoài đổi trả' }).click();
-  await expect(page.getByText('Tối đa còn hoàn (Backend)')).toBeVisible();
+  await page.getByRole('button', { name: 'Xem hoàn tiền ngoài quy trình đổi trả' }).click();
+  await expect(page.getByText('Tối đa còn hoàn (hệ thống)')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath('REF-101.png'), fullPage: true });
   await page.getByRole('button', { name: /RF-F08-001/ }).click();
@@ -456,7 +456,7 @@ test('F08 create holds canonical amount, no self approve and exact manual action
   expect(f.writes).toHaveLength(0);
   await fillCreate(dialog);
   await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.')).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.')).toBeVisible();
   await expect.poll(() => f.writes.length).toBe(1);
   expect(f.writes[0].body).toMatchObject({
     paymentId,
@@ -532,7 +532,7 @@ test('F08 lost response holds opaque recovery across reload; only explicit same-
   expect(stored).not.toContain('Hủy hợp lệ fixture');
   expect(stored).not.toContain('500000');
   await page.reload();
-  await page.getByRole('button', { name: 'Xem hoàn ngoài đổi trả' }).click();
+  await page.getByRole('button', { name: 'Xem hoàn tiền ngoài quy trình đổi trả' }).click();
   await page.getByRole('button', { name: 'Phục hồi cùng lệnh' }).click();
   const d = page.getByRole('dialog', { name: 'Phục hồi đúng lệnh ban đầu' });
   await fillCreate(d);
@@ -543,7 +543,7 @@ test('F08 lost response holds opaque recovery across reload; only explicit same-
   await page.getByRole('button', { name: 'Phục hồi cùng lệnh' }).click();
   await fillCreate(d);
   await d.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1].body).toEqual(f.writes[0].body);
 });
@@ -576,7 +576,7 @@ test('F08 UNKNOWN stays held, verifier action server-owned, cannot perform trans
     .getByRole('checkbox', { name: 'Tôi đã xác minh độc lập bằng chứng xác nhận không ghi nợ.' })
     .check();
   await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0].path).toBe('/' + caseId + '/release');
 });
@@ -608,7 +608,7 @@ test('F08 evidence requires single-transfer attestation and source currency; no 
   await d.getByLabel('Thời điểm hoàn thực tế').fill(actualTransferAt);
   await page.screenshot({ path: info.outputPath('REF-104-executor-evidence-dialog.png') });
   await d.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0].body).toMatchObject({
     settlementCurrency: 'VND',
@@ -651,7 +651,7 @@ test('F08 independent verifier confirms exact stored evidence rather than reques
   expect(f.writes).toHaveLength(0);
   await d.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   await d.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0].body).toMatchObject({
     confirmedSingleTransfer: true,
@@ -800,7 +800,7 @@ test('F08 R2 equal instant different offsets and explicit documentary confirmati
   await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng độc lập đúng một/ }).check();
   await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   await dialog.getByRole('button', { name: 'Xác nhận ghi nhận' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(1);
   expect(f.writes[0].body).toMatchObject({
     confirmedCollectionBeforeTransfer: true,
@@ -847,7 +847,7 @@ test('F08 R2 lost verification response preserves documentary attestation in sam
   expect(f.writes).toHaveLength(1);
   await dialog.getByRole('checkbox', { name: /Tôi đã kiểm chứng chứng từ nguồn/ }).check();
   await dialog.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1].body).toEqual(f.writes[0].body);
 });
@@ -891,7 +891,7 @@ test('F08 R1 lost evidence response keeps timestamp and source in exact original
   await fillEvidence(dialog);
   await dialog.getByLabel('Tiền tệ gốc đối soát').fill('VND');
   await dialog.getByRole('button', { name: 'Gửi lại cùng khóa' }).click();
-  await expect(page.getByText('Đã nhận biên nhận từ Backend.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã nhận biên nhận từ hệ thống.', { exact: false })).toBeVisible();
   expect(f.writes).toHaveLength(2);
   expect(f.writes[1].body).toEqual(f.writes[0].body);
   await expect(page.getByText('2026-12-25 17:15:00+07:00').first()).toBeVisible();
@@ -906,11 +906,11 @@ test('F08 independent permission allows UUID lookup without payment.read', async
   const f = await setup(page, { mode: 'maker', existing: false, paymentRead: false });
   await page.goto('/refund-cases');
   await expect(
-    page.getByRole('heading', { name: 'Tra cứu giao dịch theo ID thanh toán' }),
+    page.getByRole('heading', { name: 'Tra cứu giao dịch theo Mã thanh toán' }),
   ).toBeVisible();
-  await page.getByLabel('ID thanh toán').fill(paymentId);
+  await page.getByLabel('Mã thanh toán').fill(paymentId);
   await page.getByRole('button', { name: 'Tra giao dịch', exact: true }).click();
-  await expect(page.getByText('Tối đa còn hoàn (Backend)')).toBeVisible();
+  await expect(page.getByText('Tối đa còn hoàn (hệ thống)')).toBeVisible();
   expect(f.requests).toContain('GET /payments/' + paymentId + '/eligibility');
   expect(f.writes).toHaveLength(0);
 });

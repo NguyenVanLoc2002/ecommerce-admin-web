@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { isAxiosError } from 'axios';
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { AppError } from '@/shared/types/api.types';
@@ -25,11 +26,11 @@ export function setStockFormError<T extends FieldValues>(
 
   if (error instanceof AppError) {
     for (const { field, message } of error.fieldErrors ?? []) {
-      setError(field as Path<T>, { message });
+      setError(field as Path<T>, { message: getAdminFieldErrorMessage(message) });
     }
 
     if (error.code === 'INVENTORY_NOT_ENOUGH') {
-      setError('quantity' as Path<T>, { message: error.message });
+      setError('quantity' as Path<T>, { message: getAdminErrorMessage(error, 'Số lượng chưa hợp lệ. Vui lòng kiểm tra lại.') });
     }
 
     setError('root.server', { message: getPhase3AdminErrorMessage(error, fallback) });

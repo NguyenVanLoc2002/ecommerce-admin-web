@@ -64,8 +64,8 @@ export function classifyVoucherWriteError(error: unknown) {
 }
 
 export const voucherWriteMessages = {
-  unversioned: 'Thiếu phiên bản voucher. Hãy tải lại bản ghi trước khi lưu.',
-  duplicate: 'Mã voucher này đã được sử dụng.',
+  unversioned: 'Thiếu phiên bản mã giảm giá. Hãy tải lại bản ghi trước khi lưu.',
+  duplicate: 'Mã giảm giá này đã được sử dụng.',
   forbidden: 'Bạn không còn quyền thực hiện thao tác này.',
   missing: 'Không tìm thấy bản ghi. Hãy tải lại trước khi tiếp tục.',
   conflict: 'Dữ liệu đã thay đổi hoặc bị trùng. Hãy đối chiếu bản ghi mới nhất trước khi thao tác lại.',
@@ -75,9 +75,9 @@ export const voucherWriteMessages = {
 
 export function voucherReadError(error: unknown) {
   const kind = classifyVoucherWriteError(error);
-  if (kind === 'forbidden') return 'Bạn không có quyền xem dữ liệu voucher.';
-  if (kind === 'missing') return 'Không tìm thấy voucher hoặc bản ghi đã xóa.';
-  return 'Không tải được dữ liệu voucher.';
+  if (kind === 'forbidden') return 'Bạn không có quyền xem dữ liệu mã giảm giá.';
+  if (kind === 'missing') return 'Không tìm thấy mã giảm giá hoặc bản ghi đã xóa.';
+  return 'Không tải được dữ liệu mã giảm giá.';
 }
 
 export const VOUCHER_ACTIVE_OPTIONS = [

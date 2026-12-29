@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useCatalogWriteAccess } from '@/features/products/hooks/useCatalogWriteAccess';
 import { useState } from 'react';
 import { queryKeys } from '@/constants/queryKeys';
@@ -99,11 +100,11 @@ export function BrandListPage() {
     } catch (err) {
       if (err instanceof AppError) {
         if (err.code === 'CONFLICT') {
-          toast.error('A brand with this name or slug already exists.');
+          toast.error('Tên hoặc đường dẫn định danh đã được sử dụng.');
         } else if (err.fieldErrors?.length) {
           throw err;
         } else {
-          toast.error(err.message || 'Không lưu được thương hiệu. Vui lòng thử lại.');
+          toast.error(getAdminErrorMessage(err, 'Không lưu được thương hiệu. Vui lòng thử lại.'));
         }
       } else {
         toast.error('Không lưu được thương hiệu. Vui lòng thử lại.');

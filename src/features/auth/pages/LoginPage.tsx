@@ -2,10 +2,13 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import { useAuthStore } from '@/shared/stores/authStore';
+import { ADMIN_APP_TITLE } from '@/constants/branding';
+import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { routes } from '@/constants/routes';
 import { LoginForm } from '../components/LoginForm';
 
 export function LoginPage() {
+  usePageTitle('Đăng nhập');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -25,8 +28,8 @@ export function LoginPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-600">
             <ShoppingBag className="h-6 w-6 text-white" aria-hidden />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Fashion Shop Admin</h1>
-          <p className="mt-1 text-sm text-gray-500">Sign in to your account to continue</p>
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">{ADMIN_APP_TITLE}</h1>
+          <p className="mt-1 text-sm text-gray-500">Đăng nhập để tiếp tục</p>
         </div>
 
         {/* Card */}

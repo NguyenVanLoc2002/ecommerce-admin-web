@@ -9,42 +9,31 @@ import { useOrderAction } from '../hooks/useUpdateOrderStatus';
 import { useCancellationOperation } from '../hooks/useCancellationOperation';
 import type { CancellationOperation } from '../services/orderService';
 import type { Order, OrderAction } from '../types/order.types';
+import { canRequestOrderCancellation, nextOrderAction, type OrderWriteGrant } from '../utils/orderActions';
 import { CancelOrderModal } from './CancelOrderModal';
 
 const ACTIONS = {
   confirm: { title: 'Xác nhận đơn hàng?', label: 'Xác nhận đơn', detail: 'Khách sẽ nhận thông báo xác nhận.', icon: CheckCircle2 },
   process: { title: 'Chuyển sang đang xử lý?', label: 'Bắt đầu xử lý', detail: 'Đơn được chuyển sang bước chuẩn bị.', icon: ArrowRight },
   deliver: { title: 'Ghi nhận đã giao?', label: 'Ghi nhận đã giao', detail: 'Chỉ xác nhận khi khách đã nhận hàng.', icon: PackageCheck },
-  complete: { title: 'Hoàn tất đơn hàng?', label: 'Hoàn tất đơn', detail: 'Backend sẽ ghi nhận hoàn tất và xử lý phần tồn đang giữ theo đơn. Đây không phải thao tác hoàn tiền.', icon: CheckCircle2 },
+  complete: { title: 'Hoàn tất đơn hàng?', label: 'Hoàn tất đơn', detail: 'hệ thống sẽ ghi nhận hoàn tất và xử lý phần tồn đang giữ theo đơn. Đây không phải thao tác hoàn tiền.', icon: CheckCircle2 },
 };
+
+const actionButtonClass = 'h-auto min-h-10 w-full py-2 sm:w-44';
 
 const CANCEL_LABEL = { PENDING: 'Đang chờ kết quả hủy', UNKNOWN: 'Chưa xác định kết quả hủy', CONFIRMED: 'Đã xác nhận hủy', REJECTED: 'Không xác nhận hủy' };
 type NoteMode = 'request' | 'reconcile-confirmed' | 'reconcile-active';
-type WriteGrant = 'order.write' | 'order.write.restricted';
-
-// Some Backend preconditions (a live stock hold and paidAt for a partial refund) are not part
-// of OrderResponse. UI must not invent them; the server authorizes and validates every resubmit.
-function nextAction(order: Order): Exclude<OrderAction, 'cancel'> | undefined {
-  const onlinePaid = order.paymentMethod !== 'ONLINE' || order.paymentStatus === 'PAID';
-  if (order.status === 'PENDING' && order.paymentMethod === 'COD') return 'confirm';
-  if (order.status === 'AWAITING_PAYMENT' && order.paymentMethod === 'ONLINE' && onlinePaid) return 'confirm';
-  if (order.status === 'CONFIRMED' && onlinePaid) return 'process';
-  if (order.status === 'SHIPPED' && onlinePaid) return 'deliver';
-  if (order.status === 'DELIVERED' && (onlinePaid || order.paymentStatus === 'PARTIALLY_REFUNDED')) return 'complete';
-  return undefined;
-}
-
 function blocksOrderProgress(operation: CancellationOperation | null | undefined) {
   return operation != null && operation.status !== 'REJECTED';
 }
 
-export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckGrant, relatedActions }: {
+export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckGrant, onBusyChange }: {
   order: Order;
   refetch: () => void;
   canWrite: boolean;
   canCancel: boolean;
-  recheckGrant: (grant: WriteGrant) => Promise<boolean>;
-  relatedActions?: React.ReactNode;
+  recheckGrant: (grant: OrderWriteGrant) => Promise<boolean>;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const { confirm } = useConfirmDialog();
   const orderAction = useOrderAction(order.id);
@@ -56,9 +45,9 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
   const confirming = useRef(false);
   const operation = cancellation.data;
   const hasOngoingCancellation = operation?.status === 'PENDING' || operation?.status === 'UNKNOWN';
-  const action = canWrite && !blocksOrderProgress(operation) ? nextAction(order) : undefined;
+  const action = canWrite && !blocksOrderProgress(operation) ? nextOrderAction(order) : undefined;
   const mayRequestCancel = canCancel && cancellation.isSuccess && !operation &&
-    ['PENDING', 'AWAITING_PAYMENT', 'CONFIRMED', 'PROCESSING', 'SHIPPED'].includes(order.status);
+    canRequestOrderCancellation(order.status);
   const mayReconcile = canCancel && operation?.status === 'UNKNOWN';
 
   function onFailure(error: unknown, fallback: string) {
@@ -73,10 +62,11 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
     }
   }
 
-  async function withGrant(kind: OrderAction | 'reconcile', grant: WriteGrant, run: () => Promise<void>, fallback: string) {
+  async function withGrant(kind: OrderAction | 'reconcile', grant: OrderWriteGrant, run: () => Promise<void>, fallback: string) {
     if (gate.current) return;
     gate.current = true;
     setPending(kind);
+    onBusyChange?.(true);
     setErrorMessage(undefined);
     try {
       if (!await recheckGrant(grant)) {
@@ -89,6 +79,7 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
     } finally {
       gate.current = false;
       setPending(null);
+      onBusyChange?.(false);
     }
   }
 
@@ -140,45 +131,41 @@ export function OrderActionPanel({ order, refetch, canWrite, canCancel, recheckG
   const activeDefinition = action ? ACTIONS[action] : undefined;
   const disabled = pending != null || orderAction.isPending || cancellation.reconcile.isPending;
 
-  return <section aria-labelledby="order-next-actions" className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
-    <div className="border-b border-line px-4 py-3 sm:px-5">
-      <h2 id="order-next-actions" className="text-base font-bold text-gray-900">Thao tác tiếp theo</h2>
-      <p className="mt-1 text-sm text-gray-600">Các thao tác phụ thuộc vào trạng thái và quyền của bạn.</p>
-    </div>
-    <div className="space-y-3 px-4 py-4 sm:px-5">
-      <div className="flex min-w-0 flex-wrap gap-2">
-        {action && activeDefinition && <Button size="sm" onClick={() => void handleAction(action)}
-          rightIcon={<activeDefinition.icon className="size-4" aria-hidden />}
-          isLoading={pending === action} disabled={disabled || responseUnknown}>
-          {activeDefinition.label}
-        </Button>}
-        {mayRequestCancel && <Button size="sm" variant="secondary" onClick={() => { setErrorMessage(undefined); setNoteMode('request'); }}
-          leftIcon={<XCircle className="size-4" aria-hidden />} disabled={disabled}>Yêu cầu hủy đơn</Button>}
-        {relatedActions}
-        {!action && !mayRequestCancel && !relatedActions &&
-          <p className="text-sm text-gray-600">Không có thao tác khả dụng cho trạng thái và quyền hiện tại.</p>}
-      </div>
-      {operation && <div role="status" className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
-        <p className="text-sm font-semibold text-warning-900">{CANCEL_LABEL[operation.status]}</p>
-        {operation.status === 'REJECTED' && <p className="text-sm text-warning-800">
-          Yêu cầu hủy đã kết thúc mà không hủy đơn. Hệ thống chỉ ghi nhận một yêu cầu hủy cho mỗi đơn,
-          nên không thể tạo yêu cầu mới.
-        </p>}
-        {operation.lastErrorCode && <p className="text-xs text-warning-800 [overflow-wrap:anywhere]">{operation.lastErrorCode}</p>}
-        {mayReconcile && <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="danger" disabled={disabled} onClick={() => { setErrorMessage(undefined); setNoteMode('reconcile-confirmed'); }}>Hãng xác nhận đã hủy</Button>
-          <Button size="sm" variant="secondary" disabled={disabled} onClick={() => { setErrorMessage(undefined); setNoteMode('reconcile-active'); }}>Hãng xác nhận còn hoạt động</Button>
-        </div>}
-        {hasOngoingCancellation && <Button size="sm" variant="secondary" disabled={disabled} onClick={() => void cancellation.refetch()}>Kiểm tra lại kết quả</Button>}
+  return <div className="min-w-0 space-y-3">
+    {(activeDefinition || mayRequestCancel) && <div className="flex flex-wrap gap-2">
+      {action && activeDefinition && <Button className={actionButtonClass} onClick={() => void handleAction(action)}
+        leftIcon={<activeDefinition.icon className="size-4 shrink-0" aria-hidden />}
+        isLoading={pending === action} disabled={disabled || responseUnknown}>
+        {activeDefinition.label}
+      </Button>}
+      {mayRequestCancel && <Button variant="secondary"
+        className={`${actionButtonClass} border-danger-200 text-danger-700 hover:bg-danger-50 active:bg-danger-100`}
+        onClick={() => { setErrorMessage(undefined); setNoteMode('request'); }}
+        leftIcon={<XCircle className="size-4 shrink-0" aria-hidden />} disabled={disabled}>Yêu cầu hủy đơn</Button>}
+    </div>}
+    {cancellation.isPending && <p role="status" className="text-sm text-gray-600">Đang kiểm tra yêu cầu hủy…</p>}
+    {cancellation.isSuccess && !action && !mayRequestCancel && !operation &&
+      <p className="text-sm text-gray-600">Không có thao tác khả dụng cho trạng thái và quyền hiện tại.</p>}
+    {operation && <div role="status" className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3">
+      <p className="text-sm font-semibold text-warning-900">{CANCEL_LABEL[operation.status]}</p>
+      {operation.status === 'REJECTED' && <p className="text-sm text-warning-800">
+        Yêu cầu hủy đã kết thúc mà không hủy đơn. Hệ thống chỉ ghi nhận một yêu cầu hủy cho mỗi đơn,
+        nên không thể tạo yêu cầu mới.
+      </p>}
+      {operation.lastErrorCode && <p className="text-xs text-warning-800 [overflow-wrap:anywhere]">{operation.lastErrorCode}</p>}
+      {mayReconcile && <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="danger" disabled={disabled} onClick={() => { setErrorMessage(undefined); setNoteMode('reconcile-confirmed'); }}>Hãng xác nhận đã hủy</Button>
+        <Button size="sm" variant="secondary" disabled={disabled} onClick={() => { setErrorMessage(undefined); setNoteMode('reconcile-active'); }}>Hãng xác nhận còn hoạt động</Button>
       </div>}
-      {cancellation.isError && <div className="rounded-lg border border-danger-200 bg-danger-50 p-3" role="alert">
-        <p className="text-sm text-danger-700">Không thể tải trạng thái yêu cầu hủy.</p>
-        <Button size="sm" variant="secondary" className="mt-2" onClick={() => void cancellation.refetch()}>Thử lại</Button>
-      </div>}
-      {errorMessage && !noteMode && <p role="alert" className="text-sm text-danger-700">{errorMessage}</p>}
-    </div>
+      {hasOngoingCancellation && <Button size="sm" variant="secondary" disabled={disabled} onClick={() => void cancellation.refetch()}>Kiểm tra lại kết quả</Button>}
+    </div>}
+    {cancellation.isError && <div className="rounded-lg border border-danger-200 bg-danger-50 p-3" role="alert">
+      <p className="text-sm text-danger-700">Không thể tải trạng thái yêu cầu hủy.</p>
+      <Button size="sm" variant="secondary" className="mt-2" onClick={() => void cancellation.refetch()}>Thử lại</Button>
+    </div>}
+    {errorMessage && !noteMode && <p role="alert" className="text-sm text-danger-700">{errorMessage}</p>}
     <CancelOrderModal open={noteMode != null} mode={noteMode ?? 'request'} orderCode={order.orderCode}
       onClose={() => setNoteMode(null)} isSubmitting={pending === 'cancel' || pending === 'reconcile'}
       onSubmit={(note) => void submitNote(note)} error={errorMessage} />
-  </section>;
+  </div>;
 }

@@ -119,7 +119,7 @@ function PaymentDetailContent({ paymentId }: { paymentId: string }) {
                       <div className="min-w-0 flex-1">
                         <PageHeader title={payment.paymentCode || 'Chi tiết thanh toán'}
                           description={payment.orderCode ? `Đơn hàng ${payment.orderCode}` : undefined}
-                          actions={<CopyValueButton value={payment.id} label="Sao chép ID thanh toán" />} />
+                          actions={<CopyValueButton value={payment.id} label="Sao chép mã định danh khoản thanh toán" />} />
                       </div>
                     </div>
                     <PaymentDetail payment={payment} transactions={history.data} transactionsLoading={history.isLoading}

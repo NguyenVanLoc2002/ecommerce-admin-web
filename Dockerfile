@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=npm_ca test "$(node --version)" = "v$(cat .nvmrc)" \
 COPY . .
 ARG VITE_API_BASE_URL=http://localhost:8080/api/v1
 ARG VITE_SITE_URL=http://localhost:4173
-ARG VITE_APP_TITLE="Fashion Shop Admin"
+ARG VITE_APP_TITLE="Quản trị LOCEN STUDIO"
 RUN npm run build
 
 FROM nginx:1.28-alpine

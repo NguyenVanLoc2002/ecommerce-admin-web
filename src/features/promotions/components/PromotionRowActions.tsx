@@ -34,7 +34,7 @@ export function PromotionRowActions({ promotion, canWrite, recheckWrite, onReloa
     try {
       const ok = await confirm({
         title: 'Xóa khuyến mãi?',
-        description: `“${promotion.name}” sẽ bị xóa mềm. Voucher gắn với khuyến mãi này có thể không dùng được cho đơn mới. Khoản giảm của đơn đã lưu không thay đổi.`,
+        description: `“${promotion.name}” sẽ bị xóa mềm. Mã giảm giá gắn với khuyến mãi này có thể không dùng được cho đơn mới. Khoản giảm của đơn đã lưu không thay đổi.`,
         confirmLabel: 'Xóa khuyến mãi',
         cancelLabel: 'Hủy',
         variant: 'destructive',

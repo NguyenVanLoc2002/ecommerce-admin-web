@@ -12,7 +12,7 @@ import { RULE_LABELS, promotionWriteFailure } from '../lib/promotionPresentation
 
 const RULE_HINTS = {
   MIN_ORDER_AMOUNT: 'Nhập số tiền bằng VND.',
-  SPECIFIC_PRODUCTS: 'Nhập UUID sản phẩm từ Danh mục hàng, ngăn cách bằng dấu phẩy.',
+  SPECIFIC_PRODUCTS: 'Nhập UUID sản phẩm từ Danh mục hàng hóa, ngăn cách bằng dấu phẩy.',
   SPECIFIC_CATEGORIES: 'Nhập UUID danh mục, ngăn cách bằng dấu phẩy.',
   SPECIFIC_BRANDS: 'Nhập UUID thương hiệu, ngăn cách bằng dấu phẩy.',
   FIRST_ORDER: 'Chỉ áp dụng cho đơn đầu tiên đáp ứng quy tắc của máy chủ.',

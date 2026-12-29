@@ -31,7 +31,7 @@ export function LoyaltyOperationsReportPage() {
   const role = useAuthStore(s => s.role);
   const actor = useOperationsActor();
   const location = useLocation();
-  useBreadcrumbLabel(location.pathname, 'Báo cáo Loyalty');
+  useBreadcrumbLabel(location.pathname, 'Báo cáo tích điểm và đổi quà');
   const capability = useOperationsCapabilities();
   const refetchCapability = capability.refetch;
   const refreshPermission = useCallback(() => { void refetchCapability(); }, [refetchCapability]);
@@ -113,7 +113,7 @@ function ReportContent({ refreshPermission }: { refreshPermission: () => void })
   const show = visibleSnapshot && !rowsForbidden && !rowsExpired ? visibleSnapshot : undefined;
   const pageData = !rows.isError && rows.isFetchedAfterMount ? rows.data : undefined;
   return <div className="min-w-0 space-y-5" data-frame="LOY-107" data-testid="loy-report">
-    <PageHeader title="Báo cáo Loyalty" description="Báo cáo theo kỳ với thời điểm đối chiếu cố định. Dữ liệu không chứa thông tin giao nhận hoặc chứng từ." />
+    <PageHeader title="Báo cáo tích điểm và đổi quà" description="Báo cáo theo kỳ với thời điểm đối chiếu cố định. Dữ liệu không chứa thông tin giao nhận hoặc chứng từ." />
     <LoyaltyTabs />
     <form className="min-w-0 space-y-3 rounded-lg border border-line bg-surface p-4"
       onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -137,17 +137,17 @@ function ReportContent({ refreshPermission }: { refreshPermission: () => void })
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" data-testid="loy-report-create" isLoading={report.isPending}>Tạo báo cáo kỳ</Button>
-        <span className="text-xs text-muted">Mặc định 31 ngày · Tối đa 90 ngày · 2 ảnh chụp đồng thời mỗi người thao tác, hiệu lực 5 phút</span>
+        <span className="text-xs text-muted">Mặc định 31 ngày · Tối đa 90 ngày · 2 bản báo cáo đang có hiệu lực cho mỗi người, hiệu lực 5 phút</span>
       </div>
       {validation && <p role="alert" className="text-sm text-danger-700">{validation}</p>}
     </form>
     {report.isPending && <LoyaltyReadState />}
     {report.isError && <p role="alert" className="rounded-md border border-line bg-surface p-4 text-sm text-danger-700">{reportError(report.error)}</p>}
-    {expired || rowsExpired ? <p role="alert" className="rounded-lg border border-line bg-surface p-4">Báo cáo đã hết hạn hoặc không còn hiệu lực. Tạo ảnh chụp kỳ mới để tiếp tục.</p> : null}
+    {expired || rowsExpired ? <p role="alert" className="rounded-lg border border-line bg-surface p-4">Báo cáo đã hết hạn hoặc không còn hiệu lực. Tạo báo cáo kỳ mới để tiếp tục.</p> : null}
     {denied || rowsForbidden ? <ForbiddenState /> : null}
     {show && <>
-      <section className="min-w-0 rounded-lg border border-line bg-surface p-4 text-sm space-y-2" aria-label="Phạm vi ảnh chụp dữ liệu">
-        <h2 className="font-semibold">Ảnh chụp dữ liệu đã tạo</h2>
+      <section className="min-w-0 rounded-lg border border-line bg-surface p-4 text-sm space-y-2" aria-label="Phạm vi dữ liệu tại thời điểm đối chiếu">
+        <h2 className="font-semibold">Dữ liệu tại thời điểm đối chiếu</h2>
         <dl className="grid gap-3 min-w-0 sm:grid-cols-2">
           <div><dt className="text-muted text-xs">Kỳ tiếp nhận / ghi nhận / điểm</dt><dd>{show.filter.fromDate} đến {show.filter.toDate} · Giờ Việt Nam</dd></div>
           <div><dt className="text-muted text-xs">Thời điểm đối chiếu</dt><dd>{formatDateTimeSeconds(show.asOf)}</dd></div>
@@ -167,7 +167,7 @@ function ReportContent({ refreshPermission }: { refreshPermission: () => void })
         <h2 className="px-4 pt-4 font-semibold text-ink">{sections.find(s => s.key === section)?.name}</h2>
         {rows.isError ? <div className="space-y-3 p-4">
           <p role="alert" className="text-danger-700 text-sm">{reportError(rows.error)} Chưa hiển thị chi tiết.</p>
-          <Button variant="secondary" size="sm" onClick={() => void rows.refetch()}>Tải lại chi tiết cùng ảnh chụp</Button>
+          <Button variant="secondary" size="sm" onClick={() => void rows.refetch()}>Tải lại chi tiết của báo cáo hiện tại</Button>
         </div> : !pageData ? <LoyaltyReadState /> : <>
           {pageData.items.length ? <ReportRows rows={pageData.items} section={section} canReadCase={canReadCase} canReadLedger={canReadLedger} />
             : <EmptyState title="Không có bản ghi phù hợp trong nhóm này" />}
@@ -176,14 +176,14 @@ function ReportContent({ refreshPermission }: { refreshPermission: () => void })
         </>}
       </div>
     </>}
-    {!snapshot && !report.isPending && !report.isError && !expired && !denied && <EmptyState title="Chưa tạo báo cáo" message="Chọn kỳ và tạo ảnh chụp. Không tự tính tổng từ một trang danh sách." />}
+    {!snapshot && !report.isPending && !report.isError && !expired && !denied && <EmptyState title="Chưa tạo báo cáo" message="Chọn kỳ và tạo báo cáo để xem số liệu tổng hợp." />}
   </div>;
 }
 
 function SummaryCards({ summary }: { summary: ReportSummary }) {
   return <section className="grid min-w-0 gap-4 md:grid-cols-2" aria-label="Tổng hợp theo cùng ảnh chụp">
     <Metric icon={<Gift className="size-4" />} title="Lượt tiếp nhận trong kỳ">
-      <Fact label="Canonical redemption ID" value={reportCount(summary.acceptedCount)} testid="loy-summary-accepted" />
+      <Fact label="Mã lượt đổi quà gốc" value={reportCount(summary.acceptedCount)} testid="loy-summary-accepted" />
       <p className="text-xs text-muted">Tính theo acceptedAt, không tính quà thay thế là lượt mới.</p>
     </Metric>
     <Metric icon={<History className="size-4" />} title="Khối lượng xử lý đã ghi nhận">
@@ -226,7 +226,7 @@ function SummaryCards({ summary }: { summary: ReportSummary }) {
         <div><dt className="text-muted text-xs">Ròng</dt><dd data-testid="loy-summary-net" className="font-semibold tabular-nums">{signedPoints(summary.netPoints)}</dd></div>
       </dl>
       <p className="text-xs text-muted">Số bút toán ghi nhận: {reportCount(summary.ledgerEntryCount)}.</p>
-      <p className="text-xs text-muted">Bút toán chuẩn, không nhân bản ledger hoặc cộng điểm xét hạng.</p>
+      <p className="text-xs text-muted">Bút toán gốc trong sổ điểm, không tính lại điểm xét hạng.</p>
     </Metric>
   </section>;
 }
@@ -273,7 +273,7 @@ function ReportRows({ rows, section, canReadCase, canReadLedger }: {
       </div>
       <div className="min-w-0 break-all space-y-1">
         {section === 'WORKLOAD' || section === 'BACKLOG' ? <>
-          <p className="text-muted text-xs">{section === 'WORKLOAD' ? 'Người phụ trách lúc ghi nhận' : 'Người phụ trách tại snapshot'}</p>
+          <p className="text-muted text-xs">{section === 'WORKLOAD' ? 'Người phụ trách lúc ghi nhận' : 'Người phụ trách tại thời điểm đối chiếu'}</p>
           <p>{assignmentLabel(row)}</p><p className="text-muted text-xs">Chu kỳ: {row.cycleId ?? 'Không rõ (UNKNOWN)'}</p>
         </> : <p className="text-xs text-muted">Không áp dụng quy gán người phụ trách.</p>}
       </div>

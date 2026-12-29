@@ -111,7 +111,7 @@ export function CarrierOverview({ carrier: c }: { carrier: Carrier }) {
           ['Máy chủ API', endpointOrigin(c.baseUrl)],
           ['Khóa API', saved(c.hasApiKey)],
           ['Khóa bí mật', saved(c.hasSecretKey)],
-          ['Khóa webhook', saved(c.hasWebhookSecret)],
+          ['Khóa xác thực thông báo', saved(c.hasWebhookSecret)],
         ]}
       />
       {c.providerType === 'AHAMOVE' && <AhamoveSummary key={c.id} id={c.id} />}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CircleAlert, PackageCheck, ShoppingBag, SlidersHorizontal, Truck, UserRound } from 'lucide-react';
+import { CircleAlert, PackageCheck, ShoppingBag, SlidersHorizontal, Truck, UserRound } from 'lucide-react';
 import { DataTable } from '@/shared/components/table/DataTable';
 import { FilterChips, type FilterChip } from '@/shared/components/table/FilterChips';
 import { TableToolbar } from '@/shared/components/table/TableToolbar';
@@ -16,6 +16,7 @@ import type { ColumnDef, SortState } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { OrderSummary, OrderListParams } from '../types/order.types';
 import { visibleOrderAttention, orderAttention, orderDateParts, orderPaymentMethod, orderStage } from '../utils/orderPresentation';
+import { OrderRowActions } from './OrderRowActions';
 import { OrderStageBadge } from './OrderStageBadge';
 
 // Keep these widths and density scoped to Orders: other grids retain their defaults.
@@ -37,12 +38,17 @@ interface OrderTableProps {
   onSortChange: (sort: SortState) => void;
   onOpenFilters: () => void;
   canReadCustomers?: boolean;
+  canWrite?: boolean;
+  canCancel?: boolean;
+  canCreateShipment?: boolean;
+  onOpenAction?: (order: OrderSummary) => void;
   errorMessage?: string;
 }
 
 export function OrderTable({
   data, isLoading, isError, onRetry, filters, onFiltersChange,
   sort, onSortChange, onOpenFilters, canReadCustomers = false, errorMessage,
+  canWrite = false, canCancel = false, canCreateShipment = false, onOpenAction,
 }: OrderTableProps) {
   const chips: FilterChip[] = [
     ...(filters.status ? [{ key: 'status', label: 'Đơn', value: orderStage('order', filters.status).label }] : []),
@@ -132,13 +138,10 @@ export function OrderTable({
     {
       id: 'actions', header: 'Thao tác',
       ...column('w-16 xl:w-[6.25rem]', `${pinnedAction} px-1.5`, `${pinnedAction} px-1.5`),
-      cell: ({ row }) => <Link
-        className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line px-2 py-1 text-sm font-semibold hover:bg-primary-50 focus-visible:outline-primary-600 xl:min-h-9"
-        to={routes.orders.detail(row.original.id)} aria-label={`Chi tiết đơn ${row.original.orderCode}`} title="Chi tiết đơn hàng">
-        <span className="hidden xl:inline">Chi tiết</span><ArrowUpRight className="size-4" aria-hidden />
-      </Link>,
+      cell: ({ row }) => <OrderRowActions order={row.original} canWrite={canWrite}
+        canCancel={canCancel} canCreateShipment={canCreateShipment} onOpen={onOpenAction} />,
     },
-  ], [canReadCustomers]);
+  ], [canReadCustomers, canWrite, canCancel, canCreateShipment, onOpenAction]);
 
   return <section aria-label="Danh sách đơn hàng" className="min-w-0 rounded-xl border border-line bg-white">
     <div className="space-y-2 px-3 py-3 sm:px-4">

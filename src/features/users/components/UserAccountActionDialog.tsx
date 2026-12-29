@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useId, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -78,14 +79,17 @@ export function UserAccountActionDialog({ user, action, onClose }: UserAccountAc
           'reason',
           {
             message:
-              error.fieldErrors?.find(({ field }) => field === 'reason')?.message ?? error.message,
+              getAdminFieldErrorMessage(
+                error.fieldErrors?.find(({ field }) => field === 'reason')?.message,
+                'Lý do chưa hợp lệ. Hãy nhập tối đa 500 ký tự.',
+              ),
           },
           { shouldFocus: true },
         );
       } else {
         setError('root', {
           message:
-            error instanceof AppError ? error.message : 'Không thể cập nhật tài khoản. Vui lòng thử lại.',
+            getAdminErrorMessage(error, 'Không thể cập nhật tài khoản. Vui lòng thử lại.'),
         });
       }
     } finally {

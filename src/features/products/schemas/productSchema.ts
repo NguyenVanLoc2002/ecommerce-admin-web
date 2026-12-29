@@ -7,9 +7,9 @@ export const productSchema = z.object({
   name: z.string().min(1, 'Vui lòng nhập tên').max(255, 'Tên không được quá 255 ký tự'),
   slug: z
     .string()
-    .min(1, 'Vui lòng nhập slug')
+    .min(1, 'Vui lòng nhập đường dẫn định danh')
     .max(255)
-    .regex(/^[a-z0-9-]+$/, 'Slug chỉ gồm chữ thường, số và dấu gạch ngang'),
+    .regex(/^[a-z0-9-]+$/, 'Đường dẫn định danh chỉ gồm chữ thường, số và dấu gạch ngang'),
   brandId: z.string().nullable().optional(),
   categoryIds: z.array(z.string()).default([]),
   shortDescription: z

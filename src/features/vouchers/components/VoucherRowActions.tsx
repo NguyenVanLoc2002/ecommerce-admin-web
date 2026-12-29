@@ -41,7 +41,7 @@ export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile
       await remove.mutateAsync(voucher.id);
       setDeleting(false);
       onDeleted(voucher.id);
-      toast.success('Đã xóa mềm voucher.');
+      toast.success('Đã xóa mã giảm giá.');
     } catch (error) {
       setIssue(classifyVoucherWriteError(error));
     } finally {
@@ -54,7 +54,7 @@ export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile
     <>
       <Button ref={anchor} variant="ghost" size="icon-sm" type="button" onClick={() => setOpen(!open)}
         data-voucher-action={voucher.id}
-        aria-label={`Thao tác voucher ${voucher.code}`} aria-haspopup="menu" aria-expanded={open}>
+        aria-label={`Thao tác mã giảm giá ${voucher.code}`} aria-haspopup="menu" aria-expanded={open}>
         <MoreHorizontal className="size-4" aria-hidden />
       </Button>
       <DropdownMenu open={open} anchorRef={anchor} onClose={() => setOpen(false)}>
@@ -68,7 +68,7 @@ export function VoucherRowActions({ voucher, canWrite, recheckWrite, onReconcile
           <Trash2 className="size-4" aria-hidden /> Xóa mềm
         </button>}
       </DropdownMenu>
-      <Modal open={deleting} onClose={() => setDeleting(false)} closeDisabled={pending} title="Xóa mềm voucher?"
+      <Modal open={deleting} onClose={() => setDeleting(false)} closeDisabled={pending} title="Xóa mã giảm giá khỏi danh sách đang dùng?"
         footer={<>
           <Button type="button" variant="secondary" disabled={pending} onClick={() => setDeleting(false)}>Hủy</Button>
           {issue ? (

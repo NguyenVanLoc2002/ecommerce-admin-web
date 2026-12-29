@@ -161,7 +161,7 @@ async function setup(
 const heading = 'Chưa xác định kết quả đặt vận đơn';
 async function openDetail(page: Page) {
   await page.goto('/shipping-exceptions');
-  await expect(page.getByRole('heading', { name: 'Ngoại lệ vận đơn' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vận đơn cần xử lý' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
@@ -184,12 +184,12 @@ test('F09 queue uses server filters and read-only detail plus SLA frame', async 
   await page.setViewportSize({ width: 1440, height: 900 });
   const f = await setup(page, { readonly: true });
   await page.goto('/shipping-exceptions');
-  await expect(page.getByRole('link', { name: 'Ngoại lệ vận đơn', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Vận đơn cần xử lý', exact: true })).toBeVisible();
   await page.getByLabel('Kho', { exact: true }).selectOption('A');
   await expect.poll(() => f.requests.some((r) => r.includes('warehouseId=A'))).toBe(true);
   await expect(page.getByRole('link', { name: heading })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Đường dẫn' })).toContainText(
-    'Ngoại lệ vận đơn',
+    'Vận đơn cần xử lý',
   );
   await page.screenshot({ path: info.outputPath('EXC-101.png') });
   await page.getByRole('link', { name: heading }).click();
@@ -199,10 +199,10 @@ test('F09 queue uses server filters and read-only detail plus SLA frame', async 
   await expect(page.getByRole('navigation',{name:'Đường dẫn'})).toContainText(heading);
   await page.screenshot({ path: info.outputPath('EXC-102.png') });
   await page.getByRole('link', { name: 'Về danh sách' }).click();
-  await page.getByRole('link', { name: 'Cấu hình SLA' }).click();
-  await expect(page.getByRole('heading', { name: 'Cấu hình SLA' })).toBeVisible();
+  await page.getByRole('link', { name: 'Cấu hình thời hạn xử lý (SLA)' }).click();
+  await expect(page.getByRole('heading', { name: 'Cấu hình thời hạn xử lý (SLA)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Xem trước ảnh hưởng' })).toBeDisabled();
-  await expect(page.getByRole('navigation',{name:'Đường dẫn'})).toContainText('Cấu hình SLA');
+  await expect(page.getByRole('navigation',{name:'Đường dẫn'})).toContainText('Cấu hình thời hạn xử lý (SLA)');
   await page.screenshot({ path: info.outputPath('EXC-104.png') });
   expect(f.writes).toEqual([]);
 });
@@ -264,7 +264,7 @@ test('F09 absent permission denies route/sidebar', async ({ page }) => {
   await setup(page, { allowed: false });
   await page.goto('/shipping-exceptions');
   await expect(page).toHaveURL(/\/403$/);
-  await expect(page.getByRole('link', { name: 'Ngoại lệ vận đơn', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Vận đơn cần xử lý', exact: true })).toHaveCount(0);
 });
 test('F09 revoked warehouse in same session removes stale detail', async ({ page }) => {
   const f = await setup(page);
@@ -279,7 +279,7 @@ test('F09 revoked read permission in current session removes queue and nav', asy
   await openDetail(page);
   f.revoke();
   await expect(page).toHaveURL(/\/403$/, { timeout: 22000 });
-  await expect(page.getByRole('link', { name: 'Ngoại lệ vận đơn', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Vận đơn cần xử lý', exact: true })).toHaveCount(0);
   await expect(page.getByText('ORD-F09-001')).toHaveCount(0);
   expect(f.writes).toEqual([]);
 });

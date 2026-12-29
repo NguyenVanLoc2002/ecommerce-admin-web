@@ -62,7 +62,7 @@ export function OrderItemsTable({
                   {canReadProducts && item.productId && <Link className="text-xs text-primary-700 underline"
                     to={routes.products.detail(item.productId)}>Sản phẩm hiện tại</Link>}
                   {canReadInventory && item.variantId && <Link className="text-xs text-primary-700 underline"
-                    to={`${routes.inventory.stock}?${new URLSearchParams({ 'stock.variantId': item.variantId }).toString()}`}>Tồn của SKU</Link>}
+                    to={`${routes.inventory.stock}?${new URLSearchParams({ 'stock.variantId': item.variantId }).toString()}`}>Tồn kho theo mã sản phẩm (SKU)</Link>}
                 </div>
               ) : null}
             </div>

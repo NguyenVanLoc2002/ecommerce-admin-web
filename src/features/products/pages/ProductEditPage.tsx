@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useState } from 'react';
@@ -85,12 +86,12 @@ export function ProductEditPage() {
           toast.error('Sản phẩm đã thay đổi. Hãy hủy thay đổi và mở lại dữ liệu mới nhất.');
           void refetch();
         } else if (err.code === 'CONFLICT') {
-          toast.error('Tên hoặc slug này đã tồn tại.');
+          toast.error('Tên hoặc đường dẫn định danh này đã tồn tại.');
         } else if (err.fieldErrors?.length) {
           // Re-throw so ProductForm can map field errors
           throw err;
         } else {
-          toast.error(err.message || 'Không lưu được sản phẩm. Vui lòng thử lại.');
+          toast.error(getAdminErrorMessage(err, 'Không lưu được sản phẩm. Vui lòng thử lại.'));
         }
       } else {
         toast.error('Không lưu được sản phẩm. Vui lòng thử lại.');

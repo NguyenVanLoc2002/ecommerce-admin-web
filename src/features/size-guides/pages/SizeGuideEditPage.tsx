@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
@@ -26,7 +27,7 @@ export function SizeGuideEditPage() {
         {id && query.isError ? <Button onClick={() => void query.refetch()} variant="secondary">Tải lại bảng kích cỡ</Button> : null}
         {(!id || guide) ? <SizeGuideEditor guide={guide} key={guide ? guide.id + ':' + guide.version : 'new'} pending={save.isPending}
           onSave={(input) => save.mutate(input, { onSuccess: (saved) => { if (!id) navigate(routes.sizeGuides.edit(saved.id), { replace: true }); } })} /> : null}
-        {save.isError || copy.isError ? <p role="alert" className="text-sm text-danger-700">{(save.error ?? copy.error)?.message || 'Không thể lưu bảng kích cỡ.'}</p> : null}
+        {save.isError || copy.isError ? <p role="alert" className="text-sm text-danger-700">{getAdminErrorMessage(save.error ?? copy.error, 'Không thể lưu bảng kích cỡ.')}</p> : null}
         {save.isSuccess ? <p role="status" className="text-sm">Đã lưu bảng kích cỡ.</p> : null}
         {guide ? <SizeGuideAssignments guide={guide} key={guide.id} /> : null}
       </div>

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useState, type FormEvent } from 'react';
 import { CatalogTargetPicker } from '@/shared/components/catalog/CatalogTargetPicker';
 import { Button } from '@/shared/components/ui/Button';
@@ -67,7 +68,7 @@ export function SizeGuideAssignments({ guide }: { guide: Guide }) {
         </fieldset>
       </form>
       {!guide.active ? <p className="text-sm text-gray-600">Kích hoạt bảng size để gán.</p> : null}
-      {assign.isError || unassign.isError ? <p role="alert" className="text-sm text-danger-700">{(assign.error ?? unassign.error)?.message || 'Không thể cập nhật lượt gán.'}</p> : null}
+      {assign.isError || unassign.isError ? <p role="alert" className="text-sm text-danger-700">{getAdminErrorMessage(assign.error ?? unassign.error, 'Không thể cập nhật lượt gán.')}</p> : null}
       {assign.isSuccess ? <p role="status" className="text-sm">Đã lưu lượt gán.</p> : null}
     </section>
   );

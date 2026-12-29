@@ -146,7 +146,7 @@ export function OrderReturns({
                   workbench && 'rounded-lg border border-line',
                   isSelected && workbench && 'border-primary-300 bg-primary-50/60')}>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Badge variant={returnStatusVariant(entry.status)} dot>{returnStatusLabels[entry.status] ?? entry.status}</Badge>
+                    <Badge variant={returnStatusVariant(entry.status)} dot>{returnStatusLabels[entry.status] ?? 'Trạng thái chưa xác định'}</Badge>
                     <span className="text-xs text-muted">{formatDateTime(entry.createdAt)}</span>
                   </div>
                   <p className="text-sm font-semibold text-ink [overflow-wrap:anywhere]">{returnReasonLabel(entry.reason)}</p>

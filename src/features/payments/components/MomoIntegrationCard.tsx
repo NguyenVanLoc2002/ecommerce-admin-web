@@ -21,6 +21,8 @@ import {
 import {
   buildMomoIntegrationPayload,
   mapMomoIntegrationToFormValues,
+  paymentEnvironmentLabel,
+  paymentFieldLabel,
 } from '../utils/paymentIntegrationForm';
 import {
   IntegrationCard,
@@ -138,10 +140,10 @@ export function MomoIntegrationCard() {
         !(await confirm({
           title: 'Xác nhận cấu hình thanh toán',
           description: [
-            'Môi trường ' + (integration.environment || '—') + ' → ' + (values.environment || '—'),
+            'Môi trường ' + paymentEnvironmentLabel(integration.environment) + ' → ' + paymentEnvironmentLabel(values.environment),
             values.enabled ? 'Bật thanh toán' : 'Tắt thanh toán',
             ...actions,
-            ...(fields.length ? ['Trường thay đổi ' + fields.join(', ')] : []),
+            ...(fields.length ? ['Trường thay đổi ' + fields.map(paymentFieldLabel).join(', ')] : []),
           ].join(' · '),
           confirmLabel: 'Xác nhận lưu',
           cancelLabel: 'Hủy',
@@ -241,13 +243,13 @@ export function MomoIntegrationCard() {
         readTimeoutMs={integration.readTimeoutMs}
         credentials={[
           { label: 'Mã đối tác', configured: integration.hasPartnerCode },
-          { label: 'Access Key', configured: integration.hasAccessKey },
-          { label: 'Secret Key', configured: integration.hasSecretKey },
+          { label: 'Khóa truy cập', configured: integration.hasAccessKey },
+          { label: 'Khóa bí mật', configured: integration.hasSecretKey },
         ]}
         connections={[
           { label: 'Tạo thanh toán', configured: Boolean(integration.createUrl?.trim()) },
           { label: 'Chuyển hướng', configured: Boolean(integration.redirectUrl?.trim()) },
-          { label: 'IPN', configured: Boolean(integration.ipnUrl?.trim()) },
+          { label: 'Thông báo thanh toán (IPN)', configured: Boolean(integration.ipnUrl?.trim()) },
         ]}
         requirements={[
           { label: 'Loại yêu cầu', configured: Boolean(integration.requestType?.trim()) },
@@ -403,7 +405,7 @@ export function MomoIntegrationCard() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     name="ipnUrl"
-                    label="URL nhận thông báo IPN"
+                    label="Địa chỉ nhận thông báo thanh toán (IPN)"
                     placeholder="https://api.example.com/api/v1/payments/callback"
                     disabled={updateIntegration.isPending}
                   />

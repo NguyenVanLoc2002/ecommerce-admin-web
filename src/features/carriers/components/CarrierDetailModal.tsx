@@ -26,7 +26,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 function SecretBadge({ label, saved }: { label: string; saved: boolean }) {
   return (
     <Badge variant={saved ? 'success' : 'default'}>
-      {label}: {saved ? 'Đã lưu' : 'Not saved'}
+      {label}: {saved ? 'Đã lưu' : 'Chưa lưu'}
     </Badge>
   );
 }
@@ -51,9 +51,9 @@ export function CarrierDetailModal({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Close
+            Đóng
           </Button>
-          <Button onClick={() => onConfigure(carrier)}>Configure</Button>
+          <Button onClick={() => onConfigure(carrier)}>Cấu hình</Button>
         </>
       }
     >
@@ -62,44 +62,43 @@ export function CarrierDetailModal({
           <StatusBadge type="entity" status={carrier.status} />
           <Badge variant="info">{formatEnumLabel(carrier.providerType)}</Badge>
           <Badge variant={carrier.configEnabled ? 'success' : 'default'}>
-            {carrier.configEnabled ? 'Config enabled' : 'Config disabled'}
+            {carrier.configEnabled ? 'Đã bật cấu hình' : 'Đã tắt cấu hình'}
           </Badge>
           <CarrierConnectionBadge status={carrier.connectionStatus} />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-lg border border-gray-200 p-4">
-            <h3 className="text-sm font-semibold text-gray-900">Metadata</h3>
+            <h3 className="text-sm font-semibold text-gray-900">Thông tin cấu hình</h3>
             <div className="mt-3 divide-y divide-gray-100">
               <DetailRow label="Mã" value={<span className="font-mono">{carrier.code}</span>} />
-              <DetailRow label="Provider" value={formatEnumLabel(carrier.providerType)} />
+              <DetailRow label="Đối tác" value={formatEnumLabel(carrier.providerType)} />
               <DetailRow
-                label="Base URL"
+                label="Địa chỉ máy chủ API"
                 value={carrier.baseUrl ?? <span className="text-gray-300">-</span>}
               />
               <DetailRow
-                label="Last health check"
+                label="Lần kiểm tra kết nối gần nhất"
                 value={
                   carrier.lastHealthCheckAt
                     ? formatDateTime(carrier.lastHealthCheckAt)
-                    : 'Not checked'
+                    : 'Chưa kiểm tra'
                 }
               />
-              <DetailRow label="Created" value={formatDateTime(carrier.createdAt)} />
-              <DetailRow label="Updated" value={formatDateTime(carrier.updatedAt)} />
+              <DetailRow label="Ngày tạo" value={formatDateTime(carrier.createdAt)} />
+              <DetailRow label="Cập nhật lần cuối" value={formatDateTime(carrier.updatedAt)} />
             </div>
           </div>
 
           <div className="rounded-lg border border-gray-200 p-4">
-            <h3 className="text-sm font-semibold text-gray-900">Stored secrets</h3>
+            <h3 className="text-sm font-semibold text-gray-900">Thông tin xác thực đã lưu</h3>
             <div className="mt-3 flex flex-wrap gap-2">
-              <SecretBadge label="API key" saved={carrier.hasApiKey} />
-              <SecretBadge label="Secret key" saved={carrier.hasSecretKey} />
-              <SecretBadge label="Webhook" saved={carrier.hasWebhookSecret} />
+              <SecretBadge label="Khóa API" saved={carrier.hasApiKey} />
+              <SecretBadge label="Khóa bí mật" saved={carrier.hasSecretKey} />
+              <SecretBadge label="Khóa xác thực thông báo" saved={carrier.hasWebhookSecret} />
             </div>
             <p className="mt-3 text-xs text-gray-500">
-              Raw secret values are never returned to the frontend. Use the config form to replace
-              them when needed.
+              Mở cấu hình để thay thế thông tin xác thực đã lưu khi cần.
             </p>
           </div>
         </div>
@@ -118,10 +117,10 @@ export function CarrierDetailModal({
               </div>
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.08em] text-gray-500">
-                  Last error
+                  Lỗi gần nhất
                 </p>
                 <p className="mt-1 text-sm text-gray-600">
-                  {carrier.lastHealthCheckError || 'No recent provider error'}
+                  {carrier.lastHealthCheckError || 'Chưa ghi nhận lỗi từ đối tác'}
                 </p>
               </div>
             </div>
@@ -130,7 +129,7 @@ export function CarrierDetailModal({
           <div className="rounded-lg border border-gray-200 p-4">
             <h3 className="text-sm font-semibold text-gray-900">Mô tả</h3>
             <p className="mt-3 text-sm text-gray-600">
-              {carrier.description || 'No description provided.'}
+              {carrier.description || 'Chưa có mô tả.'}
             </p>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useMemo } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -109,12 +110,12 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
     } catch (error) {
       if (error instanceof AppError && error.fieldErrors?.length) {
         error.fieldErrors.forEach(({ field, message }) => {
-          if (field in form.getValues()) setError(field as keyof CategoryFormValues, { message });
+          if (field in form.getValues()) setError(field as keyof CategoryFormValues, { message: getAdminFieldErrorMessage(message) });
         });
         return;
       }
       setError('root.server', {
-        message: error instanceof AppError ? error.message : 'Không lưu được danh mục. Vui lòng thử lại.',
+        message: getAdminErrorMessage(error, 'Không lưu được danh mục. Vui lòng thử lại.'),
       });
     }
   });
@@ -130,7 +131,7 @@ export function CategoryForm({ category, categories, isSubmitting, onSubmit, onD
             <h2 className="text-base font-semibold text-ink">Thông tin danh mục</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField name="name" label="Tên" required placeholder="Ví dụ: Áo khoác" disabled={isSubmitting} />
-              <FormField name="slug" label="Slug" required placeholder="ao-khoac" hint="Định danh dùng trong URL, tự sinh từ tên khi tạo mới." disabled={isSubmitting} />
+              <FormField name="slug" label="Đường dẫn định danh" required placeholder="ao-khoac" hint="Phần định danh trong địa chỉ trang, tự tạo từ tên khi thêm mới." disabled={isSubmitting} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormSelect name="parentId" label="Danh mục cha" options={parentOptions} disabled={isSubmitting} />

@@ -131,8 +131,8 @@ export function PaymentConfigurationSummary({
     ...connections,
     ...requirements,
     { label: 'Môi trường', configured: Boolean(environment?.trim()) },
-    { label: 'Timeout kết nối tối thiểu 30.000 ms', configured: (connectTimeoutMs ?? 0) >= 30_000 },
-    { label: 'Timeout đọc tối thiểu 30.000 ms', configured: (readTimeoutMs ?? 0) >= 30_000 },
+    { label: 'Thời gian chờ kết nối tối thiểu 30.000 ms', configured: (connectTimeoutMs ?? 0) >= 30_000 },
+    { label: 'Thời gian chờ phản hồi tối thiểu 30.000 ms', configured: (readTimeoutMs ?? 0) >= 30_000 },
   ]
     .filter(({ configured }) => !configured)
     .map(({ label }) => label);
@@ -147,8 +147,8 @@ export function PaymentConfigurationSummary({
             </div>
             {[
               ...settings,
-              { label: 'Timeout kết nối (ms)', value: connectTimeoutMs },
-              { label: 'Timeout đọc (ms)', value: readTimeoutMs },
+              { label: 'Thời gian chờ kết nối (ms)', value: connectTimeoutMs },
+              { label: 'Thời gian chờ phản hồi (ms)', value: readTimeoutMs },
             ].map(({ label, value }) => (
               <div className="min-w-0" key={label}>
                 <dt className="text-gray-600">{label}</dt>

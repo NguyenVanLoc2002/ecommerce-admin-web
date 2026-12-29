@@ -23,7 +23,7 @@ export function VoucherEditPage() {
   const [recordEpoch, setRecordEpoch] = useState(0);
   const voucher = voucherQuery.isSuccess ? voucherQuery.data : undefined;
   const errorKind = classifyVoucherWriteError(voucherQuery.error);
-  const title = id ? 'Chỉnh sửa voucher' : 'Tạo voucher';
+  const title = id ? 'Chỉnh sửa mã giảm giá' : 'Tạo mã giảm giá';
   useBreadcrumbLabel(id ? routes.vouchers.edit(id) : undefined, voucher?.code);
 
   const handleBack = () => {
@@ -40,12 +40,12 @@ export function VoucherEditPage() {
     <AdminLayout>
       <div data-frame={id ? 'IND-EX-VOU-004' : 'IND-EX-VOU-003'} className="min-w-0 space-y-4">
         <Link to={routes.vouchers.list} className="inline-flex items-center gap-2 text-sm font-medium text-primary-700">
-          <ArrowLeft className="size-4" aria-hidden /> Về danh sách voucher
+          <ArrowLeft className="size-4" aria-hidden /> Về danh sách mã giảm giá
         </Link>
         <PageHeader title={title} />
         {id && voucherQuery.isPending && <SkeletonTable rows={4} />}
         {id && voucherQuery.isError && (errorKind === 'missing' ? (
-          <NotFoundState title="Không tìm thấy voucher" message={voucherReadError(voucherQuery.error)} />
+          <NotFoundState title="Không tìm thấy mã giảm giá" message={voucherReadError(voucherQuery.error)} />
         ) : (
           <ErrorCard message={voucherReadError(voucherQuery.error)}
             onRetry={errorKind === 'forbidden' ? undefined : () => void reconcile()} />

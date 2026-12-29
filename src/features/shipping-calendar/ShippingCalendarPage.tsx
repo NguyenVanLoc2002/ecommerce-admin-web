@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
@@ -36,10 +37,10 @@ const stamp = new Intl.DateTimeFormat('vi-VN', {
 const dateOnly = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZone: 'UTC' });
 const errorHint = (error: unknown) =>
   error instanceof AppError && error.code !== 'FORBIDDEN'
-    ? error.message
+    ? getAdminErrorMessage(error, 'Không lưu được lịch xử lý và giao hàng.')
     : error instanceof AppError && error.code === 'FORBIDDEN'
-      ? 'Tài khoản này chưa được phép truy cập lịch vận hành.'
-      : 'Không tải hoặc lưu được lịch vận hành.';
+      ? 'Tài khoản này chưa được phép truy cập lịch xử lý và giao hàng.'
+      : 'Không tải hoặc lưu được lịch xử lý và giao hàng.';
 
 function Pagination({
   page,
@@ -134,7 +135,7 @@ function CalendarEditor({
       {invalidHours && (
         <p role="alert">Giờ mở phải trước giờ chốt. Giờ chốt không được sau giờ đóng.</p>
       )}
-      <h2 className="font-semibold">{saved ? 'Cấu hình lịch' : 'Tạo lịch vận hành'}</h2>
+      <h2 className="font-semibold">{saved ? 'Cấu hình lịch' : 'Tạo lịch xử lý và giao hàng'}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           Tên lịch
@@ -438,14 +439,14 @@ export function ShippingCalendarPage() {
     void client.invalidateQueries({ queryKey: [...keys, 'history', calendar.id] });
     select(calendar.id);
     setCreating(false);
-    setMessage('Đã lưu lịch vận hành.');
+    setMessage('Đã lưu lịch xử lý và giao hàng.');
   };
 
   return (
     <AdminLayout>
       <div className="space-y-5">
         <PageHeader
-          title="Lịch vận hành"
+          title="Lịch xử lý và giao hàng"
           actions={
             list.isSuccess ? (
               <Button type="button" onClick={() => changeSelection()}>
@@ -454,7 +455,7 @@ export function ShippingCalendarPage() {
             ) : undefined
           }
         />
-        {list.isPending ? <p role="status">Đang tải lịch vận hành…</p> : null}
+        {list.isPending ? <p role="status">Đang tải lịch xử lý và giao hàng…</p> : null}
         {list.isError && (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p>{errorHint(list.error)}</p>
@@ -472,7 +473,7 @@ export function ShippingCalendarPage() {
                 <p className="text-xs text-gray-600">Múi giờ Việt Nam</p>
               </div>
               {list.data.items.length === 0 ? (
-                <p className="p-4 text-sm">Chưa có lịch vận hành.</p>
+                <p className="p-4 text-sm">Chưa có lịch xử lý và giao hàng.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[22rem] text-left text-sm">
@@ -509,7 +510,7 @@ export function ShippingCalendarPage() {
               </div>
             </section>
             {creating || selected ? (
-              <section aria-label="Chi tiết lịch vận hành" className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4">
+              <section aria-label="Chi tiết lịch xử lý và giao hàng" className="min-w-0 space-y-5 rounded-xl border border-gray-200 bg-white p-4">
                 {creating ? <CalendarEditor key="new" onSaved={onSaved} /> : null}
                 {selected && detail.isPending ? <p role="status">Đang tải cấu hình…</p> : null}
                 {detail.isError ? <p role="alert">{errorHint(detail.error)}</p> : null}

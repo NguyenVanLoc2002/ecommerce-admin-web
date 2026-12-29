@@ -42,7 +42,7 @@ export function VoucherUsageTable({
     () => [
       {
         id: 'orderId',
-        header: 'ID đơn hàng',
+        header: 'Mã đơn hàng',
         headerClassName: 'max-sm:px-2',
         className: 'min-w-24 max-sm:px-2 sm:min-w-28',
         cell: ({ row: { original } }) => <LinkedRecord id={original.orderId} type="đơn hàng"
@@ -50,7 +50,7 @@ export function VoucherUsageTable({
       },
       {
         id: 'customerId',
-        header: 'ID khách hàng',
+        header: 'Mã khách hàng',
         headerClassName: 'max-sm:px-2',
         className: 'min-w-24 max-sm:px-2 sm:min-w-28',
         cell: ({ row: { original } }) => <LinkedRecord id={original.customerId} type="khách hàng"
@@ -85,7 +85,7 @@ export function VoucherUsageTable({
 
   return (
     <div className="min-w-0 space-y-3">
-      <div role="region" aria-label="Bảng lịch sử dùng voucher" tabIndex={0}
+      <div role="region" aria-label="Bảng lịch sử sử dụng mã giảm giá" tabIndex={0}
         className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:outline-primary-600">
         <DataTable
           className="!overflow-visible"
@@ -94,7 +94,7 @@ export function VoucherUsageTable({
           getRowId={(row) => row.id}
           sort={parseSortParam(sort)}
           onSortChange={(next) => onSortChange(buildSortParam(next))}
-          emptyState={<EmptyState icon={null} title="Chưa có lượt sử dụng" message="Voucher này chưa được dùng cho đơn hàng nào." />}
+          emptyState={<EmptyState icon={null} title="Chưa có lượt sử dụng" message="Mã này chưa được áp dụng cho đơn hàng nào." />}
         />
       </div>
       {data && <Pagination pagination={data} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />}

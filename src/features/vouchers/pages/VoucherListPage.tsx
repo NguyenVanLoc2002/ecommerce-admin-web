@@ -34,14 +34,14 @@ export function VoucherListPage() {
   return (
     <AdminLayout>
       <div className="min-w-0 space-y-4" data-frame="IND-EX-VOU-001">
-        <PageHeader title="Voucher" actions={
+        <PageHeader title="Mã giảm giá" actions={
           permission.canWrite && hasAccess ? (
             <Button type="button" onClick={() => navigate(routes.vouchers.create)} leftIcon={<Plus className="size-4" aria-hidden />}>
-              Tạo voucher
+              Tạo mã giảm giá
             </Button>
           ) : undefined
         } />
-        <VoucherPanel title="Danh sách voucher">
+        <VoucherPanel title="Danh sách mã giảm giá">
           <VoucherTable data={query.isSuccess ? query.data : undefined} isLoading={query.isPending} isFetching={query.isFetching}
             error={query.error} onRetry={() => void query.refetch()} onReconcile={async () => (await query.refetch()).isSuccess}
             filters={filters} onFiltersChange={setFilters} onOpenFilters={() => setFiltersOpen(true)} onReset={resetFilters}

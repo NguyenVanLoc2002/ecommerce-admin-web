@@ -2,32 +2,40 @@ import { breadcrumbGroupLabels } from './navigation';
 
 const SEGMENT_LABELS: Record<string, string> = {
   '': 'Trang quản trị',
+  '403': 'Không có quyền truy cập',
+  '404': 'Không tìm thấy trang',
+  login: 'Đăng nhập',
   products: 'Sản phẩm',
   'product-attributes': 'Thuộc tính',
   new: 'Tạo mới',
   variants: 'Biến thể',
-  categories: 'Danh mục',
+  categories: 'Danh mục sản phẩm',
   brands: 'Thương hiệu',
   inventory: 'Tồn kho',
   warehouses: 'Kho hàng',
   stock: 'Tồn kho',
-  reservations: 'Giữ tồn',
+  reservations: 'Hàng giữ chỗ',
   orders: 'Đơn hàng',
   payments: 'Thanh toán',
   finance: 'Tài chính',
-  transactions: 'Giao dịch theo chỉ số',
-  'refund-cases': 'Hoàn ngoài đổi trả',
+  transactions: 'Chi tiết giao dịch của chỉ số',
+  'refund-cases': 'Hoàn tiền ngoài quy trình đổi trả',
   integrations: 'Tích hợp',
   'shipping-providers': 'Đối tác vận chuyển',
   'payment-providers': 'Đối tác thanh toán',
   shipments: 'Vận đơn',
-  'shipping-exceptions': 'Ngoại lệ vận đơn',
-  sla: 'Cấu hình SLA',
+  'shipping-exceptions': 'Vận đơn cần xử lý',
+  sla: 'Cấu hình thời hạn xử lý (SLA)',
   invoices: 'Hóa đơn',
   promotions: 'Khuyến mãi',
-  vouchers: 'Voucher',
-  usages: 'Lịch sử sử dụng',
+  vouchers: 'Mã giảm giá',
+  usages: 'Lịch sử sử dụng mã giảm giá',
   reviews: 'Đánh giá',
+  loyalty: 'Tích điểm và đổi quà',
+  programs: 'Chương trình tích điểm',
+  rewards: 'Quà đổi điểm',
+  redemptions: 'Lượt đổi quà',
+  reports: 'Báo cáo tích điểm và đổi quà',
   customers: 'Khách hàng',
   segments: 'Phân nhóm khách hàng',
   users: 'Nhân viên',
@@ -39,8 +47,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   'product-badges': 'Nhãn sản phẩm',
   'size-guides': 'Bảng kích cỡ',
   'tax-configuration': 'Cấu hình VAT',
-  'delivery-rules': 'Tuyến dự kiến giao hàng',
-  'shipping-calendars': 'Lịch vận hành',
+  'delivery-rules': 'Quy tắc dự kiến thời gian giao hàng',
+  'shipping-calendars': 'Lịch xử lý và giao hàng',
   'free-shipping': 'Miễn phí vận chuyển',
   'shipping-policy': 'Chính sách vận chuyển',
 };
@@ -78,7 +86,7 @@ export function buildCrumbs(pathname: string, labels: Record<string, string> = {
     const path = '/' + segments.slice(0, index + 1).join('/');
     const overrideLabel = labels[path];
     const label = overrideLabel
-      ?? (isOpaqueIdSegment(segment) ? 'Đang tải…' : (SEGMENT_LABELS[segment] ?? segment));
+      ?? (isOpaqueIdSegment(segment) ? 'Đang tải…' : (SEGMENT_LABELS[segment] ?? 'Chi tiết'));
     crumbs.push({ label, path, isCurrent: index === segments.length - 1 });
   });
 

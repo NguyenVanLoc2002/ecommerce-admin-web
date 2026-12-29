@@ -5,13 +5,8 @@ import { useAuthStore } from '@/shared/stores/authStore';
 import { useUiStore } from '@/shared/stores/uiStore';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
+import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { Breadcrumb } from './Breadcrumb';
-
-const roleLabels: Record<string, string> = {
-  ADMIN: 'Quản trị viên',
-  SUPER_ADMIN: 'Quản trị cấp cao',
-  STAFF: 'Nhân viên',
-};
 
 export function Header() {
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
@@ -57,7 +52,7 @@ export function Header() {
         </span>
         <span className="hidden min-w-0 text-left sm:block">
           <span className="block max-w-40 truncate text-xs font-semibold text-ink">{name}</span>
-          {role && <span className="block text-xs text-muted">{roleLabels[role] ?? role}</span>}
+          {role && <span className="block text-xs text-muted">{formatEnumLabel(role, 'Vai trò chưa xác định')}</span>}
         </span>
         <ChevronDown className="size-3.5 shrink-0" aria-hidden />
       </Button>

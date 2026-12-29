@@ -137,7 +137,7 @@ for (const committed of [false, true]) {
       await route.fulfill({ json: { success: true, data: {} } });
     });
     await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
-    await expect(dialog.getByText('Lỗi lưu bản ghi thử nghiệm.')).toBeVisible();
+    await expect(dialog.getByText('Không lưu được hình ảnh hoặc video. Vui lòng thử lại.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Thêm hình ảnh hoặc video' }).click();
     await expect(dialog).toHaveCount(0);
     expect(putRequests).toBe(1);

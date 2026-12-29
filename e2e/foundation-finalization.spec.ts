@@ -48,7 +48,7 @@ test('axe covers real sidebar, table, drawer, dialog and form', async ({ page })
   await expect(trigger).toBeFocused();
   await trigger.click();
   await page.getByRole('menuitem', { name: 'Xóa', exact: true }).click();
-  await audit(page.getByRole('dialog', { name: 'Delete brand?' }));
+  await audit(page.getByRole('dialog', { name: 'Xóa thương hiệu?' }));
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 

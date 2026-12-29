@@ -215,7 +215,7 @@ describe('Inventory Reservations capability', () => {
     await render();
     await waitForText('SCOPED-HOLD');
     expect(getStock).not.toHaveBeenCalled();
-    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem giữ tồn hold"]')!;
+    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem lượt giữ hàng hold"]')!;
     await act(() => Promise.resolve().then(() => hold.click()));
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"] a[href="/products/product"]')).not.toBeNull());
     expect(getStock).toHaveBeenCalledTimes(1);
@@ -234,7 +234,7 @@ describe('Inventory Reservations capability', () => {
     });
     await render();
     await waitForText('Kho B');
-    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem giữ tồn hold-b"]')!;
+    const hold = container.querySelector<HTMLButtonElement>('[aria-label="Xem lượt giữ hàng hold-b"]')!;
     await act(() => Promise.resolve().then(() => hold.click()));
     const detail = document.querySelector('[role="dialog"]')!;
     expect(detail.textContent).toContain('hold-b');
@@ -249,7 +249,7 @@ describe('Inventory Reservations capability', () => {
     getReservationAccess.mockRejectedValue(forbidden);
 
     await render();
-    await waitForText('Bạn không có quyền xem giữ tồn.');
+    await waitForText('Bạn không có quyền xem hàng giữ chỗ.');
     expect(getReservations).not.toHaveBeenCalled();
     expect(reservationsLink()).toBeNull();
   });
@@ -268,7 +268,7 @@ describe('Inventory Reservations capability', () => {
       });
     });
 
-    await waitForText('Bạn không có quyền xem giữ tồn.');
+    await waitForText('Bạn không có quyền xem hàng giữ chỗ.');
     expect(container.textContent).not.toContain('SCOPED-HOLD');
     expect(reservationsLink()).toBeNull();
     expect(useAuthStore.getState().accessToken).toBe('fixture-jwt');

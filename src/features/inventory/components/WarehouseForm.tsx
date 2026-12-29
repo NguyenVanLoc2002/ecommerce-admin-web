@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { FormFooter } from '@/shared/components/form/FormFooter';
 import { useEffect, useState } from 'react';
 import { useForm, FormProvider, type Path } from 'react-hook-form';
@@ -38,10 +39,10 @@ export function WarehouseForm({ warehouse, isSubmitting, onCancel, onSubmit, onD
       await onSubmit(values, original);
     } catch (error) {
       if (error instanceof AppError && error.fieldErrors?.length) {
-        error.fieldErrors.forEach(({ field, message }) => form.setError(field as Path<WarehouseFormValues>, { message }));
+        error.fieldErrors.forEach(({ field, message }) => form.setError(field as Path<WarehouseFormValues>, { message: getAdminFieldErrorMessage(message) }));
         return;
       }
-      form.setError('root.server', { message: error instanceof AppError ? error.message : 'Không thể lưu kho. Vui lòng thử lại.' });
+      form.setError('root.server', { message: getAdminErrorMessage(error, 'Không thể lưu kho. Vui lòng thử lại.') });
     }
   });
 

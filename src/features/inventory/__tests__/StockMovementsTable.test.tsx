@@ -51,7 +51,7 @@ describe('StockMovementsTable', () => {
   it('shows a positive EXPORT quantity as a reduction in on-hand stock', () => {
     const markup = renderMovement(movement);
     expect(markup).toContain('>-1</span>');
-    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
+    expect(markup).not.toContain('Số liệu tại thời điểm lập bản ghi không khớp');
   });
 
   it('keeps backend balances visible and flags inconsistent historical data', () => {
@@ -61,7 +61,7 @@ describe('StockMovementsTable', () => {
     expect(cells[4].textContent).toBe('10');
     expect(cells[5].textContent).toContain('-1');
     expect(cells[6].textContent).toContain('10');
-    expect(markup).toContain('Snapshot không khớp số lượng đã ghi nhận');
+    expect(markup).toContain('Số liệu tại thời điểm lập bản ghi không khớp');
   });
 
   it('orders saved on-hand snapshots around the movement delta and distinguishes reserved deltas', () => {
@@ -88,6 +88,6 @@ describe('StockMovementsTable', () => {
   it('uses a placeholder for a missing quantity instead of showing zero', () => {
     const markup = renderMovement({ ...movement, quantity: null });
     expect(markup).toContain('font-semibold">—</span>');
-    expect(markup).not.toContain('Snapshot không khớp số lượng đã ghi nhận');
+    expect(markup).not.toContain('Số liệu tại thời điểm lập bản ghi không khớp');
   });
 });

@@ -858,7 +858,7 @@ describe('Customer routes', () => {
       sort: 'email,asc',
     });
     expect(useUiStore.getState().toasts.at(-1)?.message).toBe(
-      'Customer status: Locked. The customer no longer matches the current filter.',
+      'Đã lưu. Trạng thái khách hàng: Đã khóa. Khách hàng vừa lưu không còn khớp bộ lọc hiện tại.',
     );
     await check(() =>
       expect(document.activeElement?.getAttribute('aria-label')).toBe('Danh sách khách hàng'),

@@ -40,7 +40,7 @@ interface VoucherTableProps {
 async function copyCode(code: string) {
   try {
     await navigator.clipboard.writeText(code);
-    toast.success('Đã sao chép mã voucher.');
+    toast.success('Đã sao chép mã giảm giá.');
   } catch {
     toast.warning('Không sao chép được tự động. Hãy chọn và sao chép mã.');
   }
@@ -89,7 +89,7 @@ export function VoucherTable({
   const columns = useMemo<ColumnDef<Voucher>[]>(
     () => [
       {
-        id: 'code', header: 'Mã voucher', enableSorting: true,
+        id: 'code', header: 'Mã giảm giá', enableSorting: true,
         cell: ({ row }) => {
           const { id, code } = row.original;
           const isLive = resolveSoftDeleteState(row.original, filters.deletedState) === false;
@@ -168,7 +168,7 @@ export function VoucherTable({
       <TableToolbar
         searchValue={filters.code ?? ''}
         onSearchChange={(code) => onFiltersChange({ code: code || undefined, page: 0 })}
-        searchPlaceholder="Tìm mã voucher…"
+        searchPlaceholder="Tìm mã giảm giá…"
         filters={<Select aria-label="Lọc trạng thái bật/tắt" options={VOUCHER_ACTIVE_OPTIONS}
           value={filters.active == null ? '' : String(filters.active)}
           onChange={(event) => onFiltersChange({ active: event.target.value ? event.target.value === 'true' : undefined, page: 0 })} />}
@@ -188,11 +188,11 @@ export function VoucherTable({
       {filters.deletedState === SoftDeleteState.ALL && <p className="text-xs text-muted">
         API không trả trạng thái xóa từng dòng trong chế độ tất cả. Chọn “Chưa xóa” để mở bản ghi và thao tác.
       </p>}
-      <p className="text-xs text-muted">Trạng thái là của voucher; khả năng áp dụng còn phụ thuộc khuyến mãi và đơn hàng.</p>
+      <p className="text-xs text-muted">Khả năng áp dụng mã phụ thuộc vào trạng thái, chương trình khuyến mãi và đơn hàng.</p>
       {isLoading && <SkeletonTable rows={8} />}
       {error && <ErrorCard message={voucherReadError(error)} onRetry={onRetry} />}
       {!isLoading && !error && (
-        <div ref={tableRegion} role="region" aria-label="Bảng danh sách voucher" tabIndex={0}
+        <div ref={tableRegion} role="region" aria-label="Bảng danh sách mã giảm giá" tabIndex={0}
           className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:outline-primary-600">
           <DataTable
             className="!overflow-visible"
@@ -204,8 +204,8 @@ export function VoucherTable({
             emptyState={
               <EmptyState
                 icon={<Ticket className="h-10 w-10" aria-hidden />}
-                title={activeFilters.length ? 'Không có kết quả phù hợp' : 'Chưa có voucher'}
-                message={activeFilters.length ? 'Thử thay đổi điều kiện lọc.' : 'Voucher sẽ xuất hiện tại đây.'}
+                title={activeFilters.length ? 'Không có kết quả phù hợp' : 'Chưa có mã giảm giá'}
+                message={activeFilters.length ? 'Thử thay đổi điều kiện lọc.' : 'Mã đã tạo sẽ xuất hiện tại đây.'}
               />
             }
           />

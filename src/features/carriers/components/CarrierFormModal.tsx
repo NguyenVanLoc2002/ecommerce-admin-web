@@ -1,3 +1,4 @@
+import { getAdminErrorMessage, getAdminFieldErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -101,17 +102,17 @@ export function CarrierFormModal({
       if (error instanceof AppError) {
         if (error.fieldErrors?.length) {
           error.fieldErrors.forEach(({ field, message }) => {
-            setError(field as Path<CarrierFormValues>, { message });
+            setError(field as Path<CarrierFormValues>, { message: getAdminFieldErrorMessage(message) });
           });
           return;
         }
 
         if (error.code === 'CONFLICT') {
-          setError('code', { message: error.message || 'Mã đối tác này đã tồn tại.' });
+          setError('code', { message: getAdminErrorMessage(error, 'Mã đối tác này đã tồn tại.') });
           return;
         }
 
-        setError('root.server', { message: error.message });
+        setError('root.server', { message: getAdminErrorMessage(error, 'Không thể lưu đối tác vận chuyển.') });
         return;
       }
 

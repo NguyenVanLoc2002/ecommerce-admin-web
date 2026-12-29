@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { formatEnumLabel } from '@/shared/utils/formatEnumLabel';
 import { cn } from '@/shared/utils/cn';
 import type { AuditLogDetails } from '../types/auditLog.types';
 
@@ -11,8 +12,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function formatValue(value: unknown): string {
+const fieldLabels = new Map([
+  ['code', 'Mã'],
+  ['permissionCode', 'Mã quyền'],
+  ['scope', 'Phạm vi'],
+  ['scopeType', 'Loại phạm vi'],
+  ['scopeKey', 'Mã phạm vi'],
+  ['reason', 'Lý do'],
+  ['before', 'Giá trị trước'],
+  ['after', 'Giá trị sau'],
+  ['roles', 'Vai trò'],
+  ['revokedOverrides', 'Thiết lập quyền đã thu hồi'],
+  ['name', 'Tên'],
+  ['status', 'Trạng thái'],
+  ['sortOrder', 'Thứ tự hiển thị'],
+  ['slug', 'Đường dẫn định danh'],
+  ['active', 'Đang hoạt động'],
+  ['allowed', 'Cho phép'],
+  ['override', 'Thiết lập riêng'],
+  ['warehouseId', 'Mã kho'],
+  ['createdAt', 'Ngày tạo'],
+  ['updatedAt', 'Cập nhật lần cuối'],
+]);
+
+function formatValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return '-';
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  if (key === 'scopeType' && typeof value === 'string') return formatEnumLabel(value, value);
+  if (key === 'roles' && Array.isArray(value)) {
+    return value.map((role) => typeof role === 'string' ? formatEnumLabel(role, role) : String(role)).join(', ');
+  }
   if (typeof value === 'object') return JSON.stringify(value, null, 2);
   return String(value);
 }
@@ -104,11 +133,11 @@ export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
               <tbody className="divide-y divide-gray-100">
                 {entries.map(([key, value]) => (
                   <tr key={key}>
-                    <td className="w-28 px-3 py-1.5 font-mono font-medium text-gray-700 align-top">
-                      {key}
+                    <td className="w-28 px-3 py-1.5 font-medium text-gray-700 align-top" title={key}>
+                      {fieldLabels.get(key) ?? key}
                     </td>
                     <td className="max-w-[220px] break-all px-3 py-1.5 whitespace-pre-wrap text-gray-600 align-top">
-                      {formatValue(value)}
+                      {formatValue(key, value)}
                     </td>
                   </tr>
                 ))}
@@ -171,17 +200,17 @@ export function AuditLogChangesCell({ details }: AuditLogChangesCellProps) {
               <tbody className="divide-y divide-gray-100">
                 {changedKeys.map((key) => (
                   <tr key={key}>
-                    <td className="px-3 py-1.5 font-mono font-medium text-gray-700 align-top">
-                      {key}
+                    <td className="px-3 py-1.5 font-medium text-gray-700 align-top" title={key}>
+                      {fieldLabels.get(key) ?? key}
                     </td>
                     {!isCreate && (
                       <td className="max-w-[200px] break-all bg-danger-50/40 px-3 py-1.5 whitespace-pre-wrap text-danger-700 align-top">
-                        {formatValue(before?.[key])}
+                        {formatValue(key, before?.[key])}
                       </td>
                     )}
                     {!isDelete && (
                       <td className="max-w-[200px] break-all bg-success-50/40 px-3 py-1.5 whitespace-pre-wrap text-success-700 align-top">
-                        {formatValue(after?.[key])}
+                        {formatValue(key, after?.[key])}
                       </td>
                     )}
                   </tr>

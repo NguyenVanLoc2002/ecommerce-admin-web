@@ -32,7 +32,7 @@ jobs:
         run: npm run typecheck
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
-          VITE_APP_TITLE: Fashion Shop Admin
+          VITE_APP_TITLE: Quản trị LOCEN STUDIO
         run: npm run build
 
   tests:
@@ -125,7 +125,7 @@ jobs:
       - run: npm run build
         env:
           VITE_API_BASE_URL: /api/v1
-          VITE_APP_TITLE: LOCEN Studio Admin
+          VITE_APP_TITLE: Quản trị LOCEN STUDIO
       - run: npm run test:e2e
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}

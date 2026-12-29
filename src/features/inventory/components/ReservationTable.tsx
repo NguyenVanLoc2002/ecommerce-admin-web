@@ -82,8 +82,8 @@ export function ReservationTable({
   const activeVariantLabel = matchedVariant?.variantSku
     || (selectedVariantLabel?.id === filters.variantId ? selectedVariantLabel?.sku : undefined);
   const scopeLabel = allowUnknownWarehouse
-    ? 'Phạm vi: quyền xem giữ tồn toàn cục.'
-    : `Phạm vi: ${warehouses.length} kho được cấp quyền xem giữ tồn.`;
+    ? 'Phạm vi: quyền xem hàng giữ chỗ toàn cục.'
+    : `Phạm vi: ${warehouses.length} kho được cấp quyền xem hàng giữ chỗ.`;
   const warehouseOptions = [
     { value: '', label: 'Tất cả kho' },
     ...warehouses.map((w) => ({ value: w.id, label: w.name })),
@@ -117,13 +117,13 @@ export function ReservationTable({
       },
       {
         id: 'reservation',
-        header: 'Mã giữ tồn',
+        header: 'Mã giữ hàng',
         className: 'whitespace-nowrap',
         cell: ({ row }) => (
           <button
             type="button"
             className="rounded font-mono text-sm text-primary-700 hover:underline focus-visible:outline focus-visible:outline-primary-500"
-            aria-label={`Xem giữ tồn ${row.original.id}`}
+            aria-label={`Xem lượt giữ hàng ${row.original.id}`}
             title={row.original.id}
             onClick={() => setSelectedId(row.original.id)}
           >
@@ -169,7 +169,7 @@ export function ReservationTable({
               reservationStatusStyle[row.original.status] ?? 'bg-gray-100 text-gray-600',
             )}
           >
-            {STATUS_OPTIONS.find(({ value }) => value === row.original.status)?.label ?? row.original.status}
+            {STATUS_OPTIONS.find(({ value }) => value === row.original.status)?.label ?? 'Trạng thái chưa xác định'}
           </span>
         ),
       },
@@ -215,13 +215,13 @@ export function ReservationTable({
         />
       )}
       {selected && !errorMessage && !isLoading && (
-        <Drawer open onClose={() => setSelectedId(undefined)} title="Chi tiết giữ tồn" description="Thông tin chỉ đọc từ bản ghi giữ tồn.">
+        <Drawer open onClose={() => setSelectedId(undefined)} title="Chi tiết lượt giữ hàng" description="Thông tin chỉ đọc từ lượt giữ hàng.">
           <dl className="grid gap-x-4 gap-y-5 text-sm sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <dt className="text-gray-500">Mã giữ tồn</dt>
+              <dt className="text-gray-500">Mã giữ hàng</dt>
               <dd className="mt-1 space-y-1">
                 <p className="break-all font-mono">{selected.id}</p>
-                <CopyValueButton value={selected.id} label="Sao chép mã giữ tồn" copiedLabel="Đã sao chép" />
+                <CopyValueButton value={selected.id} label="Sao chép mã giữ hàng" copiedLabel="Đã sao chép" />
               </dd>
             </div>
             <div>
@@ -265,7 +265,7 @@ export function ReservationTable({
               </dd>
             </div>
             <div><dt className="text-gray-500">Số lượng giữ</dt><dd>{selected.quantity}</dd></div>
-            <div><dt className="text-gray-500">Trạng thái</dt><dd>{STATUS_OPTIONS.find(({ value }) => value === selected.status)?.label ?? selected.status}</dd></div>
+            <div><dt className="text-gray-500">Trạng thái</dt><dd>{STATUS_OPTIONS.find(({ value }) => value === selected.status)?.label ?? 'Trạng thái chưa xác định'}</dd></div>
             <div><dt className="text-gray-500">Thời điểm tạo</dt><dd>{formatDateTime(selected.createdAt)}</dd></div>
             <div><dt className="text-gray-500">Hết hạn lúc</dt><dd>{selected.expiresAt ? formatDateTime(selected.expiresAt) : '—'}</dd></div>
           </dl>
@@ -338,7 +338,7 @@ export function ReservationTable({
       </form>
 
       {isLoading ? (
-        <div role="status" aria-label="Đang tải giữ tồn">
+        <div role="status" aria-label="Đang tải giữ hàng">
           <SkeletonTable rows={8} />
         </div>
       ) : errorMessage ? (
@@ -365,7 +365,7 @@ export function ReservationTable({
             emptyState={
               <EmptyState
                 icon={<BookMarked className="h-10 w-10" />}
-                title="Không có bản ghi giữ tồn"
+                title="Không có lượt giữ hàng"
                 message="Thử thay đổi hoặc đặt lại bộ lọc."
               />
             }

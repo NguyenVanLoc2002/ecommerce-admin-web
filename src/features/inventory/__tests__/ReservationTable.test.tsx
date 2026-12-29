@@ -42,17 +42,17 @@ describe('ReservationTable', () => {
 
   it('distinguishes loading, an empty result, and an out-of-range page', () => {
     const loading = renderToStaticMarkup(<ReservationTable {...props} isLoading />);
-    expect(loading).toContain('Đang tải giữ tồn');
-    expect(loading).not.toContain('Không có bản ghi giữ tồn');
+    expect(loading).toContain('Đang tải giữ hàng');
+    expect(loading).not.toContain('Không có lượt giữ hàng');
 
     const empty = renderToStaticMarkup(<ReservationTable {...props} />);
-    expect(empty).toContain('Không có bản ghi giữ tồn');
+    expect(empty).toContain('Không có lượt giữ hàng');
 
     const outOfRange = renderToStaticMarkup(
       <ReservationTable {...props} data={{ ...page, page: 5, totalItems: 2, totalPages: 1 }} />,
     );
     expect(outOfRange).toContain('Về trang đầu');
-    expect(outOfRange).not.toContain('Không có bản ghi giữ tồn');
+    expect(outOfRange).not.toContain('Không có lượt giữ hàng');
   });
 
   it('renders nullable legacy fields with a placeholder and preserves the reported status', () => {
@@ -81,8 +81,8 @@ describe('ReservationTable', () => {
     expect(markup).toContain('>—</span>');
     expect(markup).toContain('>Hết hạn</span>');
     expect(markup).toContain('SKU-1');
-    expect(markup).toContain('Mã giữ tồn');
-    expect(markup).toContain('Xem giữ tồn legacy-hold');
+    expect(markup).toContain('Mã giữ hàng');
+    expect(markup).toContain('Xem lượt giữ hàng legacy-hold');
     expect(markup).not.toContain('#null');
   });
 });

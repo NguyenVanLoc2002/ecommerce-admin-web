@@ -31,7 +31,7 @@ export const dashboardService = {
 
   getLowStockStats: () =>
     apiClient.get<PaginatedResponse<DashboardLowStockItem>>('/admin/inventories', {
-      params: { page: 0, size: 1 },
+      params: { page: 0, size: 1, lowStock: true },
     }),
 
   getOutForDeliveryStats: () =>
@@ -51,6 +51,6 @@ export const dashboardService = {
 
   getLowStockItems: () =>
     apiClient.get<PaginatedResponse<DashboardLowStockItem>>('/admin/inventories', {
-      params: { page: 0, size: 10 },
+      params: { page: 0, size: 10, lowStock: true },
     }),
 };

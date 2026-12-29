@@ -45,12 +45,12 @@ export function VoucherUsagesPage() {
     <AdminLayout>
       <div className="min-w-0 space-y-4" data-frame="IND-EX-VOU-002">
         <Link to={routes.vouchers.list} className="inline-flex items-center gap-2 text-sm font-medium text-primary-700">
-          <ArrowLeft className="size-4" aria-hidden /> Về danh sách voucher
+          <ArrowLeft className="size-4" aria-hidden /> Về danh sách mã giảm giá
         </Link>
-        <PageHeader title="Lượt sử dụng voucher" />
+        <PageHeader title="Lượt sử dụng mã giảm giá" />
         {voucherQuery.isPending && <SkeletonTable rows={3} />}
         {voucherQuery.isError && (errorKind === 'missing' ? (
-          <NotFoundState title="Không tìm thấy voucher" message={voucherReadError(voucherQuery.error)} />
+          <NotFoundState title="Không tìm thấy mã giảm giá" message={voucherReadError(voucherQuery.error)} />
         ) : (
           <ErrorCard message={voucherReadError(voucherQuery.error)}
             onRetry={errorKind === 'forbidden' ? undefined : () => void voucherQuery.refetch()} />
@@ -70,7 +70,7 @@ export function VoucherUsagesPage() {
               {permission.canWrite && <Button variant="secondary" type="button" onClick={() => navigate(routes.vouchers.edit(voucher.id))}>Chỉnh sửa</Button>}
             </header>
             <div className="grid min-w-0 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
-              <VoucherPanel title="Lịch sử dùng voucher">
+              <VoucherPanel title="Lịch sử sử dụng mã giảm giá">
                 <p className="text-sm text-muted">Đã giảm là khoản tiền được lưu khi đặt đơn, không tính lại theo mức giảm hiện hành.</p>
                 <VoucherUsageTable
                   data={usageQuery.isSuccess ? usageQuery.data : undefined}
@@ -85,7 +85,7 @@ export function VoucherUsagesPage() {
                   canOpenCustomer={isAdmin && permission.hasPermission('customer.read')}
                 />
               </VoucherPanel>
-              <VoucherPanel title="Thông tin voucher">
+              <VoucherPanel title="Thông tin mã giảm giá">
                 <VoucherFacts entries={[
                   ['Mức giảm hiện hành', voucherDiscount(voucher)],
                   ...(voucher.minimumOrderAmount != null ? [['Đơn tối thiểu', formatMoney(voucher.minimumOrderAmount)] as const] : []),

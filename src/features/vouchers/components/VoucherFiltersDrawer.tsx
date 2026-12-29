@@ -69,7 +69,7 @@ export function VoucherFiltersDrawer({ canReadPromotion, onClose, filters, onApp
   };
 
   return (
-    <Drawer open onClose={onClose} title="Bộ lọc voucher" size="md" footer={
+    <Drawer open onClose={onClose} title="Bộ lọc mã giảm giá" size="md" footer={
       <>
         <Button type="button" variant="secondary" onClick={onClose}>Hủy</Button>
         <Button type="submit" form="voucher-filters">Áp dụng bộ lọc</Button>
@@ -78,7 +78,7 @@ export function VoucherFiltersDrawer({ canReadPromotion, onClose, filters, onApp
       <form id="voucher-filters" noValidate onSubmit={(event) => { event.preventDefault(); apply(); }}
         data-frame="IND-EX-OVL-052" className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="voucher-filter-code" className="text-sm font-medium text-gray-700">Mã voucher</label>
+          <label htmlFor="voucher-filter-code" className="text-sm font-medium text-gray-700">Mã áp dụng</label>
           <Input id="voucher-filter-code" value={code} onChange={(event) => setCode(event.target.value)} />
         </div>
         <div className="space-y-1.5">

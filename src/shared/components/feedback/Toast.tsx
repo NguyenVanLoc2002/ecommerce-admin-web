@@ -67,7 +67,7 @@ function ToastItem({ toast }: { toast: ToastType }) {
             className="mt-1 flex items-center gap-1 text-xs text-gray-600 hover:text-gray-900 underline"
           >
             <RefreshCw className="h-3 w-3" />
-            Retry
+            Thử lại
           </button>
         )}
       </div>

@@ -32,7 +32,7 @@ const TABS = [
   { id: 'addresses', label: 'Địa chỉ' },
   { id: 'orders', label: 'Đơn hàng' },
   { id: 'summary', label: 'Tổng quan' },
-  { id: 'membership', label: 'Membership' },
+  { id: 'membership', label: 'Hạng thành viên và điểm' },
 ] as const;
 
 export function CustomerDetailPage() {
@@ -157,7 +157,7 @@ function CustomerDetailContent({ actorId, canWrite, canReadAddresses, canReadOrd
             <CustomerProfile
               customer={profile} canReadOrders={canReadOrders}
               membershipLink={<Link to={tabLink('membership')} state={state} replace
-                className="text-sm font-semibold text-primary-700 hover:underline">Xem Membership</Link>}
+                className="text-sm font-semibold text-primary-700 hover:underline">Xem hạng và điểm của khách</Link>}
             />
           )}
           {activeTab === 'addresses' && (canReadAddresses

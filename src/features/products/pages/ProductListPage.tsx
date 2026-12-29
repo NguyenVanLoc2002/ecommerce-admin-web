@@ -1,3 +1,4 @@
+import { getAdminErrorMessage } from '@/shared/utils/adminErrorMessages';
 import { ForbiddenState } from '@/shared/components/feedback/ForbiddenState';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -188,7 +189,7 @@ export function ProductListPage() {
         toast.success(
           result.succeeded === 1
             ? 'Đã xóa sản phẩm.'
-            : 'Products deleted successfully.',
+            : 'Đã xóa các sản phẩm đã chọn.',
         );
       }
     } finally {
@@ -203,18 +204,18 @@ export function ProductListPage() {
     }
 
     const ok = await confirm({
-      title: 'Rebuild product search index?',
+      title: 'Tạo lại chỉ mục tìm kiếm sản phẩm?',
       description:
-        'This refreshes the internal FULLTEXT search field for active products.',
-      confirmLabel: 'Reindex',
+        'Cập nhật dữ liệu tìm kiếm cho các sản phẩm đang hoạt động.',
+      confirmLabel: 'Tạo lại chỉ mục',
     });
     if (!ok) return;
 
     try {
       const result = await reindexProductSearch.mutateAsync();
-      toast.success(`Search index rebuilt for ${result.totalProcessed} products.`);
+      toast.success(`Đã tạo lại chỉ mục tìm kiếm cho ${result.totalProcessed} sản phẩm.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to rebuild search index.');
+      toast.error(getAdminErrorMessage(error, 'Không tạo lại được chỉ mục tìm kiếm.'));
     }
   };
 

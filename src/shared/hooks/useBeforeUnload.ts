@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export function useBeforeUnload(isDirty: boolean, message = 'Leave without saving?') {
+export function useBeforeUnload(isDirty: boolean, message = 'Rời trang khi chưa lưu thay đổi?') {
   useEffect(() => {
     if (!isDirty) return;
     const handler = (e: BeforeUnloadEvent) => {
