@@ -16,7 +16,6 @@ import type { ColumnDef, SortState } from '@/shared/components/table/types';
 import type { PaginatedResponse } from '@/shared/types/api.types';
 import type { OrderSummary, OrderListParams } from '../types/order.types';
 import { visibleOrderAttention, orderAttention, orderDateParts, orderPaymentMethod, orderStage } from '../utils/orderPresentation';
-import type { OrderActionMode } from '../utils/orderActions';
 import { OrderRowActions } from './OrderRowActions';
 import { OrderStageBadge } from './OrderStageBadge';
 
@@ -42,7 +41,7 @@ interface OrderTableProps {
   canWrite?: boolean;
   canCancel?: boolean;
   canCreateShipment?: boolean;
-  onOpenAction?: (order: OrderSummary, mode: OrderActionMode) => void;
+  onOpenAction?: (order: OrderSummary) => void;
   errorMessage?: string;
 }
 

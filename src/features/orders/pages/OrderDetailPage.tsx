@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ShoppingBag, Copy, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ShoppingBag, Copy, Check } from 'lucide-react';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { PageHeader, useBreadcrumbLabel } from '@/shared/components/layout';
 import { Button } from '@/shared/components/ui/Button';
@@ -23,20 +23,21 @@ import { OrderItemsTable } from '../components/OrderItemsTable';
 import { OrderPaymentSummary } from '../components/OrderPaymentSummary';
 import { OrderTaxSnapshots } from '@/features/tax/OrderTaxSnapshots';
 import { OrderShipmentPanel } from '@/features/shipments';
-import { shipmentBookingNoticeMode } from '@/features/shipments/utils/shipmentDisplay';
 import { visibleOrderAttention } from '../utils/orderPresentation';
 import { OrderStageBadge } from '../components/OrderStageBadge';
 import { OrderAttention } from '../components/OrderTable';
 
 const ACTION_LINK = 'inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-primary-50 focus-visible:outline-primary-600';
 
+const RELATED_LINK = 'inline-flex min-h-10 items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50 focus-visible:outline-primary-600';
+
 function linked(path: string, params: Record<string, string>) {
   return `${path}?${new URLSearchParams(params).toString()}`;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
-    <h2 className="border-b border-line px-4 py-3 text-base font-bold text-gray-900">{title}</h2>
+function Section({ title, headingId, children }: { title: string; headingId?: string; children: ReactNode }) {
+  return <section aria-labelledby={headingId} className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
+    <h2 id={headingId} className="border-b border-line px-4 py-3 text-base font-bold text-gray-900">{title}</h2>
     <div className="min-w-0 px-4 py-4">{children}</div>
   </section>;
 }
@@ -74,7 +75,6 @@ export function OrderDetailPage() {
       : undefined;
   const fulfillment = order?.adminFulfillment;
   const attention = visibleOrderAttention(fulfillment);
-  const shipmentHistory = shipmentBookingNoticeMode(order?.status, fulfillment?.cancellationStatus) === 'history';
   const primaryVariant = order?.items.length === 1 ? order.items[0].variantId : undefined;
   const statusForbidden = error instanceof AppError && error.code === 'FORBIDDEN';
 
@@ -119,18 +119,29 @@ export function OrderDetailPage() {
           </dl>
           {attention && <OrderAttention code={attention} />}
 
-          <OrderActionPanel order={order} refetch={() => { void refetch(); }}
-            canWrite={allowed('order.write')} canCancel={allowed('order.write.restricted')}
-            recheckGrant={async (grant) => {
-              const next = await permission.refetch();
-              return next.isSuccess && next.data.active && next.data.permissions.some(({ code, allowed }) => code === grant && allowed);
-            }}
-            relatedActions={canViewShipment || canViewPayments
-              ? <>
-                {canViewShipment && <Link className={ACTION_LINK} to={linked(routes.shipments.list, { orderId: order.id })}>{shipmentHistory ? 'Xem vận đơn liên quan' : 'Tác nghiệp vận đơn'}</Link>}
-                {canViewPayments && <Link className={ACTION_LINK} to={linked(routes.payments.list, { orderCode: order.orderCode })}>Xem thanh toán</Link>}
-              </> : undefined}
-          />
+          <div className={canViewShipment || canViewPayments ? 'grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : undefined}>
+            <Section title="Xử lý đơn hàng" headingId="order-actions-title">
+              <OrderActionPanel order={order} refetch={() => { void refetch(); }}
+                canWrite={allowed('order.write')} canCancel={allowed('order.write.restricted')}
+                recheckGrant={async (grant) => {
+                  const next = await permission.refetch();
+                  return next.isSuccess && next.data.active && next.data.permissions.some(({ code, allowed }) => code === grant && allowed);
+                }}
+              />
+            </Section>
+            {(canViewShipment || canViewPayments) && <nav aria-labelledby="order-related-title"
+              className="min-w-0 rounded-xl border border-line bg-white">
+              <h2 id="order-related-title" className="border-b border-line px-4 py-3 text-base font-bold text-gray-900">Liên quan đến đơn</h2>
+              <div className="flex flex-wrap gap-x-2 px-2 py-4">
+                {canViewShipment && <Link className={RELATED_LINK} to={linked(routes.shipments.list, { orderId: order.id })}>
+                  Xem vận đơn <ArrowRight className="size-4 shrink-0" aria-hidden />
+                </Link>}
+                {canViewPayments && <Link className={RELATED_LINK} to={linked(routes.payments.list, { orderCode: order.orderCode })}>
+                  Xem thanh toán <ArrowRight className="size-4 shrink-0" aria-hidden />
+                </Link>}
+              </div>
+            </nav>}
+          </div>
 
           {(canViewReservations || canViewStock) && <Section title="Kho và giữ tồn">
             <div className="flex flex-wrap gap-2">

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { routes } from '@/constants/routes';
 import { useStaffSessionPermissions } from '@/features/users/hooks/useStaffPermissions';
@@ -13,7 +13,7 @@ import { useOrders } from '../hooks/useOrders';
 import { OrderTable } from '../components/OrderTable';
 import { OrderFiltersDrawer } from '../components/OrderFiltersDrawer';
 import { OrderActionDialog } from '../components/OrderActionDialog';
-import type { OrderActionMode, OrderWriteGrant } from '../utils/orderActions';
+import type { OrderWriteGrant } from '../utils/orderActions';
 import type { OrderListParams, OrderSummary } from '../types/order.types';
 
 const DEFAULT_FILTERS: OrderListParams = {
@@ -36,10 +36,7 @@ export function OrderListPage() {
   const allows = (grant: string) => grants.some(({ code, allowed }) => code === grant && allowed);
   const canWrite = allows('order.write');
   const canCancel = allows('order.write.restricted');
-  const [selection, setSelection] = useState<{ order: OrderSummary; mode: OrderActionMode } | null>(null);
-  const openAction = useCallback((order: OrderSummary, mode: OrderActionMode) => {
-    setSelection({ order, mode });
-  }, []);
+  const [orderToUpdate, setOrderToUpdate] = useState<OrderSummary | null>(null);
 
   async function recheckGrant(grant: OrderWriteGrant) {
     const next = await permission.refetch();
@@ -88,7 +85,7 @@ export function OrderListPage() {
           canWrite={canWrite}
           canCancel={canCancel}
           canCreateShipment={allows('order.read') && allows('shipment.write')}
-          onOpenAction={openAction}
+          onOpenAction={setOrderToUpdate}
           errorMessage={error instanceof AppError && error.code === 'FORBIDDEN' ? 'Bạn không có quyền xem đơn hàng.' : undefined}
         />
       </div>
@@ -100,9 +97,9 @@ export function OrderListPage() {
         onApply={handleFiltersApply}
         onReset={resetFilters}
       />
-      {selection && <OrderActionDialog key={selection.order.id} selection={selection}
+      {orderToUpdate && <OrderActionDialog key={orderToUpdate.id} order={orderToUpdate}
         canWrite={canWrite} canCancel={canCancel} recheckGrant={recheckGrant}
-        onClose={() => setSelection(null)} />}
+        onClose={() => setOrderToUpdate(null)} />}
     </AdminLayout>
   );
 }

@@ -26,6 +26,8 @@ async function fixtureOrders(page: Page) {
           { code: 'order.write', allowed: canWrite },
           { code: 'order.write.restricted', allowed: true },
           { code: 'shipment.write', allowed: true },
+          { code: 'shipment.read', allowed: true },
+          { code: 'payment.read', allowed: true },
         ],
       });
     }
@@ -57,7 +59,7 @@ async function fixtureOrders(page: Page) {
   return { calls, cancellationBodies, revokeWrite: () => { canWrite = false; } };
 }
 
-test('updates or cancels from the grid using the current order and keeps the order code link', async ({ page }) => {
+test('confirms and cancels through the same order update dialog', async ({ page }) => {
   const { calls, cancellationBodies } = await fixtureOrders(page);
   await page.goto('/orders');
   const code = page.getByRole('link', { name: '#LC-1001' });
@@ -70,39 +72,39 @@ test('updates or cancels from the grid using the current order and keeps the ord
   await expect(menu.getByRole('menuitem', { name: 'Xem chi tiết' })).toHaveAttribute('href', '/orders/1001');
   await expect(menu.getByRole('menuitem', { name: 'Tạo vận đơn' })).toHaveCount(0);
   expect(calls).toEqual(['GET /admin/orders']);
-  await menu.getByRole('menuitem', { name: 'Cập nhật trạng thái' }).click();
+  await expect(menu.getByRole('menuitem')).toHaveText(['Xem chi tiết', 'Cập nhật đơn', 'Sao chép mã đơn']);
+  await menu.getByRole('menuitem', { name: 'Cập nhật đơn' }).click();
 
-  const status = page.getByRole('dialog', { name: 'Cập nhật trạng thái đơn' });
-  await status.getByRole('button', { name: 'Xác nhận đơn', exact: true }).click();
+  const update = page.getByRole('dialog', { name: 'Cập nhật đơn', exact: true });
+  const requestCancellation = update.getByRole('button', { name: 'Yêu cầu hủy đơn' });
+  await expect(requestCancellation).toBeEnabled();
+  await update.getByRole('button', { name: 'Xác nhận đơn', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Xác nhận đơn hàng?' });
   await confirmation.getByRole('button', { name: 'Xác nhận đơn', exact: true }).click();
-  await expect(status.getByRole('button', { name: 'Bắt đầu xử lý' })).toBeVisible();
-  await status.getByRole('button', { name: 'Đóng' }).click();
+  await expect(update.getByRole('button', { name: 'Bắt đầu xử lý' })).toBeVisible();
+  await update.getByRole('button', { name: 'Đóng' }).click();
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL('/orders');
 
   await trigger.click();
   await expect(menu.getByRole('menuitem', { name: 'Tạo vận đơn' }))
     .toHaveAttribute('href', '/shipments/new?orderId=1001');
-  await menu.getByRole('menuitem', { name: 'Xử lý hủy đơn' }).click();
-  const cancellation = page.getByRole('dialog', { name: 'Xử lý hủy đơn' });
-  await cancellation.getByRole('button', { name: 'Yêu cầu hủy đơn' }).click();
+  await menu.getByRole('menuitem', { name: 'Cập nhật đơn' }).click();
+  await requestCancellation.click();
   const reasonDialog = page.getByRole('dialog', { name: 'Yêu cầu hủy đơn' });
   const submit = reasonDialog.getByRole('button', { name: 'Gửi yêu cầu hủy' });
   await expect(submit).toBeDisabled();
   await reasonDialog.getByLabel('Lý do hủy').fill('Khách yêu cầu hủy đơn');
   await submit.click();
-  await expect(cancellation.getByText('Đã xác nhận hủy', { exact: true })).toBeVisible();
+  await expect(update.getByText('Đã xác nhận hủy', { exact: true })).toBeVisible();
   expect(cancellationBodies).toEqual([{ reason: 'Khách yêu cầu hủy đơn' }]);
   expect(calls.filter((call) => call.startsWith('POST'))).toEqual([
     'POST /admin/orders/1001/confirm', 'POST /admin/orders/1001/cancel',
   ]);
-  await cancellation.getByRole('button', { name: 'Đóng' }).click();
+  await update.getByRole('button', { name: 'Đóng' }).click();
   await page.getByRole('button', { name: 'Thao tác đơn LC-1002' }).click();
   const closedMenu = page.getByRole('menu', { name: 'Thao tác đơn LC-1002' });
-  await expect(closedMenu.getByRole('menuitem', { name: 'Sao chép mã đơn' })).toBeVisible();
-  await expect(closedMenu.getByRole('menuitem', { name: 'Cập nhật trạng thái' })).toHaveCount(0);
-  await expect(closedMenu.getByRole('menuitem', { name: 'Xử lý hủy đơn' })).toHaveCount(0);
+  await expect(closedMenu.getByRole('menuitem')).toHaveText(['Xem chi tiết', 'Sao chép mã đơn']);
 });
 
 test('does not submit an update when the order grant is revoked during review', async ({ page }) => {
@@ -110,8 +112,8 @@ test('does not submit an update when the order grant is revoked during review', 
   await page.goto('/orders');
   const trigger = page.getByRole('button', { name: 'Thao tác đơn LC-1001' });
   await trigger.click();
-  await page.getByRole('menuitem', { name: 'Cập nhật trạng thái' }).click();
-  const status = page.getByRole('dialog', { name: 'Cập nhật trạng thái đơn' });
+  await page.getByRole('menuitem', { name: 'Cập nhật đơn' }).click();
+  const status = page.getByRole('dialog', { name: 'Cập nhật đơn', exact: true });
   await status.getByRole('button', { name: 'Xác nhận đơn', exact: true }).click();
   revokeWrite();
   await page.getByRole('dialog', { name: 'Xác nhận đơn hàng?' })
@@ -120,6 +122,30 @@ test('does not submit an update when the order grant is revoked during review', 
   expect(calls.some((call) => call.startsWith('POST'))).toBe(false);
   await status.getByRole('button', { name: 'Đóng' }).click();
   await trigger.click();
-  await expect(page.getByRole('menuitem', { name: 'Cập nhật trạng thái' })).toHaveCount(0);
-  await expect(page.getByRole('menuitem', { name: 'Xử lý hủy đơn' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Cập nhật đơn' }).click();
+  await expect(status.getByRole('button', { name: 'Yêu cầu hủy đơn' })).toBeEnabled();
+  await expect(status.getByRole('button', { name: 'Xác nhận đơn', exact: true })).toHaveCount(0);
+});
+
+test('separates related navigation from evenly sized order actions on desktop and mobile', async ({ page }) => {
+  await fixtureOrders(page);
+  await page.goto('/orders/1001');
+
+  const actions = page.getByRole('region', { name: 'Xử lý đơn hàng' });
+  const related = page.getByRole('navigation', { name: 'Liên quan đến đơn' });
+  const confirm = actions.getByRole('button', { name: 'Xác nhận đơn', exact: true });
+  const cancel = actions.getByRole('button', { name: 'Yêu cầu hủy đơn' });
+
+  await expect(confirm).toBeEnabled();
+  await expect(cancel).toBeEnabled();
+  await expect(actions.getByRole('link')).toHaveCount(0);
+  await expect(related.getByRole('button')).toHaveCount(0);
+  await expect(related.getByRole('link', { name: 'Xem vận đơn' })).toHaveAttribute('href', '/shipments?orderId=1001');
+  await expect(related.getByRole('link', { name: 'Xem thanh toán' })).toHaveAttribute('href', '/payments?orderCode=LC-1001');
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [confirmBox, cancelBox] = await Promise.all([confirm.boundingBox(), cancel.boundingBox()]);
+    expect(cancelBox).toMatchObject({ width: confirmBox?.width, height: confirmBox?.height });
+  }
 });

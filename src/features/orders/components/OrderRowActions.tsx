@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Eye, MoreHorizontal, Pencil, Truck, XCircle } from 'lucide-react';
+import { Copy, Eye, MoreHorizontal, Pencil, Truck } from 'lucide-react';
 import { routes } from '@/constants/routes';
 import { Button } from '@/shared/components/ui/Button';
 import { DropdownMenu } from '@/shared/components/ui/DropdownMenu';
 import { toast } from '@/shared/stores/uiStore';
 import type { OrderSummary } from '../types/order.types';
-import { canRequestOrderCancellation, nextOrderAction, type OrderActionMode } from '../utils/orderActions';
+import { canRequestOrderCancellation, nextOrderAction } from '../utils/orderActions';
 
 const itemClass = 'flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-gray-50 focus-visible:bg-primary-50';
 
@@ -15,14 +15,17 @@ export function OrderRowActions({ order, canWrite, canCancel, canCreateShipment,
   canWrite: boolean;
   canCancel: boolean;
   canCreateShipment: boolean;
-  onOpen?: (order: OrderSummary, mode: OrderActionMode) => void;
+  onOpen?: (order: OrderSummary) => void;
 }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
-  function openAction(mode: OrderActionMode) {
+  const canUpdate = (canWrite && Boolean(nextOrderAction(order))) ||
+    (canCancel && canRequestOrderCancellation(order.status));
+
+  function openUpdate() {
     setOpen(false);
-    onOpen?.(order, mode);
+    onOpen?.(order);
   }
 
   async function copyOrderCode() {
@@ -45,8 +48,8 @@ export function OrderRowActions({ order, canWrite, canCancel, canCreateShipment,
       <Link to={routes.orders.detail(order.id)} onClick={() => setOpen(false)} className={itemClass}>
         <Eye className="size-4" aria-hidden /> Xem chi tiết
       </Link>
-      {onOpen && canWrite && nextOrderAction(order) && <button type="button" className={itemClass} onClick={() => openAction('status')}>
-        <Pencil className="size-4" aria-hidden /> Cập nhật trạng thái
+      {onOpen && canUpdate && <button type="button" className={itemClass} onClick={openUpdate}>
+        <Pencil className="size-4" aria-hidden /> Cập nhật đơn
       </button>}
       {canCreateShipment && order.shipmentCreationEligible === true &&
         <Link to={routes.shipments.createForOrder(order.id)} onClick={() => setOpen(false)} className={itemClass}>
@@ -55,10 +58,6 @@ export function OrderRowActions({ order, canWrite, canCancel, canCreateShipment,
       <button type="button" className={itemClass} onClick={() => void copyOrderCode()}>
         <Copy className="size-4" aria-hidden /> Sao chép mã đơn
       </button>
-      {onOpen && canCancel && canRequestOrderCancellation(order.status) &&
-        <button type="button" className={`${itemClass} text-danger-700`} onClick={() => openAction('cancellation')}>
-          <XCircle className="size-4" aria-hidden /> Xử lý hủy đơn
-        </button>}
     </DropdownMenu>
   </>;
 }
