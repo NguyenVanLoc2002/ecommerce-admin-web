@@ -1,7 +1,6 @@
 import type { OrderAction, OrderSummary } from '../types/order.types';
 
 export type OrderWriteGrant = 'order.write' | 'order.write.restricted';
-export type OrderActionMode = 'status' | 'cancellation';
 
 // The server checks live stock, payment and cancellation preconditions before every mutation.
 export function nextOrderAction(
