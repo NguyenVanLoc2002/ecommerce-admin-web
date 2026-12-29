@@ -19,7 +19,7 @@ import { visibleOrderAttention, orderAttention, orderDateParts, orderPaymentMeth
 import { OrderRowActions } from './OrderRowActions';
 import { OrderStageBadge } from './OrderStageBadge';
 
-// Keep these widths and density scoped to Orders: other grids retain their defaults.
+// Keep these widths and density scoped to Orders. Auto-width columns absorb the extra space in the fixed layout.
 const column = (width: string, header = '', body = '') => ({
   headerClassName: `whitespace-nowrap px-2 py-2.5 ${width} ${header}`,
   className: `px-2 py-1.5 ${body}`,
@@ -72,7 +72,7 @@ export function OrderTable({
         to={routes.orders.detail(row.original.id)}>#{row.original.orderCode}</Link>,
     },
     {
-      id: 'customer', header: 'Khách tại thời điểm mua', ...column('w-[9.125rem]', 'whitespace-normal px-1.5', 'px-1.5'),
+      id: 'customer', header: 'Khách tại thời điểm mua', ...column('w-auto', 'whitespace-normal px-1.5', 'px-1.5'),
       cell: ({ row }) => {
         const item = row.original;
         const email = item.customerSnapshotAvailable ? item.customerEmailSnapshot : null;
@@ -98,14 +98,14 @@ export function OrderTable({
       cell: ({ row }) => <OrderStageBadge compact kind="order" status={row.original.status} />,
     },
     {
-      id: 'payment', header: 'Thanh toán', ...column('w-[9.125rem]', 'px-1.5', 'px-1.5'),
+      id: 'payment', header: 'Thanh toán', ...column('w-auto', 'px-1.5', 'px-1.5'),
       cell: ({ row }) => <div className="grid justify-items-start gap-0.5">
         <OrderStageBadge compact kind="payment" status={row.original.paymentStatus} paymentMethod={row.original.paymentMethod} />
         {row.original.paymentMethod && <span className="text-xs text-gray-600">{orderPaymentMethod(row.original.paymentMethod)}</span>}
       </div>,
     },
     {
-      id: 'fulfillment', header: 'Vận đơn', ...column('w-[8.625rem]', 'px-1.5', 'px-1.5'),
+      id: 'fulfillment', header: 'Vận đơn', ...column('w-auto', 'px-1.5', 'px-1.5'),
       cell: ({ row }) => <div className="grid max-w-32 justify-items-start gap-0.5">
         <OrderStageBadge compact kind="shipment" status={row.original.shipmentStatus} />
         {(row.original.carrier || row.original.trackingNumber) &&
@@ -137,7 +137,7 @@ export function OrderTable({
     },
     {
       id: 'actions', header: 'Thao tác',
-      ...column('w-16 xl:w-[6.25rem]', `${pinnedAction} px-1.5`, `${pinnedAction} px-1.5`),
+      ...column('w-16', `${pinnedAction} px-1 text-center`, `${pinnedAction} px-1 text-center`),
       cell: ({ row }) => <OrderRowActions order={row.original} canWrite={canWrite}
         canCancel={canCancel} canCreateShipment={canCreateShipment} onOpen={onOpenAction} />,
     },
@@ -160,7 +160,7 @@ export function OrderTable({
       <div role="region" aria-label="Bảng đơn hàng, có thể cuộn ngang" tabIndex={0}
         className="min-w-0 overflow-x-auto border-y border-line [container-type:inline-size] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600
           [&_td:last-child]:bg-white [&_tr:hover_td:last-child]:bg-gray-50 [&_th:last-child]:bg-gray-50">
-        <DataTable className="overflow-visible rounded-none border-0 [&>table]:w-full [&>table]:min-w-[69.375rem] [&>table]:table-fixed xl:[&>table]:min-w-[71.625rem]"
+        <DataTable className="overflow-visible rounded-none border-0 [&>table]:w-full [&>table]:min-w-[69.375rem] [&>table]:table-fixed"
           data={data?.items ?? []} columns={columns} getRowId={(row) => String(row.id)}
           sort={sort} onSortChange={onSortChange}
           emptyState={<div className="sticky left-0 max-w-[100cqi]">

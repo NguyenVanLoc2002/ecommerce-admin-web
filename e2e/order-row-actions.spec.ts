@@ -149,3 +149,31 @@ test('separates related navigation from evenly sized order actions on desktop an
     expect(cancelBox).toMatchObject({ width: confirmBox?.width, height: confirmBox?.height });
   }
 });
+
+test('keeps the actions column compact and pinned when the order table scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await fixtureOrders(page);
+  await page.goto('/orders');
+
+  const table = page.getByRole('region', { name: 'Bảng đơn hàng, có thể cuộn ngang' });
+  const header = table.getByRole('columnheader', { name: 'Thao tác', exact: true });
+  const trigger = table.getByRole('button', { name: 'Thao tác đơn LC-1001' });
+  await expect(trigger).toBeVisible();
+
+  for (const width of [1920, 1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => (await header.boundingBox())?.width).toBeCloseTo(64, 0);
+    await expect(trigger).toBeInViewport();
+  }
+
+  const initialX = (await trigger.boundingBox())?.x;
+  const scrollLeft = await table.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+    return element.scrollLeft;
+  });
+  expect(scrollLeft).toBeGreaterThan(0);
+  await expect.poll(async () => (await trigger.boundingBox())?.x).toBe(initialX);
+
+  await trigger.click();
+  await expect(page.getByRole('menu', { name: 'Thao tác đơn LC-1001' })).toBeInViewport();
+});
